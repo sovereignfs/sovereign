@@ -289,7 +289,7 @@ badly: no differing pixel. Tried on no real phone.
 
 ---
 
-#### 📋 2.9 — Comparing and merging text
+#### ✅ 2.9 — Comparing and merging text
 
 **Goal:** Two texts can be compared and three merged, by code a server can call, and a person can resolve what conflicts.
 
@@ -309,6 +309,10 @@ badly: no differing pixel. Tried on no real phone.
 - Nothing that both sides changed differently is chosen for the person
 - The entry runs under plain Node from the packed package
 - `pnpm build-storybook`, `pnpm packages:check` pass
+
+**As built (November 2026):** the comparison and the merge are the package's own (Myers in linear space, giving a stretch up as
+wholly changed past 4 000 edits, so that two long unlike texts cannot hold a page; a three-way merge over it). The merge conflicts
+on touching lines too, as git does. The server entry is built apart from the page's bundle, which says `'use client'` as a whole.
 
 ---
 

@@ -24,8 +24,8 @@ export const APP_DEPENDENCIES = {
   '@sovereignfs/storage': '^0.1.0',
   // 0.104 has `PushControl`; 0.105 writes `SessionsPanel`'s times the same on the server and in the browser; 0.106 has
   // `LinkSovereignPanel`, on the security page; 0.107 has the app frame (`AppFrame`, `AppSidebar`, `SettingsDialog`); 0.108
-  // has `SourceEditor`.
-  '@sovereignfs/ui': '^0.108.0',
+  // has `SourceEditor`, and 0.109 `CompareView` and `MergeView`.
+  '@sovereignfs/ui': '^0.109.0',
   'better-auth': '1.7.27',
   next: '^16.4.6',
   pg: '^8.23.1',

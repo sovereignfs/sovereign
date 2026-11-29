@@ -75,6 +75,15 @@ export { Textarea } from './components/Textarea/Textarea';
 export type { TextareaProps } from './components/Textarea/Textarea';
 export { CodeTextarea } from './components/CodeTextarea/CodeTextarea';
 export type { CodeTextareaProps } from './components/CodeTextarea/CodeTextarea';
+export { CompareView } from './components/CompareView/CompareView';
+export type { CompareViewProps } from './components/CompareView/CompareView';
+export { MergeView } from './components/MergeView/MergeView';
+export type {
+  MergeResult,
+  MergeViewLabels,
+  MergeViewProps,
+} from './components/MergeView/MergeView';
+export type { MergeChoice, MergeResolution } from './text/merge';
 export { SourceEditor } from './components/SourceEditor/SourceEditor';
 export type {
   SourceEditorLanguage,

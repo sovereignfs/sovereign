@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/ui",
-  "version": "0.108.0",
+  "version": "0.109.0",
   "type": "module",
   "description": "Sovereign Design System \u2014 design tokens and React components.",
   "keywords": [
@@ -41,6 +41,10 @@
       "./map": {
         "types": "./dist/map.d.ts",
         "default": "./dist/map.js"
+      },
+      "./text": {
+        "types": "./dist/text.d.ts",
+        "default": "./dist/text.js"
       }
     }
   },
@@ -50,7 +54,8 @@
     "./tokens/primitives.css": "./src/tokens/primitives.css",
     "./tokens/semantic.css": "./src/tokens/semantic.css",
     "./tokens/theme-presets.css": "./src/tokens/theme-presets.css",
-    "./map": "./src/map.ts"
+    "./map": "./src/map.ts",
+    "./text": "./src/text.ts"
   },
   "files": [
     "dist",

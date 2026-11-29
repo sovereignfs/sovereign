@@ -251,6 +251,8 @@ Animated components honour `prefers-reduced-motion: reduce`. The `OfflineBanner`
 | `Textarea`            | `<textarea>`                                    | Standard field editing                                                                | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
 | `CodeTextarea`        | `<textarea>`                                    | Standard field editing; preserves whitespace                                          | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
 | `SourceEditor`        | `<textarea>` over an `aria-hidden` copy         | Native editing; Tab leaves; Ctrl/Cmd `]` `[` indent; Enter continues a list or quote  | `required`, `aria-invalid`, `aria-describedby`                                                         | A label: `FormField`, `aria-label` or `aria-labelledby`               |
+| `CompareView`         | `role="table"` with column headers              | Tab to each fold; Enter or Space opens it                                             | Each changed line says Removed or Added with its number                                                | Table named by the two labels                                         |
+| `MergeView`           | `fieldset` per conflict, native radios          | Native radio keys; Tab between conflicts                                              | `role="status"` counts the open conflicts                                                              | Each conflict's legend; the written text's field is labelled          |
 | `TagInput`            | `<input>` + chip buttons                        | Enter/comma add; Backspace removes last chip when empty; chip buttons remove values   | `aria-describedby`/`aria-invalid` forwarded to the inner input; validation messages use `role="alert"` | Natural through input and chip buttons                                |
 | `SuggestionInput`     | `role="combobox"` + `role="listbox"` panel      | ArrowUp/ArrowDown cycle options; Enter selects active (or the create row); Esc closes | `aria-expanded`, `aria-controls`, `aria-activedescendant`, options use `role="option"`/`aria-selected` | Natural; panel is non-modal, doesn't trap focus                       |
 | `IconPicker`          | `<button>` trigger + `role="listbox"` panel     | Standard button activation opens/closes; options are plain buttons, Tab-navigable     | `aria-haspopup`, `aria-expanded` on trigger; options use `role="option"`/`aria-selected`               | Natural; panel is non-modal, doesn't trap focus                       |
@@ -1534,6 +1536,42 @@ Markdown or MDX body that is kept as text; `CodeTextarea` stays for a short fiel
 - `pnpm --filter @sovereignfs/ui test:policy` opens the editing components in Chromium under a production policy and types in
   them; CI's build job runs it.
 
+### `CompareView` and `MergeView`
+
+Two texts compared, and three merged. `CompareView` shows two texts side by side with the changed lines and words marked, one
+under the other on a phone. `MergeView` puts together what two people made of one text and has a person settle what conflicts.
+
+```tsx
+<CompareView before={onTheBranch} after={draft} beforeLabel="On the branch" afterLabel="Your draft" />
+
+<MergeView
+  base={whenTheDraftBegan}
+  ours={draft}
+  theirs={onTheBranch}
+  labels={{ ours: 'your draft', theirs: 'the branch' }}
+  onResult={({ text, open }) => setMerged(open === 0 ? text : null)}
+/>
+```
+
+- Lines are compared **with their line breaks**: texts that differ only in those are seen to differ, and the line says how.
+- A merge applies what only one side changed and takes once what both changed alike. What both changed differently, **in the same
+  or in touching lines**, is a conflict. Nothing is chosen for a person: `onResult` gives `text: null` while a conflict is open.
+- `MergeView` saves nothing. It tells the app the text at first and after each choice; refusing to save with conflicts open is
+  the app's. It forgets its choices when any of the three texts changes. Give a result's `choices` back as `defaultChoices`.
+- Unchanged stretches are folded away until asked for; `context` says how many lines stay around a change (3), `null` shows all.
+- `labels` are names as they read mid-sentence (`your draft`, `the branch`); the view capitalises one where it heads a column.
+
+The functions underneath are in an entry of their own, `@sovereignfs/ui/text`, with no React and no `'use client'`, so a server
+or a job can call them:
+
+```ts
+import { diffLines, mergeText, resolveMerge } from '@sovereignfs/ui/text';
+
+const merge = mergeText(base, ours, theirs);
+merge.conflicts; // how many a person must settle
+resolveMerge(merge, ['ours', { text: 'typed\n' }]); // { text, open }
+```
+
 ### `MobileHeader` and `MobileFooter` components
 
 The shell's mobile header and footer are built from two
@@ -2139,6 +2177,8 @@ Stories live under two roots inside `packages/ui/src/`:
 | `Button.stories.tsx`               | All `variant` × `size` combinations; disabled; icon-leading; icon-only; `AllVariants` grid                                                                                                                                                                                                              |
 | `Card.stories.tsx`                 | sm/md/lg padding; interactive hover; semantic element variants                                                                                                                                                                                                                                          |
 | `CheckableListRow.stories.tsx`     | Default; checked; with icon and trailing; checked with icon and trailing; disabled; multiple rows in a list context                                                                                                                                                                                     |
+| `CompareView.stories.tsx`          | Changed lines and words with folds; stacked; every line; line breaks only; the same text                                                                                                                                                                                                                |
+| `MergeView.stories.tsx`            | A conflict with applied changes; resolved by a written text; no conflicts; what the app is given                                                                                                                                                                                                        |
 | `SourceEditor.stories.tsx`         | Markdown; MDX with line numbers; invalid in a `FormField`; read only; what the app is given; a long text                                                                                                                                                                                                |
 | `CodeTextarea.stories.tsx`         | Default; `FormField` integration; error; disabled; long content; mobile viewport                                                                                                                                                                                                                        |
 | `CurrencyInput.stories.tsx`        | Empty; prefilled cents value; disabled                                                                                                                                                                                                                                                                  |

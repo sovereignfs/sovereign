@@ -5,6 +5,17 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.109.0] - 2026-11-29
+
+### Added
+
+- `CompareView`: two texts side by side with the changed lines and words marked, one under the other on a phone, unchanged
+  stretches folded away until asked for.
+- `MergeView`: a three-way merge of text for a person to resolve. Changes one side made are applied and marked; each conflict
+  waits for a choice (one side, both, or a text written), and the app is given the merged text once none is open.
+- `@sovereignfs/ui/text`, an entry with no React and no `'use client'`: `diffLines`, `diffWords`, `splitLines`, `joinLines`,
+  `mergeText` and `resolveMerge`, for a server or a job as well as a page. Lines keep their line breaks, byte for byte.
+
 ## [0.108.0] - 2026-11-29
 
 ### Added

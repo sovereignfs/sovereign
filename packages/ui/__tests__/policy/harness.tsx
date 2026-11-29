@@ -5,19 +5,32 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/tokens.css';
+import { CompareView } from '../../src/components/CompareView/CompareView';
+import { MergeView } from '../../src/components/MergeView/MergeView';
 import { SourceEditor } from '../../src/components/SourceEditor/SourceEditor';
 
 const markdown = '# Title\n\nSome **bold** text and a [link](https://example.org).\n\n- one';
 const mdx = "import X from './x';\n\n<X title='a'>{1 + 1}</X>";
 
+const long = Array.from({ length: 12 }, (_, i) => `line ${i}\n`).join('');
+
 function Harness() {
   const [body, setBody] = useState(markdown);
+  const [merged, setMerged] = useState('');
   return (
     <main>
       <SourceEditor aria-label="Body" value={body} onChange={setBody} rows={8} />
       <output aria-label="What the app is given">{JSON.stringify(body)}</output>
       <SourceEditor aria-label="Component text" defaultValue={mdx} language="mdx" lineNumbers />
       <SourceEditor aria-label="Long text" defaultValue={mdx} highlightLimit={3} rows={3} />
+      <CompareView before={`${long}old words here`} after={`${long}new words here`} />
+      <MergeView
+        base="hours: nine"
+        ours="hours: eight"
+        theirs="hours: ten"
+        onResult={(result) => setMerged(JSON.stringify(result.text))}
+      />
+      <output aria-label="Merged">{merged}</output>
     </main>
   );
 }

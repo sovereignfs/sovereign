@@ -1,4 +1,12 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { basename, dirname, extname, join, relative } from 'node:path';
 import { defineConfig, type Options } from 'tsup';
 
@@ -117,12 +125,47 @@ function checkClientDirective(): void {
   }
 }
 
-export default defineConfig({
+/**
+ * An entry a server calls says nothing of `'use client'`, since a function behind that directive cannot be called there, and
+ * brings in no React.
+ */
+function checkServerEntries(): void {
+  for (const file of SERVER_ENTRIES.map((entry) => `${basename(entry, '.ts')}.js`)) {
+    const bundle = readFileSync(join(DIST, file), 'utf8');
+    if (bundle.includes(CLIENT_DIRECTIVE) || /from "react(-dom)?(\/[^"]*)?"/.test(bundle)) {
+      throw new Error(
+        `[ui build] dist/${file} must run on a server: no client directive, no React`,
+      );
+    }
+    if (/(?:from|import) "\./.test(bundle)) {
+      throw new Error(`[ui build] dist/${file} must be whole: it imports another file of dist/`);
+    }
+  }
+}
+
+const SERVER_ENTRIES = ['src/text.ts'];
+
+// Both builds write into one `dist/`, so it is emptied once, before either starts.
+rmSync(DIST, { recursive: true, force: true });
+
+const server: Options = {
+  entry: SERVER_ENTRIES,
+  format: ['esm'],
+  dts: true,
+  clean: false,
+  // Nothing shared with the bundle that says `'use client'`.
+  splitting: false,
+  onSuccess: async () => {
+    checkServerEntries();
+  },
+};
+
+const page: Options = {
   // The map is an entry of its own, so that an app with no map carries no MapLibre (it is an optional peer).
   entry: ['src/index.ts', 'src/map.ts'],
   format: ['esm'],
   dts: true,
-  clean: true,
+  clean: false,
   // CSS Modules and token CSS are left external (by the plugin above) — tsup/esbuild can't scope-hash
   // CSS Modules. The consuming app (via transpilePackages in v1, its own bundler
   // when installed from npm) processes the CSS. `onSuccess` copies the .css into
@@ -140,4 +183,6 @@ export default defineConfig({
     checkBundleImports();
     checkClientDirective();
   },
-});
+};
+
+export default defineConfig([page, server]);

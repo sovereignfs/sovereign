@@ -180,3 +180,50 @@ test('SourceEditor is styled, types, indents and undoes, and nothing is refused'
   expect(await refused()).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('CompareView and MergeView are styled and work by keyboard, and nothing is refused', async ({
+  page,
+}) => {
+  const { problems, refused } = await open(page);
+
+  // The two texts are columns of one row, and the removed line is set apart by its colour.
+  const removed = page.locator('[data-change="removed"]');
+  const added = page.locator('[data-change="added"]');
+  const [left, right] = await Promise.all([removed.boundingBox(), added.boundingBox()]);
+  expect(right?.x).toBeGreaterThan((left?.x ?? 0) + (left?.width ?? 0) - 1);
+  expect(right?.y).toBe(left?.y);
+  expect(await removed.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(
+    await added.evaluate((e) => getComputedStyle(e).backgroundColor),
+  );
+
+  // Folded lines open from the keyboard.
+  await page.getByRole('button', { name: 'Show 9 unchanged lines' }).press('Enter');
+  await expect(page.getByRole('button', { name: /unchanged lines/ })).toHaveCount(0);
+
+  // A conflict is settled with the arrows, and a text written.
+  const merged = page.getByRole('status', { name: 'Merged' });
+  await expect(merged).toHaveText('null');
+  await page.getByRole('radio', { name: 'Keep yours' }).focus();
+  await page.keyboard.press('Space');
+  await expect(merged).toHaveText('"hours: eight"');
+  await page.keyboard.press('ArrowDown');
+  await expect(merged).toHaveText('"hours: ten"');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.getByRole('textbox', { name: 'Text for conflict 1' }).fill('hours: noon');
+  await expect(merged).toHaveText('"hours: noon"');
+
+  // On a phone the two texts are one under the other.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const [above, below] = await Promise.all([removed.boundingBox(), added.boundingBox()]);
+  expect(below?.y).toBeGreaterThan(above?.y ?? 0);
+  expect(below?.x).toBe(above?.x);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+
+  expect(await refused()).toEqual([]);
+  expect(problems).toEqual([]);
+});

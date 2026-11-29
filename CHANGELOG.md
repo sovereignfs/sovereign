@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.145.0] - 2026-11-29
+
+### Added
+
+- The design system compares and merges text: `CompareView`, `MergeView` and the entry `@sovereignfs/ui/text`, which a server
+  can call (`@sovereignfs/ui` 0.109.0).
+
 ## [0.144.0] - 2026-11-29
 
 ### Added

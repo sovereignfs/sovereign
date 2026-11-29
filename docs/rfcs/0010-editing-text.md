@@ -2,7 +2,7 @@
 
 |              |                                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------------- |
-| **Status**   | Partially implemented (2.8; the rich editor's packages wait for the owner's agreement)                |
+| **Status**   | Partially implemented (2.8 and 2.9; the rich editor's packages wait for the owner's agreement)        |
 | **Date**     | November 2026                                                                                         |
 | **Author**   | Claude Code (design work for `kasunben`'s Plainwrite)                                                 |
 | **Scope**    | `@sovereignfs/ui`: `SourceEditor`, `CompareView`, `MergeView`, `MarkdownEditor` and three new entries |
@@ -32,12 +32,12 @@ Markdown, and none of these. Reusable interface is built here first (design syst
 
 ### 1. Entries
 
-| Entry                             | Holds                                                                   | Needs                            | Where it runs      |
-| --------------------------------- | ----------------------------------------------------------------------- | -------------------------------- | ------------------ |
-| `@sovereignfs/ui`                 | `SourceEditor`, `CompareView`, `MergeView`                              | React                            | A page             |
-| `@sovereignfs/ui/text`            | `diffLines`, `mergeText`, `resolveMerge`, `splitLines`, and their types | Nothing                          | A page or a server |
-| `@sovereignfs/ui/markdown`        | `checkMarkdownRoundTrip` and its types                                  | `mdast` peers, a few ProseMirror | A page or a server |
-| `@sovereignfs/ui/markdown-editor` | `MarkdownEditor` and its types                                          | All the peers                    | A page             |
+| Entry                             | Holds                                                                            | Needs                            | Where it runs      |
+| --------------------------------- | -------------------------------------------------------------------------------- | -------------------------------- | ------------------ |
+| `@sovereignfs/ui`                 | `SourceEditor`, `CompareView`, `MergeView`                                       | React                            | A page             |
+| `@sovereignfs/ui/text`            | `diffLines`, `diffWords`, `splitLines`, `joinLines`, `mergeText`, `resolveMerge` | Nothing                          | A page or a server |
+| `@sovereignfs/ui/markdown`        | `checkMarkdownRoundTrip` and its types                                           | `mdast` peers, a few ProseMirror | A page or a server |
+| `@sovereignfs/ui/markdown-editor` | `MarkdownEditor` and its types                                                   | All the peers                    | A page             |
 
 `text` and `markdown` say no `'use client'` in the published package, so a server component or a job can call them. Every peer is
 optional: an app with no rich editor installs none.
@@ -59,8 +59,8 @@ optional: an app with no rich editor installs none.
 - Whole lines, with their endings: a result is made of the lines of its sources, byte for byte.
 - `mergeText(base, ours, theirs)` gives, in order, the parts that agree, those one side changed (applied), those both changed alike
   (taken once) and **conflicts**: both changed the same or touching lines differently. Nothing is chosen for a person.
-- `resolveMerge(merge, choices)` gives the text for the choices made (mine, theirs, both, or a text typed) and how many conflicts
-  are open.
+- `resolveMerge(merge, choices)` takes a choice for each conflict (mine, theirs, both, or a text typed) and gives how many are
+  open, and the merged text once none is.
 - `CompareView` shows two texts side by side with the changed lines and words marked, and one under the other on a phone.
 - `MergeView` shows the merge: applied changes marked, each conflict with both sides and the base, a choice and a way to edit it. It
   gives the app the text and the count still open; saving with conflicts open is the app's to refuse.

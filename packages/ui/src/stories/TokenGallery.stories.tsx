@@ -43,6 +43,11 @@ const SEMANTIC_COLORS = [
   '--sv-color-info-surface',
   '--sv-color-info-text',
   '--sv-color-info-border',
+  '--sv-color-syntax-marker',
+  '--sv-color-syntax-heading',
+  '--sv-color-syntax-link',
+  '--sv-color-syntax-code',
+  '--sv-color-syntax-keyword',
   '--sv-color-scrim',
 ];
 

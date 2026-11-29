@@ -5,6 +5,16 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.108.0] - 2026-11-29
+
+### Added
+
+- `SourceEditor`: plain text with Markdown or MDX colours, a `textarea` over a coloured copy, so that editing is the
+  browser's own. Every line keeps its own line break, and a byte order mark and a missing final line break stay. Tab leaves
+  the field; Ctrl or Cmd with `]` and `[` indents and outdents; Enter goes on with a list or a quote. It writes no style
+  element or attribute.
+- The tokens `--sv-color-syntax-marker`, `-heading`, `-link`, `-code` and `-keyword`, for its colours.
+
 ## [0.107.4] - 2026-11-26
 
 ### Security

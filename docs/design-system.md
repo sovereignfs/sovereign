@@ -186,6 +186,11 @@ hierarchy regression, not a fix.
 | `--sv-button-shadow`        | `none`                 | `none`                 | `Button`'s own shadow; a no-op default, set by a theme preset             |
 | `--sv-button-press-x`       | `0`                    | `0`                    | `Button`'s `:active` press-offset X; a no-op default                      |
 | `--sv-button-press-y`       | `0`                    | `0`                    | `Button`'s `:active` press-offset Y; a no-op default                      |
+| `--sv-color-syntax-marker`  | grey-500               | grey-400               | Punctuation, comments and line numbers in `SourceEditor`                  |
+| `--sv-color-syntax-heading` | red-700                | red-200                | Headings in `SourceEditor`                                                |
+| `--sv-color-syntax-link`    | blue-800               | blue-200               | Links and addresses in `SourceEditor`                                     |
+| `--sv-color-syntax-code`    | green-800              | green-200              | Code and quoted values in `SourceEditor`                                  |
+| `--sv-color-syntax-keyword` | amber-800              | amber-200              | Keywords and tags in `SourceEditor`                                       |
 
 ### Status colours
 
@@ -245,6 +250,7 @@ Animated components honour `prefers-reduced-motion: reduce`. The `OfflineBanner`
 | `Input`               | `<input>`                                       | Standard field editing                                                                | `type`, `required`, `aria-invalid` via parent                                                          | Natural; label via `htmlFor`+`id`                                     |
 | `Textarea`            | `<textarea>`                                    | Standard field editing                                                                | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
 | `CodeTextarea`        | `<textarea>`                                    | Standard field editing; preserves whitespace                                          | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
+| `SourceEditor`        | `<textarea>` over an `aria-hidden` copy         | Native editing; Tab leaves; Ctrl/Cmd `]` `[` indent; Enter continues a list or quote  | `required`, `aria-invalid`, `aria-describedby`                                                         | A label: `FormField`, `aria-label` or `aria-labelledby`               |
 | `TagInput`            | `<input>` + chip buttons                        | Enter/comma add; Backspace removes last chip when empty; chip buttons remove values   | `aria-describedby`/`aria-invalid` forwarded to the inner input; validation messages use `role="alert"` | Natural through input and chip buttons                                |
 | `SuggestionInput`     | `role="combobox"` + `role="listbox"` panel      | ArrowUp/ArrowDown cycle options; Enter selects active (or the create row); Esc closes | `aria-expanded`, `aria-controls`, `aria-activedescendant`, options use `role="option"`/`aria-selected` | Natural; panel is non-modal, doesn't trap focus                       |
 | `IconPicker`          | `<button>` trigger + `role="listbox"` panel     | Standard button activation opens/closes; options are plain buttons, Tab-navigable     | `aria-haspopup`, `aria-expanded` on trigger; options use `role="option"`/`aria-selected`               | Natural; panel is non-modal, doesn't trap focus                       |
@@ -1505,6 +1511,29 @@ footer's heights (`--sv-shell-header-height`, `--sv-dialog-inset-top`, `--sv-she
 that dialogs, drawers, toasts and a floating button clear them. Its own words (`labels`) are English by
 default.
 
+### `SourceEditor`
+
+Plain text with Markdown or MDX colours: a `textarea` over a coloured copy of the same text, so selection,
+input methods, undo, spelling, screen readers and a phone's keyboard are the browser's own. Use it for a
+Markdown or MDX body that is kept as text; `CodeTextarea` stays for a short field of any code.
+
+```tsx
+<SourceEditor aria-label="Body" language="mdx" lineNumbers value={body} onChange={setBody} />
+```
+
+- **Bytes are kept.** `value` may have any line breaks and a byte order mark. `onChange` is given the
+  whole text, with every line the person did not touch as it was, and a new line given the text's usual
+  break. It is not called until the person types. Undoing back to the text the app set gives that text.
+- **Keys:** Tab leaves the field. Ctrl or Cmd with `]` and `[` indents and outdents the selected lines.
+  In Markdown and MDX, Enter goes on with a list or a quote and, on an empty item, ends it.
+- `language` is `markdown` (default), `mdx` or `text`. Spelling is checked unless it is `text`;
+  autocorrect and capitals are off, since a phone changing text would change the file.
+- **Size:** it is as tall as its text, from `rows` (12) up to `min(70vh, 720px)`; a class of the app's
+  may set another height. Above `highlightLimit` characters (100 000) it has no colours and says so.
+- It writes no `style` element or attribute, so it works under any content security policy.
+- `pnpm --filter @sovereignfs/ui test:policy` opens the editing components in Chromium under a production policy and types in
+  them; CI's build job runs it.
+
 ### `MobileHeader` and `MobileFooter` components
 
 The shell's mobile header and footer are built from two
@@ -2110,6 +2139,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `Button.stories.tsx`               | All `variant` × `size` combinations; disabled; icon-leading; icon-only; `AllVariants` grid                                                                                                                                                                                                              |
 | `Card.stories.tsx`                 | sm/md/lg padding; interactive hover; semantic element variants                                                                                                                                                                                                                                          |
 | `CheckableListRow.stories.tsx`     | Default; checked; with icon and trailing; checked with icon and trailing; disabled; multiple rows in a list context                                                                                                                                                                                     |
+| `SourceEditor.stories.tsx`         | Markdown; MDX with line numbers; invalid in a `FormField`; read only; what the app is given; a long text                                                                                                                                                                                                |
 | `CodeTextarea.stories.tsx`         | Default; `FormField` integration; error; disabled; long content; mobile viewport                                                                                                                                                                                                                        |
 | `CurrencyInput.stories.tsx`        | Empty; prefilled cents value; disabled                                                                                                                                                                                                                                                                  |
 | `Dialog.stories.tsx`               | sm/md/lg/auto sizes; closed state; `play` function opens and asserts visibility; Body only / Header + Body / Header + Body + Footer composition shapes                                                                                                                                                  |

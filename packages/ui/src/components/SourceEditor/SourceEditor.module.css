@@ -1,0 +1,206 @@
+/* Zero specificity, so that a caller's class can set the height. */
+:where(.root) {
+  max-height: min(70vh, 720px);
+}
+
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--sv-color-surface);
+  border: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
+  border-radius: var(--sv-radius-md);
+}
+
+.root:has(.input:focus-visible) {
+  border-color: var(--sv-color-accent);
+  box-shadow: 0 0 0 2px var(--sv-color-focus-ring);
+}
+
+.root:has(.input:read-only) {
+  background: var(--sv-color-surface-sunken);
+}
+
+.root:has(.input:disabled) {
+  opacity: 0.5;
+}
+
+.invalid,
+.invalid:has(.input:focus-visible) {
+  border-color: var(--sv-color-error-border);
+}
+
+.invalid:has(.input:focus-visible) {
+  box-shadow: 0 0 0 2px var(--sv-color-error-border);
+}
+
+/* One box scrolls, and the field is as tall as its text, so the two layers never part. */
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border-radius: inherit;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  counter-reset: sv-source-line;
+}
+
+/* The two layers must lay out every character alike: anything that changes a glyph's width or a
+   break's place belongs in both. */
+.colours,
+.input {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: var(--sv-space-3);
+  border: 0;
+  font-family: var(--sv-font-family-mono);
+  font-size: var(--sv-font-size-sm);
+  font-weight: var(--sv-font-weight-regular);
+  font-variant-ligatures: none;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-align: start;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.colours {
+  color: var(--sv-color-text-primary);
+  pointer-events: none;
+  user-select: none;
+}
+
+.input {
+  width: 100%;
+  overflow: hidden;
+  resize: none;
+  color: transparent;
+  caret-color: var(--sv-color-text-primary);
+  background: transparent;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--sv-color-text-muted);
+}
+
+.input::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--sv-color-accent) 22%, transparent);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+/* Without colours the field shows its own text, and scrolls itself. */
+.long .scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.long .stack {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.long .input {
+  height: min(70vh, 720px);
+  min-height: 0;
+  overflow: auto;
+  color: var(--sv-color-text-primary);
+}
+
+.long .input::selection {
+  color: var(--sv-color-text-primary);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--sv-space-2) var(--sv-space-3);
+  font-size: var(--sv-font-size-xs);
+  color: var(--sv-color-text-muted);
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.numbered .colours,
+.numbered .input {
+  padding-left: calc(var(--sv-space-3) + 6ch);
+}
+
+.numbered .line {
+  position: relative;
+  counter-increment: sv-source-line;
+}
+
+.numbered .line::before {
+  content: counter(sv-source-line);
+  position: absolute;
+  right: calc(100% + 2ch);
+  color: var(--sv-color-syntax-marker);
+  white-space: pre;
+}
+
+/* Each line takes its direction from its own first letter, in both layers. */
+.input,
+.line {
+  unicode-bidi: plaintext;
+}
+
+/* Colour and underlining only: a bolder or slanted copy would drift from the text typed. */
+.marker,
+.comment {
+  color: var(--sv-color-syntax-marker);
+}
+
+.heading {
+  color: var(--sv-color-syntax-heading);
+}
+
+.link,
+.url {
+  color: var(--sv-color-syntax-link);
+}
+
+.url {
+  text-decoration: underline;
+}
+
+.code,
+.string {
+  color: var(--sv-color-syntax-code);
+}
+
+.keyword,
+.tag {
+  color: var(--sv-color-syntax-keyword);
+}
+
+/* A phone zooms into a field with smaller text than this. */
+@media (max-width: 768px) {
+  .colours,
+  .input {
+    font-size: var(--sv-font-size-md);
+  }
+}
+
+/* Forced colours would paint the field's transparent text over the copy: show the field alone. */
+@media (forced-colors: active) {
+  .colours {
+    visibility: hidden;
+  }
+
+  .input {
+    color: FieldText;
+    forced-color-adjust: auto;
+  }
+}

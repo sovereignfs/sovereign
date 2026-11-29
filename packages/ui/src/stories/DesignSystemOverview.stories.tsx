@@ -29,6 +29,7 @@ import { QuantityStepper } from '../components/QuantityStepper/QuantityStepper';
 import { CheckableListRow } from '../components/CheckableListRow/CheckableListRow';
 import { Input } from '../components/Input/Input';
 import { CodeTextarea } from '../components/CodeTextarea/CodeTextarea';
+import { SourceEditor } from '../components/SourceEditor/SourceEditor';
 import { Textarea } from '../components/Textarea/Textarea';
 import { StatusBadge } from '../components/StatusBadge/StatusBadge';
 import { SplitPane } from '../components/SplitPane/SplitPane';
@@ -1926,7 +1927,7 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
         <section style={{ marginBottom: 'var(--sv-space-12)' }}>
           <SectionHeader
             title="Component gallery"
-            subtitle="All 79 components — click each story in the sidebar for the full API, variants, and controls."
+            subtitle="All 80 components — click each story in the sidebar for the full API, variants, and controls."
           />
 
           <div style={{ marginBottom: 'var(--sv-space-6)' }}>
@@ -2559,6 +2560,19 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                 defaultValue={'title: Release notes\ntags:\n  - launch'}
                 rows={5}
                 style={{ width: '100%' }}
+              />
+            </ComponentCard>
+
+            {/* SourceEditor */}
+            <ComponentCard
+              name="SourceEditor"
+              importLine="import { SourceEditor } from '@sovereignfs/ui';"
+              usage="Plain text with Markdown or MDX colours, over a textarea, so editing is the browser's own. Every line keeps its own line break. Tab leaves the field; Ctrl or Cmd with ] and [ indents; Enter goes on with a list or a quote."
+            >
+              <SourceEditor
+                aria-label="Markdown body"
+                defaultValue={'## Notes\n\n- A [link](https://example.org)\n- Some `code`'}
+                rows={5}
               />
             </ComponentCard>
 

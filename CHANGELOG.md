@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.144.0] - 2026-11-29
+
+### Added
+
+- The design system has `SourceEditor`, for Markdown and MDX kept as text, with every line break a person did not touch left
+  as it was (`@sovereignfs/ui` 0.108.0).
+
 ## [0.143.1] - 2026-11-26
 
 ### Security

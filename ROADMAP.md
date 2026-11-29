@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.143.1 · **Last updated:** 2026-11-26
+**Version:** 0.144.0 · **Last updated:** 2026-11-29
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -426,13 +426,13 @@ Asked for by Shopper (its epic 16, 16.17 to 16.26), its first consumer.
 
 ### M22 — Writing and merging text
 
-[Research 0016](docs/research/0016-editing-markdown.md) · [RFC 0010](docs/rfcs/0010-editing-text.md) (Proposed) · epic
+[Research 0016](docs/research/0016-editing-markdown.md) · [RFC 0010](docs/rfcs/0010-editing-text.md) (Partially implemented) · epic
 [2](docs/epics/design-system.md)
 
 Asked for by Plainwrite (its epic 13, 13.1 and 13.2), its first consumer.
 
 | Version | Priority | Task                       | Status | Epic task                           |
 | ------- | -------- | -------------------------- | ------ | ----------------------------------- |
-| —       | 1        | `SourceEditor`             | ⏳     | [2.8](docs/epics/design-system.md)  |
+| 0.144.0 | 1        | `SourceEditor`             | ✅     | [2.8](docs/epics/design-system.md)  |
 | —       | 2        | Comparing and merging text | 📋     | [2.9](docs/epics/design-system.md)  |
 | —       | 3        | A rich Markdown editor     | 📋     | [2.10](docs/epics/design-system.md) |

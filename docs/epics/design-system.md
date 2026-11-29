@@ -260,7 +260,7 @@ the account menu, which carries core's launcher and lock.
 
 ---
 
-#### ⏳ 2.8 — `SourceEditor`
+#### ✅ 2.8 — `SourceEditor`
 
 **Goal:** Markdown and MDX can be edited as text, coloured, with every byte a person did not touch left as it was.
 
@@ -280,6 +280,12 @@ the account menu, which carries core's launcher and lock.
 - Plainwrite's corpus entries come back byte for byte, unedited and after an edit and its undoing
 - Tab leaves the field; no style element is written; in a browser under the policy of RFC 0010 §5 there is no violation
 - `pnpm build-storybook`, `pnpm design:tokens:check`, `pnpm packages:check` pass
+
+**As built (November 2026):** the highlighter is the package's own, a line at a time, and says what a stretch looks like, never what
+it means; the line comparison it keeps line breaks with is the one task 2.9 compares texts with. Colours are five new semantic tokens.
+Lines take their direction from their own first letter. The two layers were compared picture for picture in Chromium and WebKit, at a
+desktop's width and a phone's, over Plainwrite's corpus, read where it is and copied nowhere, and over texts made to break lines
+badly: no differing pixel. Tried on no real phone.
 
 ---
 

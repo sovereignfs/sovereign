@@ -2,7 +2,7 @@
 
 |              |                                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------------- |
-| **Status**   | Proposed (the rich editor's packages wait for the owner's agreement)                                  |
+| **Status**   | Partially implemented (2.8; the rich editor's packages wait for the owner's agreement)                |
 | **Date**     | November 2026                                                                                         |
 | **Author**   | Claude Code (design work for `kasunben`'s Plainwrite)                                                 |
 | **Scope**    | `@sovereignfs/ui`: `SourceEditor`, `CompareView`, `MergeView`, `MarkdownEditor` and three new entries |

@@ -75,6 +75,11 @@ export { Textarea } from './components/Textarea/Textarea';
 export type { TextareaProps } from './components/Textarea/Textarea';
 export { CodeTextarea } from './components/CodeTextarea/CodeTextarea';
 export type { CodeTextareaProps } from './components/CodeTextarea/CodeTextarea';
+export { SourceEditor } from './components/SourceEditor/SourceEditor';
+export type {
+  SourceEditorLanguage,
+  SourceEditorProps,
+} from './components/SourceEditor/SourceEditor';
 export { StatusBadge } from './components/StatusBadge/StatusBadge';
 export type { StatusBadgeProps, StatusBadgeStatus } from './components/StatusBadge/StatusBadge';
 export { SplitPane } from './components/SplitPane/SplitPane';

@@ -227,3 +227,104 @@ test('CompareView and MergeView are styled and work by keyboard, and nothing is 
   expect(await refused()).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+/** Where the caret of the tall text is: its line, and whether that line can be seen. */
+const caretOf = (page: Page) =>
+  page.getByRole('textbox', { name: 'Tall text' }).evaluate((field: HTMLTextAreaElement) => {
+    const at = field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd;
+    const line = field.value.slice(0, at).split('\n').length;
+    const row = field.previousElementSibling?.children[line - 1]?.getBoundingClientRect();
+    const box = field.parentElement?.parentElement?.getBoundingClientRect();
+    const seen =
+      !!row && !!box && row.bottom > box.top && row.top < box.bottom && row.top < innerHeight;
+    return { line, seen, start: field.selectionStart, end: field.selectionEnd };
+  });
+
+for (const [platform, move] of [
+  // Where the page keys move the caret by themselves, and where the Mac asks for Option.
+  ['Win32', 'PageDown'],
+  ['MacIntel', 'Alt+PageDown'],
+] as const) {
+  test(`SourceEditor pages through a tall text by keyboard, as on ${platform}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((name) => {
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => name });
+    }, platform);
+    await open(page);
+    const field = page.getByRole('textbox', { name: 'Tall text' });
+    await field.focus();
+    await field.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(2, 2));
+    const up = move.replace('Down', 'Up');
+
+    await page.keyboard.press(move);
+    const one = await caretOf(page);
+    // About a boxful further, not at the end, and in view.
+    expect(one.line).toBeGreaterThan(5);
+    expect(one.line).toBeLessThan(60);
+    expect(one.seen).toBe(true);
+    await page.keyboard.press(move);
+    const two = await caretOf(page);
+    expect(two.line).toBeGreaterThan(one.line + 5);
+    expect(two.line).toBeLessThan(one.line + 60);
+    expect(two.seen).toBe(true);
+    await page.keyboard.press(up);
+    const back = await caretOf(page);
+    expect(Math.abs(back.line - one.line)).toBeLessThanOrEqual(2);
+    expect(back.seen).toBe(true);
+
+    await page.keyboard.press('Shift+PageDown');
+    const held = await caretOf(page);
+    expect(held.start).toBe(back.start);
+    expect(held.line).toBeGreaterThan(back.line + 5);
+    expect(held.line).toBeLessThan(back.line + 60);
+    await page.keyboard.press('Shift+PageUp');
+    expect((await caretOf(page)).end - (await caretOf(page)).start).toBeLessThan(
+      held.end - held.start,
+    );
+
+    for (let i = 0; i < 30; i++) await page.keyboard.press(up);
+    expect(await caretOf(page)).toMatchObject({ line: 1, start: 0, end: 0, seen: true });
+    for (let i = 0; i < 30; i++) await page.keyboard.press(move);
+    const end = await caretOf(page);
+    expect(end).toMatchObject({ line: 200, seen: true });
+    expect(end.start).toBe((await field.inputValue()).length);
+  });
+}
+
+// What the browser then does with a key it is left depends on the machine's own system, so the test asks only whether it was left.
+test('SourceEditor leaves the Mac’s page keys to scroll', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' });
+  });
+  await open(page);
+  const field = page.getByRole('textbox', { name: 'Tall text' });
+  await field.focus();
+  await page.evaluate(() => {
+    // After the editor's own handler, which React listens for below the document.
+    document.addEventListener('keydown', (event) =>
+      Object.assign(window, { taken: event.defaultPrevented }),
+    );
+  });
+  const taken = () => page.evaluate(() => (window as unknown as { taken: boolean }).taken);
+  await page.keyboard.press('PageDown');
+  expect(await taken()).toBe(false);
+  await page.keyboard.press('Alt+PageDown');
+  expect(await taken()).toBe(true);
+});
+
+test('SourceEditor’s box follows the caret when many lines are put in at once', async ({
+  page,
+}) => {
+  await open(page);
+  const field = page.getByRole('textbox', { name: 'Tall text' });
+  await field.focus();
+  await field.evaluate((element: HTMLTextAreaElement) =>
+    element.setSelectionRange(element.value.length, element.value.length),
+  );
+  // As a paste does: the field grows after the browser has looked for the caret.
+  await page.keyboard.insertText(
+    `\n${Array.from({ length: 30 }, (_, i) => `put ${i}`).join('\n')}`,
+  );
+  await expect.poll(() => caretOf(page)).toMatchObject({ line: 230, seen: true });
+});

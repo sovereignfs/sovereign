@@ -5,6 +5,16 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.109.1] - 2026-11-29
+
+This version carries 0.108.0 and 0.109.0, which were set on `develop` and never published.
+
+### Fixed
+
+- `SourceEditor`, in a text taller than its box: the keys that move the caret by a page (Page Up and Page Down on Windows and
+  Linux; with Option or Shift on a Mac) move it by what the box shows, where it had stayed put or the browser would have taken it
+  to the end; and the box follows the caret after many lines are put in at once.
+
 ## [0.109.0] - 2026-11-29
 
 ### Added

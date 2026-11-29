@@ -1527,7 +1527,9 @@ Markdown or MDX body that is kept as text; `CodeTextarea` stays for a short fiel
   whole text, with every line the person did not touch as it was, and a new line given the text's usual
   break. It is not called until the person types. Undoing back to the text the app set gives that text.
 - **Keys:** Tab leaves the field. Ctrl or Cmd with `]` and `[` indents and outdents the selected lines.
-  In Markdown and MDX, Enter goes on with a list or a quote and, on an empty item, ends it.
+  In Markdown and MDX, Enter goes on with a list or a quote and, on an empty item, ends it. The page keys
+  move the caret by what the box shows, where the browser would move it (on a Mac, with Option or Shift;
+  alone they scroll).
 - `language` is `markdown` (default), `mdx` or `text`. Spelling is checked unless it is `text`;
   autocorrect and capitals are off, since a phone changing text would change the file.
 - **Size:** it is as tall as its text, from `rows` (12) up to `min(70vh, 720px)`; a class of the app's

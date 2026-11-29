@@ -5,6 +5,15 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.145.1] - 2026-11-29
+
+This version carries 0.144.0 and 0.145.0, which were set on `develop` and never released.
+
+### Fixed
+
+- The design system's `SourceEditor` answers the page keys in a tall text, and follows the caret after a long paste
+  (`@sovereignfs/ui` 0.109.1).
+
 ## [0.145.0] - 2026-11-29
 
 ### Added

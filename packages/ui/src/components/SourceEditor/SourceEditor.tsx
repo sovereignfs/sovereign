@@ -3,6 +3,7 @@
 import {
   memo,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
 import { fromEditorValue, toEditorValue } from '../../text/editorValue';
 import { createHighlighter, type HighlightLanguage, type SyntaxToken } from '../../text/highlight';
 import { continueBlock, indentLines, type TextEdit } from './editing';
+import { movesByPage, pageCaret, showCaret } from './paging';
 import styles from './SourceEditor.module.css';
 
 export type SourceEditorLanguage = HighlightLanguage;
@@ -73,7 +75,8 @@ function type(field: HTMLTextAreaElement, edit: TextEdit) {
  * SourceEditor — plain text with Markdown or MDX colours. A `textarea` over a coloured copy of the same text, so that selection,
  * input methods, undo, spelling, screen readers and a phone's keyboard are the browser's own. Every line keeps its own line break,
  * and a byte order mark and a missing final line break stay. Tab leaves the field; Ctrl or Cmd with `]` and `[` indents and
- * outdents; in Markdown and MDX, Enter goes on with a list or a quote and, on an empty item, ends it.
+ * outdents; in Markdown and MDX, Enter goes on with a list or a quote and, on an empty item, ends it; the page keys move the
+ * caret by what the box shows.
  *
  * Label it with `FormField`, `aria-label` or `aria-labelledby`.
  */
@@ -109,20 +112,38 @@ export function SourceEditor({
   // The text as it was last given from outside, whose lines keep their bytes, and what the editor last made of it.
   const given = useRef(text);
   const made = useRef(text);
+  const box = useRef<HTMLDivElement>(null);
+  const typed = useRef(false);
   const noticeId = useId();
+
+  // The browser looks for the caret as it types, before the field has grown: after much is put in at once, look again.
+  useLayoutEffect(() => {
+    if (!typed.current) return;
+    typed.current = false;
+    if (box.current) showCaret(box.current);
+  }, [shown]);
 
   const change = (event: ChangeEvent<HTMLTextAreaElement>) => {
     if (text !== made.current) given.current = text;
     const next = fromEditorValue(given.current, event.target.value);
     made.current = next;
+    typed.current = true;
     setOwn(next);
     if (next !== text) onChange?.(next);
   };
 
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     onKeyDown?.(event);
-    if (event.defaultPrevented || readOnly || disabled || event.nativeEvent.isComposing) return;
+    if (event.defaultPrevented || disabled || event.nativeEvent.isComposing) return;
     const field = event.currentTarget;
+    const copy = field.previousElementSibling;
+    // A long text has no copy: its field scrolls itself, and the browser pages in it.
+    if (copy && box.current && movesByPage(event, navigator.platform)) {
+      event.preventDefault();
+      pageCaret(field, copy, box.current, event.key === 'PageDown', event.shiftKey);
+      return;
+    }
+    if (readOnly) return;
     const { selectionStart, selectionEnd } = field;
     const command = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
     if (command && (event.key === ']' || event.key === '[')) {
@@ -155,7 +176,7 @@ export function SourceEditor({
 
   return (
     <div className={classes} data-language={language}>
-      <div className={styles.scroll}>
+      <div className={styles.scroll} ref={box}>
         <div className={styles.stack}>
           {lines && (
             <div className={styles.colours} aria-hidden="true">

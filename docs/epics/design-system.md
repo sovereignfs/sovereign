@@ -285,7 +285,10 @@ the account menu, which carries core's launcher and lock.
 it means; the line comparison it keeps line breaks with is the one task 2.9 compares texts with. Colours are five new semantic tokens.
 Lines take their direction from their own first letter. The two layers were compared picture for picture in Chromium and WebKit, at a
 desktop's width and a phone's, over Plainwrite's corpus, read where it is and copied nowhere, and over texts made to break lines
-badly: no differing pixel. Tried on no real phone.
+badly: no differing pixel. The corpus's 89 entries went through the editor in both, as they are and with CRLF, mixed breaks and a
+byte order mark, unedited, edited and undone: every byte as expected (a one-off run; the repository's tests use texts of their own).
+In a text taller than the box the page keys move the caret and the box follows it, which the browser alone did not do (0.109.1).
+Tried on no real phone.
 
 ---
 

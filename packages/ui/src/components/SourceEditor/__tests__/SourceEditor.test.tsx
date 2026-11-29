@@ -2,6 +2,7 @@
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { movesByPage } from '../paging';
 import { SourceEditor, type SourceEditorProps } from '../SourceEditor';
 
 afterEach(cleanup);
@@ -192,5 +193,44 @@ describe('SourceEditor', () => {
     expect((container.firstChild as HTMLElement).className).toContain('mine');
     expect(document.querySelectorAll('style')).toHaveLength(0);
     expect(container.querySelector('[style]')).toBeNull();
+  });
+});
+
+describe('the page keys', () => {
+  const key = (name: string, held: string[] = []) => ({
+    key: name,
+    altKey: held.includes('alt'),
+    ctrlKey: held.includes('ctrl'),
+    metaKey: held.includes('meta'),
+    shiftKey: held.includes('shift'),
+  });
+
+  it('move the caret where the browser would: alone on Windows and Linux, with Option or Shift on a Mac', () => {
+    for (const platform of ['Win32', 'Linux x86_64']) {
+      expect(movesByPage(key('PageDown'), platform)).toBe(true);
+      expect(movesByPage(key('PageUp', ['shift']), platform)).toBe(true);
+      expect(movesByPage(key('PageDown', ['alt']), platform)).toBe(false);
+      expect(movesByPage(key('PageDown', ['ctrl']), platform)).toBe(false);
+    }
+    for (const platform of ['MacIntel', 'iPad']) {
+      expect(movesByPage(key('PageDown'), platform)).toBe(false);
+      expect(movesByPage(key('PageDown', ['alt']), platform)).toBe(true);
+      expect(movesByPage(key('PageUp', ['shift']), platform)).toBe(true);
+      expect(movesByPage(key('PageDown', ['meta']), platform)).toBe(false);
+    }
+    expect(movesByPage(key('ArrowDown'), 'Win32')).toBe(false);
+  });
+
+  it('are left to the browser in a long text, whose field scrolls itself', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+    render(<SourceEditor aria-label="Body" defaultValue={'a\nb'} highlightLimit={1} />);
+    expect(fireEvent.keyDown(field(), { key: 'PageDown' })).toBe(true);
+    cleanup();
+    render(<SourceEditor aria-label="Body" defaultValue={'a\nb'} readOnly />);
+    caret(0);
+    // A text that may only be read is still paged through.
+    expect(fireEvent.keyDown(field(), { key: 'PageDown' })).toBe(false);
+    expect(field().selectionStart).toBe(2);
+    vi.restoreAllMocks();
   });
 });

@@ -7,4 +7,6 @@ export function drawNothing(): void {
   (Text.prototype as unknown as Element).getClientRects = () => rects;
   Element.prototype.scrollIntoView = () => {};
   document.elementFromPoint = () => null;
+  // What ProseMirror makes of a paste, which jsdom has no event for.
+  Object.assign(globalThis, { ClipboardEvent: class extends Event {} });
 }

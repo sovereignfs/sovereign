@@ -2,14 +2,7 @@
  * What `MarkdownEditor`'s toolbar and keys do to a document, and what is on where the caret is. ProseMirror commands over the
  * editor's schema: no view, no React.
  */
-import {
-  chainCommands,
-  exitCode,
-  lift,
-  setBlockType,
-  toggleMark,
-  wrapIn,
-} from 'prosemirror-commands';
+import { chainCommands, exitCode, lift, setBlockType, toggleMark } from 'prosemirror-commands';
 import type { MarkType, Node as PMNode, NodeType } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import {
@@ -57,9 +50,30 @@ export function blockStyle(state: EditorState): 'paragraph' | 'code' | 1 | 2 | 3
   return 'paragraph';
 }
 
+/** Makes the selection code. A block of code has lines, not Markdown's line breaks: those become its newlines. */
+const makeCode: Command = (state, dispatch) => {
+  if (!setBlockType(nodes.code_block)(state)) return false;
+  const { from, to } = state.selection;
+  const breaks: number[] = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.inlineContent) return true;
+    node.forEach((child, offset) => {
+      if (child.type === nodes.soft_break || child.type === nodes.hard_break) {
+        breaks.push(pos + 1 + offset);
+      }
+    });
+    return false;
+  });
+  const tr = state.tr;
+  // A break and a newline are one place each, so no other place moves.
+  for (const at of breaks) tr.replaceWith(at, at + 1, schema.text('\n'));
+  dispatch?.(tr.setBlockType(from, to, nodes.code_block).scrollIntoView());
+  return true;
+};
+
 export function setStyle(style: 'paragraph' | 'code' | number): Command {
   if (style === 'paragraph') return setBlockType(nodes.paragraph);
-  if (style === 'code') return setBlockType(nodes.code_block);
+  if (style === 'code') return makeCode;
   return setBlockType(nodes.heading, { level: style });
 }
 
@@ -137,15 +151,25 @@ export const toggleTick: Command = (state, dispatch) => {
 
 export const isQuoted = (state: EditorState) => !!within(state, nodes.blockquote);
 
-export const toggleQuote: Command = (state, dispatch, view) =>
-  isQuoted(state) ? lift(state, dispatch, view) : wrapIn(nodes.blockquote)(state, dispatch, view);
+export const toggleQuote: Command = (state, dispatch, view) => {
+  if (isQuoted(state)) return lift(state, dispatch, view);
+  const { $from, $to } = state.selection;
+  // Round whole lists: wrapping some of a list's items would make a list of quoted lists.
+  const range = $from.blockRange($to, (parent) => !isList(parent));
+  if (!range?.parent.canReplaceWith(range.startIndex, range.endIndex, nodes.blockquote)) {
+    return false;
+  }
+  dispatch?.(state.tr.wrap(range, [{ type: nodes.blockquote }]).scrollIntoView());
+  return true;
+};
 
 /** Puts a block after the caret's, with a paragraph to go on in after it where there is none. */
 function insertBlock(block: PMNode, enter: boolean): Command {
   return (state, dispatch) => {
     const { $from } = state.selection;
     if ($from.parent.type.spec.code || isInTable(state)) return false;
-    const tr = state.tr.replaceSelectionWith(block);
+    // Without the marks where the caret is: a node given them would be another node.
+    const tr = state.tr.replaceSelectionWith(block, false);
     // Where the block went, found by identity: replacing a selection can split what was there.
     let at = -1;
     tr.doc.descendants((node, pos) => {

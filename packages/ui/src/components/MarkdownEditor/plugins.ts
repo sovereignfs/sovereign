@@ -12,7 +12,8 @@ import {
   wrappingInputRule,
 } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { Plugin, TextSelection, type Command } from 'prosemirror-state';
+import type { Node as PMNode } from 'prosemirror-model';
+import { Plugin, TextSelection, type Command, type Transaction } from 'prosemirror-state';
 import { tableEditing } from 'prosemirror-tables';
 import { schema } from '../../markdown/schema';
 import {
@@ -145,31 +146,56 @@ export function plugins({ link }: PluginActions): Plugin[] {
 }
 
 /**
- * Markdown's tables have a header row, one kind of cell below it, and one alignment for a column: rows and columns added or
- * removed are made so.
+ * What Markdown can say is what the view shows. A table has a header row, one kind of cell below it, and one alignment for a
+ * column, so rows and columns added or removed are made so; and a table's cell and a heading that is not underlined are one
+ * line, so a hard break put in one is a space.
  */
 function shape(): Plugin {
   return new Plugin({
     appendTransaction(transactions, _before, state) {
       if (!transactions.some((tr) => tr.docChanged)) return null;
       const tr = state.tr;
-      state.doc.descendants((table, tablePos) => {
-        if (table.type !== nodes.table) return !table.inlineContent;
-        table.forEach((row, rowOffset, rowIndex) => {
-          row.forEach((cell, cellOffset, column) => {
-            const type = rowIndex === 0 ? nodes.table_header : nodes.table_cell;
-            const align = table.firstChild?.maybeChild(column)?.attrs.align ?? null;
-            if (cell.type !== type || cell.attrs.align !== align) {
-              tr.setNodeMarkup(tablePos + 1 + rowOffset + 1 + cellOffset, type, {
-                ...cell.attrs,
-                align,
-              });
-            }
+      const breaks: number[] = [];
+      // Neither change moves a place: markup is all that changes, and a break and a space are one place each.
+      state.doc.descendants((node, pos) => {
+        if (node.type === nodes.table) alignCells(tr, node, pos);
+        if (!node.inlineContent) return true;
+        if (oneLine(node)) {
+          node.forEach((child, offset) => {
+            if (child.type === nodes.hard_break) breaks.push(pos + 1 + offset);
           });
-        });
+        }
         return false;
       });
+      for (const at of breaks) tr.replaceWith(at, at + 1, schema.text(' '));
       return tr.docChanged ? tr : null;
     },
+  });
+}
+
+const oneLine = (node: PMNode) =>
+  node.type === nodes.table_header ||
+  node.type === nodes.table_cell ||
+  (node.type === nodes.heading && node.attrs.underline === null);
+
+function alignCells(tr: Transaction, table: PMNode, tablePos: number): void {
+  // A column's alignment is whichever of its cells has one: a row just added has none, wherever it was added.
+  const aligns: unknown[] = [];
+  table.forEach((row) =>
+    row.forEach((cell, _offset, column) => {
+      aligns[column] ??= cell.attrs.align;
+    }),
+  );
+  table.forEach((row, rowOffset, rowIndex) => {
+    row.forEach((cell, cellOffset, column) => {
+      const type = rowIndex === 0 ? nodes.table_header : nodes.table_cell;
+      const align = aligns[column] ?? null;
+      if (cell.type !== type || cell.attrs.align !== align) {
+        tr.setNodeMarkup(tablePos + 1 + rowOffset + 1 + cellOffset, type, {
+          ...cell.attrs,
+          align,
+        });
+      }
+    });
   });
 }

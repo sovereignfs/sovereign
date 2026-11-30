@@ -31,6 +31,13 @@ export interface RichViewProps {
   onLink: () => void;
 }
 
+/**
+ * Pasted HTML without its style sheets, none of which Markdown can say: parsing one is refused, and reported, under a policy
+ * that lets no other source's styles into the page.
+ */
+const withoutStyleSheets = (html: string) =>
+  html.replace(/<style[\s/>][^]*?(?:<\/style\s*>|$)/gi, '');
+
 /** A link is part of the text here: it is not followed, by pointer or by key. */
 function keepLinks(_view: EditorView, event: Event): boolean {
   if ((event.target as Element | null)?.closest?.('a')) event.preventDefault();
@@ -89,6 +96,7 @@ export function RichView(props: RichViewProps) {
       // The app's function as it is now: another one draws nothing again by itself.
       nodeViews: nodeViews((source) => latest.current.imageSrc?.(source)),
       handleDOMEvents: { click: keepLinks, auxclick: keepLinks },
+      transformPastedHTML: withoutStyleSheets,
       dispatchTransaction(transaction) {
         const before = created.state.doc;
         const next = created.state.apply(transaction);

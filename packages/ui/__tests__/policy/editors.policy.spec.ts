@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The bundler the package itself is built with (`tsup`) brings esbuild, which reads a CSS Module as an app's bundler does.
 const esbuild = createRequire(createRequire(import.meta.url).resolve('tsup'))('esbuild') as {
@@ -327,4 +327,223 @@ test('SourceEditor’s box follows the caret when many lines are put in at once'
     `\n${Array.from({ length: 30 }, (_, i) => `put ${i}`).join('\n')}`,
   );
   await expect.poll(() => caretOf(page)).toMatchObject({ line: 230, seen: true });
+});
+
+/** The post of the harness, and what the app has been given of it. */
+async function posted(page: Page) {
+  const field = page.getByRole('textbox', { name: 'Post' });
+  const given = page.getByRole('status', { name: 'The post as the app has it' });
+  const text = async () => JSON.parse((await given.textContent()) ?? '""') as string;
+  const first = await text();
+  // The harness's one section: the editor, whichever view it shows.
+  return { field, text, first, editor: page.locator('section') };
+}
+
+/** Puts the caret at the end of a block of one line, by pressing past its words. Not the End key, which a Mac's text ignores. */
+async function endOf(block: Locator) {
+  const box = await block.boundingBox();
+  await block.click({ position: { x: (box?.width ?? 0) - 3, y: (box?.height ?? 0) / 2 } });
+}
+
+test('MarkdownEditor is styled, edits only what is edited, and nothing is refused or fetched', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
+  const { problems, refused } = await open(page);
+  const { field, text, first } = await posted(page);
+  const size = (selector: string) =>
+    field
+      .locator(selector)
+      .first()
+      .evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+
+  // Its stylesheet applied.
+  expect(await field.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('break-spaces');
+  expect(await size('h1')).toBeGreaterThan(await size('p'));
+  expect(
+    await field
+      .locator('li')
+      .first()
+      .evaluate((e) => getComputedStyle(e).listStyleType),
+  ).toBe('none');
+  // The app's own bytes for the one image; the other's address is never asked for.
+  const images = field.locator('img:not(.ProseMirror-separator)');
+  await expect(images).toHaveCount(1);
+  expect(await images.getAttribute('src')).toMatch(/^blob:/);
+  await expect.poll(() => images.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(40);
+  await expect(field.getByRole('img', { name: 'Not given' })).toBeVisible();
+  expect(first).toContain('# A post\n\nWords with _stress_');
+
+  // Typed in one place, it changes there and nowhere else.
+  await endOf(field.locator('h1'));
+  await page.keyboard.type(' today');
+  await expect.poll(text).toBe(first.replace('# A post', '# A post today'));
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(text).toBe(first);
+
+  await field.locator('p', { hasText: 'Words with' }).dblclick({ position: { x: 12, y: 8 } });
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect.poll(text).toBe(first.replace('Words with', '**Words** with'));
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(text).toBe(first);
+
+  // A box to tick, a list that goes on, and Markdown typed as it is meant.
+  await field.getByRole('checkbox').click();
+  await expect.poll(text).toBe(first.replace('* [ ] a task', '* [x] a task'));
+  await field.getByRole('checkbox').click();
+  await endOf(field.locator('li', { hasText: 'other' }).locator('p'));
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('more');
+  await expect.poll(text).toBe(first.replace('* other', '* other\n* more'));
+  await endOf(field.locator('p', { hasText: 'The end.' }));
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('## Next');
+  await expect(field.locator('h2')).toHaveText('Next');
+  await expect.poll(text).toContain('The end.\n\n## Next\n');
+
+  // Tab goes from cell to cell; Escape and then Tab leave.
+  await field.locator('td', { hasText: '1' }).click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('two');
+  await expect.poll(text).toContain('| 1   | two |');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(field).not.toBeFocused();
+
+  // A link is words here: pressing it goes nowhere.
+  const before = page.url();
+  await field.locator('a').click();
+  await field.locator('a').click({ modifiers: ['ControlOrMeta'] });
+  await field.locator('a').click({ button: 'middle' });
+  expect(page.url()).toBe(before);
+  expect(page.context().pages()).toHaveLength(1);
+
+  expect(asked.filter((url) => !url.startsWith(address) && !url.startsWith('blob:'))).toEqual([]);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await refused()).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('MarkdownEditor’s toolbar, menus and dialogs work by keyboard', async ({ page }) => {
+  const { problems, refused } = await open(page);
+  const { field, text, first, editor } = await posted(page);
+  const toolbar = editor.getByRole('toolbar', { name: 'Formatting' });
+
+  // From the text, back to the toolbar's one stop, and along it.
+  await endOf(field.locator('h1'));
+  await page.keyboard.press('Shift+Tab');
+  await expect(toolbar.getByRole('button', { name: /^Block style/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitemradio', { name: 'Heading 1' })).toBeVisible();
+  await page.getByRole('menuitemradio', { name: 'Heading 3' }).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(text).toBe(first.replace('# A post', '### A post'));
+  await expect(field).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('End');
+  await expect(toolbar.getByRole('button', { name: 'Redo' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect.poll(text).toBe(first);
+  await expect(field).toBeFocused();
+
+  // A link through its dialog, and back to the text.
+  await endOf(field.locator('p', { hasText: 'The end.' }));
+  await page.keyboard.press('ControlOrMeta+k');
+  const dialog = page.getByRole('dialog', { name: 'Link' });
+  await dialog.getByRole('textbox', { name: /Address/ }).fill('more.md');
+  await dialog.getByRole('textbox', { name: /Text/ }).fill(' More');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(text).toContain('The end.[ More](more.md)\n');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(text).toBe(first);
+
+  // The two views of one text.
+  await editor.getByRole('radio', { name: 'Markdown' }).click();
+  await expect(field).toHaveValue(first);
+  await editor.getByRole('radio', { name: 'Rich' }).click();
+  await expect(field.locator('h1')).toHaveText('A post');
+  await expect.poll(text).toBe(first);
+
+  expect(await refused()).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('MarkdownEditor shows what it would change as written, read only, and on a phone fits', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
+  const { problems, refused } = await open(page);
+  const kept = page.getByRole('textbox', { name: 'Kept as written' });
+  await expect(kept).toHaveAttribute('contenteditable', 'false');
+  await expect(kept).toContainText('<img src="https://tracker.example/y.png">');
+  expect(await kept.locator('img').count()).toBe(0);
+  expect(await kept.locator('a[href]').count()).toBe(0);
+  await expect(page.getByText('Line 1: Raw HTML.')).toBeVisible();
+  await kept.focus();
+  await page.keyboard.type('no');
+  await expect(kept).not.toContainText('no');
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  const { field, text, first, editor } = await posted(page);
+  const toolbar = editor.getByRole('toolbar', { name: 'Formatting' });
+  // One row that scrolls, of buttons a finger can press, in a page that does not scroll sideways.
+  expect(await toolbar.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+  const bold = await toolbar.getByRole('button', { name: 'Bold' }).boundingBox();
+  expect(bold?.height).toBeGreaterThanOrEqual(44);
+  expect(bold?.width).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+  await endOf(field.locator('h1'));
+  await toolbar.getByRole('button', { name: /^Block style/ }).click();
+  const heading = page.getByRole('menuitemradio', { name: 'Heading 2' });
+  await expect(heading).toBeInViewport();
+  await heading.click();
+  await expect.poll(text).toBe(first.replace('# A post', '## A post'));
+
+  expect(asked.filter((url) => !url.startsWith(address) && !url.startsWith('blob:'))).toEqual([]);
+  expect(await refused()).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('MarkdownEditor takes pasted HTML under the policy, without what runs', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
+  const { problems, refused } = await open(page);
+  const { field, text, first } = await posted(page);
+  await endOf(field.locator('p', { hasText: 'The end.' }));
+  await page.keyboard.press('Enter');
+  // As another page would put it on the clipboard, styles and all.
+  await page.evaluate(async () => {
+    const html =
+      '<style>p { color: red }</style><p style="color: red"><b>Bold</b> <a href="javascript:alert(1)">run</a> ' +
+      '<img src="https://tracker.example/z.png"></p><table><tr><th>h</th></tr><tr><td>c<br>d</td></tr></table>';
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }) }),
+    ]);
+  });
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect.poll(text).toContain('**Bold** run ![](https://tracker.example/z.png)');
+  await expect.poll(text).toContain('| h |\n| --- |\n| c d |');
+  expect(await text()).not.toContain('javascript:');
+  // What was there is as it was.
+  expect((await text()).startsWith(first)).toBe(true);
+
+  expect(asked.filter((url) => !url.startsWith(address) && !url.startsWith('blob:'))).toEqual([]);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await refused()).toEqual([]);
+  expect(problems).toEqual([]);
 });

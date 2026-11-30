@@ -16,15 +16,24 @@ const place = { gap: null, indent: '' };
 
 const SAFE_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
 
-/** An address that may be put in a page: relative, or with a scheme that runs nothing. */
-export function isSafeAddress(address: string): boolean {
+function schemeOf(address: string): string | undefined {
   // Browsers pass over spaces and control characters when they read a scheme.
   const read = Array.from(address)
     .filter((char) => char > ' ')
     .join('');
-  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(read)?.[1];
-  return scheme === undefined || SAFE_SCHEMES.has(scheme.toLowerCase());
+  return /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(read)?.[1]?.toLowerCase();
 }
+
+/** An address that may be put in a page: relative, or with a scheme that runs nothing. */
+export function isSafeAddress(address: string): boolean {
+  const scheme = schemeOf(address);
+  return scheme === undefined || SAFE_SCHEMES.has(scheme);
+}
+
+/** The schemes whose address is a program or a page of its own: no link a person pastes may bring one into their text. */
+const RUNNING_SCHEMES = new Set(['javascript', 'vbscript', 'data']);
+
+const ALIGNMENTS = new Set(['left', 'center', 'right']);
 
 const cell = (tag: 'td' | 'th', role: 'cell' | 'header_cell'): NodeSpec => ({
   content: 'inline*',
@@ -35,7 +44,10 @@ const cell = (tag: 'td' | 'th', role: 'cell' | 'header_cell'): NodeSpec => ({
   parseDOM: [
     {
       tag,
-      getAttrs: (dom) => ({ align: dom.style.textAlign || dom.getAttribute('data-align') || null }),
+      getAttrs: (dom) => {
+        const align = dom.style.textAlign || dom.getAttribute('data-align') || '';
+        return { align: ALIGNMENTS.has(align) ? align : null };
+      },
     },
   ],
   toDOM: (node): DOMOutputSpec => [
@@ -192,11 +204,12 @@ export const schema = new Schema({
       parseDOM: [
         {
           tag: 'img',
-          getAttrs: (dom) => ({
-            src: dom.getAttribute('data-src') ?? dom.getAttribute('src') ?? '',
-            alt: dom.getAttribute('alt') ?? '',
-            title: dom.getAttribute('title'),
-          }),
+          getAttrs: (dom) => {
+            const src = dom.getAttribute('data-src') ?? dom.getAttribute('src');
+            // An image of nothing is not one.
+            if (!src) return false;
+            return { src, alt: dom.getAttribute('alt') ?? '', title: dom.getAttribute('title') };
+          },
         },
       ],
       // Never `src`: the address is the text's, and only the app says what may be loaded for it.
@@ -250,10 +263,12 @@ export const schema = new Schema({
       parseDOM: [
         {
           tag: 'a[href], a[data-href]',
-          getAttrs: (dom) => ({
-            href: dom.getAttribute('data-href') ?? dom.getAttribute('href') ?? '',
-            title: dom.getAttribute('title'),
-          }),
+          getAttrs: (dom) => {
+            const href = dom.getAttribute('data-href') ?? dom.getAttribute('href') ?? '';
+            // The words are kept, without the link.
+            if (RUNNING_SCHEMES.has(schemeOf(href) ?? '')) return false;
+            return { href, title: dom.getAttribute('title') };
+          },
         },
       ],
       toDOM: (mark) => {

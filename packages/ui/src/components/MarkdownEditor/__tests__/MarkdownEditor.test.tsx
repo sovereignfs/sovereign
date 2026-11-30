@@ -335,13 +335,15 @@ describe('MarkdownEditor', () => {
       <MarkdownEditor aria-label="Body" value="[a long link](a.md)" onChange={seen} />,
     );
     await press(tool('Link'));
-    rerender(<MarkdownEditor aria-label="Body" value="b" onChange={seen} />);
+    // Long enough that the old places are places in it too.
+    const other = 'another text, longer than the link was';
+    rerender(<MarkdownEditor aria-label="Body" value={other} onChange={seen} />);
     await press(
       within(screen.getByRole('dialog', { name: 'Link' })).getByRole('button', { name: 'Apply' }),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(seen).not.toHaveBeenCalled();
-    expect(body().textContent).toBe('b');
+    expect(body().textContent).toBe(other);
   });
 
   it('draws an image again only when its address is another', () => {

@@ -200,6 +200,76 @@ describe('links', () => {
   });
 });
 
+describe('lines, quotes and blocks put in', () => {
+  it.each([
+    ['broken by itself', 'one\ntwo^\n'],
+    ['broken hard', 'one\\\ntwo^\n'],
+  ])('keeps the lines of a text made code, %s', (_name, source) => {
+    const { text, run } = open(source);
+    run(setStyle('code'));
+    expect(text()).toBe('```\none\ntwo\n```\n');
+  });
+
+  it('puts a quote round whole lists, and inside the one item the selection is in', () => {
+    const both = open('- ^a\n- b^\n');
+    both.run(toggleQuote);
+    expect(both.text()).toBe('> - a\n> - b\n');
+    const one = open('- a\n- b^\n');
+    one.run(toggleQuote);
+    expect(one.text()).toBe('- a\n- > b\n');
+  });
+
+  it('puts a rule and a table in from inside words with a mark', () => {
+    const rule = open('**bo^ld**\n');
+    expect(rule.run(insertRule)).toBe(true);
+    expect(rule.text()).toBe('**bo**\n\n---\n\n**ld**\n');
+    const table = open('*bo^ld*\n');
+    expect(table.run(insertTable)).toBe(true);
+    expect(table.text()).toBe('*bo*\n\n|  |  |\n| --- | --- |\n|  |  |\n\n*ld*\n');
+  });
+});
+
+describe('what is pasted', () => {
+  const paste = (source: string, html: string) => {
+    const opened = open(source);
+    opened.view.pasteHTML(html);
+    return opened;
+  };
+
+  it('is not made a link to an address that runs', () => {
+    const { text } = paste(
+      '',
+      '<p><a href="javascript:alert(1)">one</a> <a href=" Java\tScript:x">two</a> ' +
+        '<a href="data:text/html,x">three</a> <a data-href="vbscript:x">four</a> ' +
+        '<a href="https://example.org">five</a> <a href="matrix:r/a">six</a></p>',
+    );
+    expect(text()).toBe('one two three four [five](https://example.org) [six](matrix:r/a)\n');
+  });
+
+  it('keeps one line one line, in a heading and a table’s cell, in the view as in the text', () => {
+    const heading = paste('# a^\n', 'b<br>c');
+    expect(heading.text()).toBe('# ab c\n');
+    expect(heading.view.dom.querySelector('h1 br:not(.ProseMirror-trailingBreak)')).toBeNull();
+    const cell = paste('| a |\n| - |\n| b^ |\n', 'c<br>d');
+    expect(cell.text()).toContain('| bc d');
+    expect(cell.view.dom.querySelector('td br:not(.ProseMirror-trailingBreak)')).toBeNull();
+    // A heading underlined may be of two lines.
+    const underlined = open('a\\\nb^\n===\n');
+    underlined.type('c');
+    expect(underlined.text()).toBe('a\\\nbc\n===\n');
+  });
+
+  it('takes of an image and a cell only what Markdown can say', () => {
+    const { view, text } = paste(
+      '',
+      '<table><tr><th style="text-align:justify">a</th><th style="text-align:right">b</th></tr>' +
+        '<tr><td><img>c</td><td><img src="d.png" alt="d"></td></tr></table>',
+    );
+    expect(text()).toBe('| a | b |\n| --- | --: |\n| c | ![d](d.png) |\n');
+    expect(view.dom.querySelector('[data-align="justify"]')).toBeNull();
+  });
+});
+
 describe('tables', () => {
   it('inserts one, goes through its cells with Tab, and down with Enter, adding a row at the end', () => {
     const { text, run, type, press } = open('start^\n');
@@ -216,9 +286,15 @@ describe('tables', () => {
   });
 
   it('keeps one header row, and a column’s alignment, however rows change', () => {
-    const { text, run } = open('| a | b |\n| :- | -: |\n| 1^ | 2 |\n');
+    const { view, text, run } = open('| a | b |\n| :- | -: |\n| 1^ | 2 |\n');
     run(addRowBefore);
     expect(text()).toBe('| a | b |\n| :- | -: |\n|  |  |\n| 1 | 2 |\n');
+    // The new row's cells stand as their columns do.
+    expect(view.dom.querySelectorAll('[data-align="right"]')).toHaveLength(3);
+    const above = open('| a^ | b |\n| :- | -: |\n| 1 | 2 |\n');
+    above.run(addRowBefore);
+    // The new row heads the table, and the columns are aligned as before.
+    expect(above.text()).toBe('|  |  |\n| :- | -: |\n| a | b |\n| 1 | 2 |\n');
     const header = open('| a^ | b |\n| :- | -: |\n| 1 | 2 |\n');
     header.run(deleteRow);
     // The next row heads the table now.

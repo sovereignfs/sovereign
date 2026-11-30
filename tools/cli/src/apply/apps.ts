@@ -10,7 +10,7 @@ import { appEnvProblems } from '../suite/apps.js';
 import type { Problem } from '../suite/schema.js';
 import {
   hasDatabase,
-  isExternal,
+  isHosted,
   type ExternalApp,
   type HostedApp,
   type Lock,
@@ -46,7 +46,7 @@ export async function readManifests(
   const manifests: Record<string, Manifest> = {};
   const problems: Problem[] = [];
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    if (isExternal(app)) continue;
+    if (!isHosted(app)) continue;
     try {
       manifests[name] = await readManifest(
         name,

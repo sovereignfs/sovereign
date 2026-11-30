@@ -298,10 +298,12 @@ The rules a schema cannot express, which the toolkit MUST check:
 - a route with neither `path` nor `header` is the last;
 - a `to` names a service of the app, and every port a route or `publish` gives is from 1 to 65535;
 - no two apps' hosts, and no app's host and core's, are the same;
-- no two containers of the instance have the same name (`sv-app-<name>` for a hosted app, `sv-app-<name>-<service>` for a service);
+- no two containers of the instance have the same name (`sv-app-<name>` for a hosted app, `sv-app-<name>-<service>` for a service),
+  and a service's is at most 63 characters, so that it can be looked up by it;
 - a published server port is not 80 or 443, nor `server.port` (default 22) or, on an instance that runs Mailpit, 8025, over `tcp`,
   and no two services publish the same port over the same protocol;
-- a name in `env`, `secrets` or `database` is in one of them only, in one service; a secret listed in several services has one value;
+- within one service, a name is in only one of `env`, `secrets` and `database`, and `database` names no variable twice; a secret
+  that several services list has one value, which each is given;
 - a name that ends as a secret does (§1.2's rule) is in `env` only with an empty value, and no `env` value looks like a secret.
 
 A container app is no client at core and has no launcher entry. An external app beside it, with its addresses, gives it either.

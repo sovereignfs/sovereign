@@ -17,11 +17,11 @@ export type State = {
   tls: 'per-host' | 'internal';
   /** The names of the operator's secrets written for each owner, so one removed from secrets.age.yml is removed from the server. */
   operatorSecrets?: Record<string, string[]>;
-  /** For each hosted or external app: what the server made for it. Filled by the app steps. */
+  /** For each app: what the server made for it. Filled by the app steps. */
   apps: Record<
     string,
     {
-      kind: 'hosted' | 'external';
+      kind: 'hosted' | 'external' | 'container';
       clientId?: string;
       database?: string;
       role?: string;

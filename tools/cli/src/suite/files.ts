@@ -29,10 +29,16 @@ export const KNOWN_FILES = [
   'AGENTS.md',
   'CLAUDE.md',
 ] as const;
-export const KNOWN_DIRECTORIES = ['overrides/', '.github/workflows/'] as const;
+export const KNOWN_DIRECTORIES = ['overrides/', 'files/', '.github/workflows/'] as const;
+
+/** A configuration file of a container app, `files/<app>/…`, in names of letters, digits, `.`, `_` and `-` (contracts/suite.md §6). */
+const FILES_PATH = /^files\/[a-z][a-z0-9-]{0,30}[a-z0-9](?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._-]+)+$/;
+
+export const isFilesPath = (file: string): boolean => FILES_PATH.test(file);
 
 /** Whether a path in the repository is one `sv push` may stage. */
 export function isKnownPath(file: string): boolean {
+  if (file.startsWith('files/')) return isFilesPath(file);
   return (
     (KNOWN_FILES as readonly string[]).includes(file) ||
     KNOWN_DIRECTORIES.some((directory) => file.startsWith(directory))

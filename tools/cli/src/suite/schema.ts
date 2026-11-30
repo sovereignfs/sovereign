@@ -32,7 +32,11 @@ export function schemaProblems(name: SchemaName, document: unknown): Problem[] {
         : error.keyword === 'propertyNames'
           ? ` (${String((error.params as { propertyName?: string }).propertyName)})`
           : '';
-    const message = `${error.message ?? 'is not valid'}${extra}`;
+    // The one place a length of nothing is asked for: a variable whose name says it is a secret, in a container app's `env`.
+    const message =
+      error.keyword === 'maxLength' && (error.params as { limit?: number }).limit === 0
+        ? 'is a secret by its name, so in env it may only be empty; list it under secrets and set it with sv secret set'
+        : `${error.message ?? 'is not valid'}${extra}`;
     const key = `${at}|${message}`;
     if (seen.has(key)) continue;
     seen.add(key);

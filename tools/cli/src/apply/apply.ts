@@ -27,7 +27,16 @@ import {
 } from '../suite/connections.js';
 import { lockProblems } from '../suite/lock.js';
 import type { Problem } from '../suite/schema.js';
-import { canPool, hasDatabase, isExternal, type Manifest, type Suite } from '../suite/types.js';
+import { containerApps } from '../suite/container.js';
+import {
+  canPool,
+  hasDatabase,
+  isContainer,
+  isExternal,
+  isHosted,
+  type Manifest,
+  type Suite,
+} from '../suite/types.js';
 import {
   applyExternalApp,
   applyHostedApp,
@@ -163,6 +172,10 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
     ...overrides.problems,
     ...read.problems,
     ...budgetProblems,
+    ...containerApps(suite).map(([name]) => ({
+      at: `apps.${name}`,
+      message: 'is a container app, which this toolkit cannot deploy yet',
+    })),
   ]);
   const manifests = read.manifests;
   say('Checked suite.yml, suite.lock, the manifests and the overrides.');
@@ -272,7 +285,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   // Until each app has been looked at again, the proxy keeps answering for those that were up, so a deployment does not interrupt them.
   const served = Object.entries(suite.apps ?? {}).flatMap(([name, app]) => {
     const manifest = manifests[name];
-    return !isExternal(app) && manifest && state?.apps[name]?.healthy
+    return isHosted(app) && manifest && state?.apps[name]?.healthy
       ? [{ host: names.apps[name] as string, container: CONTAINER.app(name), port: manifest.port }]
       : [];
   });
@@ -416,7 +429,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   const pooled = new Set(
     suite.database.pooler
       ? Object.entries(suite.apps ?? {})
-          .filter(([name, app]) => !isExternal(app) && hasDb(name) && canPoolApp(name))
+          .filter(([name, app]) => isHosted(app) && hasDb(name) && canPoolApp(name))
           .map(([name]) => name)
       : [],
   );
@@ -455,6 +468,8 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   const results: Record<string, AppResult> = {};
   const failures: { name: string; message: string }[] = [];
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
+    // Refused at step 1, until it can be deployed.
+    if (isContainer(app)) continue;
     try {
       results[name] = isExternal(app)
         ? await applyExternalApp(appRun, name, app)

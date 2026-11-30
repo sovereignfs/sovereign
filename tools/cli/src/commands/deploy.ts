@@ -16,7 +16,7 @@ import { remoteFailure, runAsRoot } from './server.js';
 import path from 'node:path';
 
 /** The files of the commit that go to the server: what `sv apply` reads, and nothing else of the repository. */
-const SENT = ['suite.yml', 'suite.lock', 'secrets.age.yml', 'overrides'] as const;
+const SENT = ['suite.yml', 'suite.lock', 'secrets.age.yml', 'overrides', 'files'] as const;
 
 async function git(ctx: Context, args: string[]) {
   return ctx.exec('git', args, { cwd: ctx.root });

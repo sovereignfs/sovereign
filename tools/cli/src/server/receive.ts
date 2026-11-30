@@ -23,7 +23,7 @@ import {
   scopeWords,
   type BackupScope,
 } from '../apply/scope.js';
-import { SuiteFile, readLock } from '../suite/files.js';
+import { SuiteFile, isFilesPath, readLock } from '../suite/files.js';
 import { DEPLOY_ONLY, parseRequest, type Request } from './request.js';
 import { IMAGE_BY_DIGEST } from './image.js';
 import {
@@ -62,7 +62,9 @@ export type ReceiveOptions = {
 
 /** The files a deployment may hold: what `sv apply` reads, and nothing else. */
 export const isDeployPath = (name: string) =>
-  ['suite.yml', 'suite.lock', 'secrets.age.yml'].includes(name) || name.startsWith('overrides/');
+  ['suite.yml', 'suite.lock', 'secrets.age.yml'].includes(name) ||
+  name.startsWith('overrides/') ||
+  isFilesPath(name);
 
 /** The container the deployment runs in, named so that `sv logs deploy` finds it and a second deployment cannot start beside it. */
 export const APPLY_CONTAINER = 'sv-apply';
@@ -330,7 +332,7 @@ async function rollback(host: ReceiverHost, options: ReceiveOptions): Promise<nu
   await rm(path.join(options.stateDir, 'incoming'), { recursive: true, force: true });
   const dir = path.join(options.stateDir, 'incoming', state.previous);
   await mkdir(dir, { recursive: true, mode: 0o755 });
-  for (const name of ['suite.yml', 'suite.lock', 'secrets.age.yml', 'overrides']) {
+  for (const name of ['suite.yml', 'suite.lock', 'secrets.age.yml', 'overrides', 'files']) {
     if (existsSync(path.join(release, name)))
       await cp(path.join(release, name), path.join(dir, name), { recursive: true });
   }
@@ -460,6 +462,9 @@ async function app(
 ): Promise<number> {
   const found = (await readState(options.stateDir))?.apps[request.name];
   if (!found) throw new Refused(`The server has no record of ${request.name}.`, 'sv status.');
+  if (request.secret && found.kind === 'container') {
+    throw new Refused(`${request.name} is a container app: it has no client secret.`);
+  }
   if (request.secret) {
     const secret = await new GeneratedSecrets(layout(options.stateDir).secrets, host).read(
       `app-${request.name}-client-secret`,
@@ -518,6 +523,11 @@ async function seed(host: Host, options: ReceiveOptions, json: boolean): Promise
 async function rotate(host: Host, options: ReceiveOptions, name: string): Promise<number> {
   const found = (await readState(options.stateDir))?.apps[name];
   if (!found) throw new Refused(`The server has no record of ${name}.`, 'sv status.');
+  if (found.kind === 'container') {
+    throw new Refused(
+      `${name} is a container app: it is no client at core, and has no secret to change.`,
+    );
+  }
   if (await running(host, APPLY_CONTAINER)) {
     throw new Locked('A deployment is running.', 'Rotate the secret when it has finished.');
   }

@@ -13,7 +13,14 @@ import {
   environmentOf,
   usesMailpit,
 } from '../suite/environment.js';
-import { hasDatabase, type Digest, type Lock, type Manifest, type Suite } from '../suite/types.js';
+import {
+  hasDatabase,
+  isHosted,
+  type Digest,
+  type Lock,
+  type Manifest,
+  type Suite,
+} from '../suite/types.js';
 import {
   CA_DIR_IN_CONTAINER,
   CA_IN_CONTAINER,
@@ -61,7 +68,7 @@ const yaml = (document: unknown) => stringify(document, { lineWidth: 0 });
 export function publicNames(suite: Suite): { core: string; apps: Record<string, string> } {
   const apps: Record<string, string> = {};
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    if (!('external' in app)) apps[name] = `${name}.${suite.domain}`;
+    if (isHosted(app)) apps[name] = `${name}.${suite.domain}`;
   }
   return { core: suite.domain, apps };
 }
@@ -377,7 +384,7 @@ export function appEnvironment(input: AppInput): Record<string, string> {
   const prefix = variablePrefix(manifest);
   const env: Record<string, string> = {};
   const app = suite.apps?.[name];
-  if (app && !('external' in app)) Object.assign(env, app.env ?? {});
+  if (app && isHosted(app)) Object.assign(env, app.env ?? {});
   Object.assign(env, {
     // The port the manifest says, so the app listens where the proxy and the health check look (contracts/app-manifest.md §3, §4).
     PORT: String(manifest.port),

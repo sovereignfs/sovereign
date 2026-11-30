@@ -4,7 +4,7 @@ import type { Context } from '../context.js';
 import { Refused } from '../errors.js';
 import { isReservedForApp, SECRET_NAME } from './names.js';
 import type { Problem } from './schema.js';
-import { isExternal, type HostedApp, type Lock, type Manifest, type Suite } from './types.js';
+import { isHosted, type HostedApp, type Lock, type Manifest, type Suite } from './types.js';
 
 /** The manifest of a hosted app of this suite, read as the lock pins it. */
 export async function manifestOf(
@@ -14,7 +14,7 @@ export async function manifestOf(
   name: string,
 ): Promise<Manifest> {
   const app = suite.apps?.[name];
-  if (!app || isExternal(app)) {
+  if (!app || !isHosted(app)) {
     throw new Refused(`${name} is not a hosted app in suite.yml.`);
   }
   return readManifest(

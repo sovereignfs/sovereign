@@ -6,7 +6,8 @@ import { confirm } from '../io.js';
 import { targetOf, type RemoteResult, type Target } from '../server/remote.js';
 import { WRAPPER_PATH } from '../server/wrapper.js';
 import { SuiteFile, readLock } from '../suite/files.js';
-import { isExternal, type Suite } from '../suite/types.js';
+import { containerHost, containerApps, publishedPorts } from '../suite/container.js';
+import { isContainer, isExternal, type Suite } from '../suite/types.js';
 import { publicNames } from '../apply/render.js';
 import { remoteFailure, sayingOf } from './server.js';
 import type { Connections } from '../apply/database-use.js';
@@ -79,10 +80,11 @@ export async function status(ctx: Context, argv: string[]): Promise<void> {
     const held = server.state?.apps[name];
     return {
       name,
-      kind: isExternal(app) ? 'external' : 'hosted',
+      kind: isExternal(app) ? 'external' : isContainer(app) ? 'container' : 'hosted',
       onServer: held !== undefined,
       healthy: held?.healthy ?? null,
       version: held?.version ?? null,
+      ...(isContainer(app) ? { address: `https://${containerHost(suite, name, app)}` } : {}),
     };
   });
   const extra = Object.keys(server.state?.apps ?? {}).filter(
@@ -130,7 +132,9 @@ export async function status(ctx: Context, argv: string[]): Promise<void> {
         ? `${app.name}: not deployed yet`
         : app.kind === 'external'
           ? `${app.name}: external, signs in through core`
-          : `${app.name}: ${app.healthy ? 'healthy' : 'not healthy'}${app.version ? `, ${app.version}` : ''}`,
+          : app.kind === 'container'
+            ? `${app.name}: ${app.healthy ? 'healthy' : 'not healthy'}, container app at ${'address' in app ? app.address : ''}`
+            : `${app.name}: ${app.healthy ? 'healthy' : 'not healthy'}${app.version ? `, ${app.version}` : ''}`,
     );
   }
   for (const name of extra)
@@ -199,7 +203,11 @@ const atLeast = (version: string | undefined, major: number, minor: number) => {
 /** The names the proxy answers to, from suite.yml alone. */
 const namesOf = (suite: Suite) => {
   const names = publicNames(suite);
-  return [names.core, ...Object.values(names.apps)];
+  return [
+    names.core,
+    ...Object.values(names.apps),
+    ...containerApps(suite).map(([name, app]) => containerHost(suite, name, app)),
+  ];
 };
 
 /** `sv doctor` (operator-cli §4.1): checks DNS, ports, the toolkit and the server’s Docker, and says what to fix. It changes nothing. */
@@ -330,6 +338,16 @@ export async function doctor(ctx: Context, argv: string[]): Promise<void> {
     );
   }
 
+  // A published port goes past the proxy, and a firewall on the way is the operator's to open (operator-cli §6.4.7).
+  const published = publishedPorts(suite);
+  if (published.length > 0) {
+    checks.push({
+      name: 'Published ports',
+      status: 'ok',
+      detail: `${published.map((p) => `${p.server}/${p.protocol} (${p.app}’s ${p.service})`).join(', ')}; open them in the server’s firewall, which this does not check`,
+    });
+  }
+
   const failed = checks.filter((check) => check.status === 'fail');
   if (args.switches.has('json')) {
     ctx.io.out(JSON.stringify({ ok: failed.length === 0, checks }, null, 2));
@@ -354,8 +372,15 @@ export async function appShow(ctx: Context, argv: string[]): Promise<void> {
   const args = parseArgs(argv, { secret: 'switch', json: 'switch' });
   const [name] = positionals(args, 1, 'sv app show NAME [--secret] [--json]');
   const suite = (await SuiteFile.load(ctx.root)).value;
-  if (!suite.apps?.[name as string]) throw new Refused(`${name} is not an app in suite.yml.`);
+  const app = suite.apps?.[name as string];
+  if (!app) throw new Refused(`${name} is not an app in suite.yml.`);
   const target = targetOf(suite);
+  if (args.switches.has('secret') && isContainer(app)) {
+    throw new Refused(
+      `${name} is a container app: it is no client at core, and has no client secret.`,
+      'The values its services are given are in secrets.age.yml, under its name.',
+    );
+  }
   if (args.switches.has('secret')) {
     const text = await ask(ctx, target, ['app', name as string, '--secret'], 'Reading the secret');
     ctx.io.out(text.trim());
@@ -368,15 +393,21 @@ export async function appShow(ctx: Context, argv: string[]): Promise<void> {
     ctx.io.out(JSON.stringify(found, null, 2));
     return;
   }
-  const app = suite.apps[name as string];
-  const origin = app && !isExternal(app) ? `https://${name}.${suite.domain}` : undefined;
+  const origin = isContainer(app)
+    ? `https://${containerHost(suite, name as string, app)}`
+    : isExternal(app)
+      ? undefined
+      : `https://${name}.${suite.domain}`;
   ctx.io.out(`${name} (${String(found.kind)})`);
   if (origin) ctx.io.out(`  address     ${origin}`);
-  ctx.io.out(`  client ID   ${String(found.clientId ?? 'none')}`);
+  if (!isContainer(app)) ctx.io.out(`  client ID   ${String(found.clientId ?? 'none')}`);
   if (found.healthy !== undefined) ctx.io.out(`  healthy     ${found.healthy ? 'yes' : 'no'}`);
   if (found.version) ctx.io.out(`  version     ${String(found.version)}`);
   if (found.database) ctx.io.out(`  database    ${String(found.database)}`);
-  ctx.io.out('  sv app show NAME --secret prints its client secret.');
+  if (isContainer(app)) {
+    for (const [service, { image }] of Object.entries(app.services))
+      ctx.io.out(`  service     ${service}: ${image}`);
+  } else ctx.io.out('  sv app show NAME --secret prints its client secret.');
 }
 
 /** `sv secret rotate APP` (operator-cli §9.3). */
@@ -386,6 +417,12 @@ export async function secretRotate(ctx: Context, argv: string[]): Promise<void> 
   const suite = (await SuiteFile.load(ctx.root)).value;
   const app = suite.apps?.[name as string];
   if (!app) throw new Refused(`${name} is not an app in suite.yml.`);
+  if (isContainer(app)) {
+    throw new Refused(
+      `${name} is a container app: it is no client at core, and has no client secret to change.`,
+      'Change a value its services are given with sv secret set, then push and deploy.',
+    );
+  }
   await confirm(
     ctx.io,
     `The old secret of ${name} stops working at once. ${isExternal(app) ? `${name} will not sign anyone in until it is given the new one.` : `${name} is restarted.`} Go on?`,

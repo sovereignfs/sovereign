@@ -24,7 +24,9 @@ import { readOperatorKey, type OperatorKey } from '../secrets/keys.js';
 import { targetOf } from '../server/remote.js';
 import { MAX_ARCHIVE_BYTES } from '../server/tar.js';
 import { WRAPPER_PATH } from '../server/wrapper.js';
+import { containerApps } from '../suite/container.js';
 import { SuiteFile } from '../suite/files.js';
+import type { Suite } from '../suite/types.js';
 import { prepareDeployment } from './deploy.js';
 import { remoteFailure } from './server.js';
 
@@ -157,6 +159,23 @@ async function heldBy(
   return { scope: manifest.scope, files: manifest.files ?? [] };
 }
 
+/** The container apps of `suite.yml` that keep volumes, which no backup holds (operator-cli §10.2). */
+const withVolumes = (suite: Suite): string[] =>
+  containerApps(suite)
+    .filter(([, app]) => Object.values(app.services).some((service) => service.volumes?.length))
+    .map(([name]) => name);
+
+/** A container app is backed up and restored with the whole instance, and never on its own, which would leave its volumes behind. */
+function refuseContainerApps(suite: Suite, scope: BackupScope, done: string): void {
+  if (scope.all) return;
+  const named = scope.apps.filter((name) => containerApps(suite).some(([app]) => app === name));
+  if (named.length === 0) return;
+  throw new Refused(
+    `${named.join(', ')} ${named.length === 1 ? 'is a container app' : 'are container apps'}, which is ${done} only with the whole instance.`,
+    'Its volumes are in no backup; its databases are in a backup of the whole instance.',
+  );
+}
+
 /** The lines `sv backup` says about people's files: what the archive holds of them, and what it does not (RFC 0004 §6). */
 function describeFiles(manifest: {
   files?: string[];
@@ -189,6 +208,7 @@ export async function backup(ctx: Context, argv: string[]): Promise<void> {
   const unencrypted = args.switches.has('unencrypted');
   const key = await keyFrom(ctx, args);
   const suite = (await SuiteFile.load(ctx.root)).value;
+  refuseContainerApps(suite, scope, 'backed up');
   const target = targetOf(suite);
   if (unencrypted) {
     await confirm(
@@ -280,6 +300,11 @@ export async function backup(ctx: Context, argv: string[]): Promise<void> {
   if (first.name === MANIFEST_FILE) {
     for (const line of describeFiles(readManifest(first.data.toString('utf8')))) ctx.io.err(line);
   }
+  const unkept = scope.all ? withVolumes(suite) : [];
+  if (unkept.length > 0)
+    ctx.io.err(
+      `Not in it: the volumes of ${unkept.join(', ')}. No backup keeps a container app’s volumes.`,
+    );
   if (firstBackup)
     ctx.io.err(
       `Keep a copy of ${key.file} somewhere other than this machine, offline: without it no encrypted backup can be opened. sv key recovery makes a second key for that.`,
@@ -310,9 +335,15 @@ export async function restore(ctx: Context, argv: string[]): Promise<void> {
   }
   const scope = asked.all ? held : asked;
   const suite = (await SuiteFile.load(ctx.root)).value;
+  refuseContainerApps(suite, asked, 'restored');
   const target = targetOf(suite);
   const { commit, archive } = await prepareDeployment(ctx);
   if (archive.length > MAX_ARCHIVE_BYTES) throw new Refused('The deployment files are too large.');
+  const unkept = scope.all ? withVolumes(suite) : [];
+  if (unkept.length > 0)
+    ctx.io.err(
+      `The volumes of ${unkept.join(', ')} are left as they are, since no backup holds them: their databases may then be older than they are.`,
+    );
   await confirm(
     ctx.io,
     scope.all

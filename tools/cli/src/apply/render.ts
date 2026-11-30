@@ -16,11 +16,13 @@ import {
 import {
   hasDatabase,
   isHosted,
+  type ContainerApp,
   type Digest,
   type Lock,
   type Manifest,
   type Suite,
 } from '../suite/types.js';
+import { containerHost, parsePublish, targetOf } from '../suite/container.js';
 import {
   CA_DIR_IN_CONTAINER,
   CA_IN_CONTAINER,
@@ -44,6 +46,8 @@ export type ImageOverrides = Partial<
 > & {
   /** Images for hosted apps, by name. */
   apps?: Record<string, string>;
+  /** Images for container apps, by app and then by service. */
+  containers?: Record<string, Record<string, string>>;
 };
 
 export type BaseInput = {
@@ -326,23 +330,86 @@ export function proxyCompose(input: BaseInput): string {
   });
 }
 
+/** One public name the proxy answers for: all of it to one container, or as a container app's routes say. */
+export type Site =
+  | { host: string; container: string; port: number }
+  | {
+      host: string;
+      routes: {
+        path?: string[];
+        header?: Record<string, string>;
+        /** A `container:port`. */
+        upstream: string;
+        h2c: boolean;
+      }[];
+    };
+
+/** A container app's site (operator-cli §6.4.7). Services are named to the proxy by their containers, since it is on several networks. */
+export function containerSite(suite: Suite, name: string, app: ContainerApp): Site {
+  const host = containerHost(suite, name, app);
+  if (!app.routes) {
+    const [service, definition] = Object.entries(app.services)[0] as [string, { port?: number }];
+    return { host, container: CONTAINER.service(name, service), port: definition.port as number };
+  }
+  return {
+    host,
+    routes: app.routes.map((route) => {
+      const { service, port } = targetOf(route.to);
+      return {
+        ...(route.path ? { path: route.path } : {}),
+        ...(route.header ? { header: route.header } : {}),
+        upstream: `${CONTAINER.service(name, service)}:${port}`,
+        h2c: route.protocol === 'h2c',
+      };
+    }),
+  };
+}
+
 /**
- * The proxy’s configuration: one site for core and one for each hosted app, each sent to its container by name on its network. TLS
- * ends here (operator-cli §6.4). With `internal`, certificates are made by the proxy’s own authority, for a machine with no public port.
+ * A site's block. With routes, they are inside `route`, which keeps them in the order written: the first that matches takes the request,
+ * and what none matches is answered 404. Every value comes from `suite.yml`, whose schema lets none hold what Caddy's file reads as more
+ * than a value.
  */
-export function caddyfile(
-  suite: Suite,
-  upstreams: { host: string; container: string; port: number }[],
-): string {
+function siteBlock(site: Site): string {
+  if ('container' in site)
+    return `${site.host} {\n\treverse_proxy ${site.container}:${site.port}\n}\n`;
+  const matchers: string[] = [];
+  const handlers: string[] = [];
+  site.routes.forEach((route, index) => {
+    const upstream = `${route.h2c ? 'h2c://' : ''}${route.upstream}`;
+    if (!route.path && !route.header) {
+      handlers.push(`\t\treverse_proxy ${upstream}`);
+      return;
+    }
+    matchers.push(
+      [
+        `\t@route${index} {`,
+        ...(route.path ? [`\t\tpath ${route.path.join(' ')}`] : []),
+        ...Object.entries(route.header ?? {}).map(
+          ([field, value]) => `\t\theader ${field} ${value}`,
+        ),
+        '\t}',
+      ].join('\n'),
+    );
+    handlers.push(`\t\treverse_proxy @route${index} ${upstream}`);
+  });
+  if (site.routes.every((route) => route.path || route.header)) handlers.push('\t\trespond 404');
+  return `${[`${site.host} {`, ...matchers, '\troute {', ...handlers, '\t}', '}'].join('\n')}\n`;
+}
+
+/**
+ * The proxy’s configuration: one site for core, one for each hosted app and one for each container app, each sent to its containers by
+ * name on its network. TLS ends here (operator-cli §6.4). With `internal`, certificates are made by the proxy’s own authority, for a
+ * machine with no public port.
+ */
+export function caddyfile(suite: Suite, upstreams: Site[]): string {
   const global: string[] = [];
   if (suite.tls?.mode === 'internal') {
     global.push('\tlocal_certs', '\tskip_install_trust');
   } else if (suite.tls?.email) {
     global.push(`\temail ${suite.tls.email}`);
   }
-  const sites = upstreams
-    .map(({ host, container, port }) => `${host} {\n\treverse_proxy ${container}:${port}\n}\n`)
-    .join('\n');
+  const sites = upstreams.map(siteBlock).join('\n');
   return [
     '# Written by sv apply. Do not edit it: the next deployment writes it again.',
     ...(global.length > 0 ? ['{', ...global, '}', ''] : ['']),
@@ -460,4 +527,102 @@ export function appCompose(input: AppInput): string {
       ? { volumes: { ...named, ...(keepsFiles(manifest) ? DATA_VOLUME_DECLARATION : {}) } }
       : {}),
   });
+}
+
+/** The label a service carries that mounts files, so that a changed file makes a new container, which a bind mount alone would not. */
+export const FILES_LABEL = 'io.github.sovereignfs.files';
+
+/** A value as Compose must be given it: it reads `$` as the start of a variable of its own, and `$$` as a dollar sign. */
+const literal = (value: string) => value.replace(/\$/g, () => '$$');
+
+const literals = (values: Record<string, string>) =>
+  Object.fromEntries(Object.entries(values).map(([name, value]) => [name, literal(value)]));
+
+export type ContainerInput = {
+  name: string;
+  app: ContainerApp;
+  /** Each service's image, by the digest the lock pins unless a test says otherwise. */
+  images: Record<string, string>;
+  stateDir: string;
+  /** Whether the ports the services list are published: always, except in a test that shares a machine. */
+  publishPorts: boolean;
+  /** A digest of the files each service mounts, by service; none for a service that mounts none. */
+  fileDigests: Record<string, string>;
+};
+
+/**
+ * A container app's Compose project (operator-cli §6.4.7): its services on one network of their own, where each reaches the others by
+ * its name. Its secrets and its database's variables are not here, so no release holds one: `containerSecretsCompose` gives them.
+ */
+export function containerCompose(input: ContainerInput): string {
+  const { name, app, images, stateDir, publishPorts, fileDigests } = input;
+  const named: Record<string, object> = {};
+  const services = Object.fromEntries(
+    Object.entries(app.services).map(([service, definition]) => {
+      const volumes = [
+        ...(definition.volumes ?? []).map((target, index) => {
+          const volume = `${service}-data-${index}`;
+          named[volume] = {};
+          return { type: 'volume', source: volume, target: literal(target) };
+        }),
+        ...Object.entries(definition.files ?? {}).map(([target, source]) => ({
+          type: 'bind',
+          source: `${stateDir}/files/${name}/${source}`,
+          target: literal(target),
+          read_only: true,
+        })),
+      ];
+      const environment = literals(definition.env ?? {});
+      const digest = fileDigests[service];
+      const ports = publishPorts
+        ? (definition.publish ?? []).map((written) => {
+            const { server, container, protocol } = parsePublish(written);
+            return `${server}:${container}/${protocol}`;
+          })
+        : [];
+      return [
+        service,
+        {
+          image: images[service],
+          container_name: CONTAINER.service(name, service),
+          restart: 'unless-stopped',
+          ...(Object.keys(environment).length > 0 ? { environment } : {}),
+          ...(digest === undefined ? {} : { labels: { [FILES_LABEL]: digest } }),
+          ...(ports.length > 0 ? { ports } : {}),
+          ...(volumes.length > 0 ? { volumes } : {}),
+          networks: [NETWORK.app(name)],
+          stop_grace_period: '30s',
+        },
+      ];
+    }),
+  );
+  return yaml({
+    name: PROJECT.app(name),
+    services,
+    networks: { [NETWORK.app(name)]: { external: true } },
+    ...(Object.keys(named).length > 0 ? { volumes: named } : {}),
+  });
+}
+
+/**
+ * What each service is given that is secret, as a Compose file of its own, which is kept in `secrets/` and given after the app's. Every
+ * value is written quoted on one line, and the file with no newline at its end, so that writing it again changes nothing.
+ */
+export function containerSecretsCompose(values: Record<string, Record<string, string>>): string {
+  return stringify(
+    {
+      services: Object.fromEntries(
+        Object.entries(values).map(([service, environment]) => [
+          service,
+          { environment: literals(environment) },
+        ]),
+      ),
+    },
+    {
+      lineWidth: 0,
+      defaultStringType: 'QUOTE_DOUBLE',
+      defaultKeyType: 'PLAIN',
+      doubleQuotedAsJSON: true,
+    },
+  ).trimEnd();
 }

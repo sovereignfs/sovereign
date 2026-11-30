@@ -41,6 +41,8 @@ export function layout(stateDir: string) {
     secrets: path.join(stateDir, 'secrets'),
     backups: path.join(stateDir, 'backups'),
     pki: path.join(stateDir, 'pki'),
+    /** The files container apps mount, one folder each (operator-cli §6.4.7). */
+    files: path.join(stateDir, 'files'),
     proxy: path.join(stateDir, 'proxy'),
     pooler: path.join(stateDir, 'pooler'),
     state: path.join(stateDir, STATE_FILE),

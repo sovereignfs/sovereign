@@ -27,7 +27,7 @@ import {
 } from '../suite/connections.js';
 import { lockProblems } from '../suite/lock.js';
 import type { Problem } from '../suite/schema.js';
-import { containerApps } from '../suite/container.js';
+import { containerApps, containerHost, containerRepositoryProblems } from '../suite/container.js';
 import {
   canPool,
   hasDatabase,
@@ -46,7 +46,8 @@ import {
   type AppResult,
   type AppRun,
 } from './apps.js';
-import { takeBackup } from './backup.js';
+import { appsWithUnkeptVolumes, takeBackup } from './backup.js';
+import { applyContainerApp } from './containers.js';
 import { ensureFilesFolder, imageUser } from './files.js';
 import {
   loadDatabases,
@@ -61,7 +62,15 @@ import {
 } from './restore.js';
 import { ALL, describeScope, touchesCore, type BackupScope } from './scope.js';
 import { look, refusals, refuseIfAny } from './checks.js';
-import { composeUp, docker, ensureDatabase, ensureNetwork, ensureOnNetwork } from './docker.js';
+import {
+  appsWithContainers,
+  composeUp,
+  docker,
+  ensureDatabase,
+  ensureNetwork,
+  ensureOnNetwork,
+  projectContainers,
+} from './docker.js';
 import { applyPooler, removePooler } from './pooler.js';
 import type { Host } from './host.js';
 import { withLock } from './lock.js';
@@ -70,6 +79,7 @@ import {
   GENERATED_FOR_CORE,
   byDigest,
   caddyfile,
+  containerSite,
   coreCompose,
   databaseCompose,
   mailCompose,
@@ -78,13 +88,14 @@ import {
   publicNames,
   type BaseInput,
   type ImageOverrides,
+  type Site,
 } from './render.js';
 import { usesMailpit } from '../suite/environment.js';
 import { GeneratedSecrets } from './secrets.js';
 import { layout, readState, writeState, type State } from './state.js';
 
 export type ApplyOptions = {
-  /** A folder holding the files of one commit: suite.yml, suite.lock, secrets.age.yml and overrides/. */
+  /** A folder holding the files of one commit: suite.yml, suite.lock, secrets.age.yml, overrides/ and files/. */
   from: string;
   /** The commit they are from; it names the release directory. */
   commit: string;
@@ -172,10 +183,21 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
     ...overrides.problems,
     ...read.problems,
     ...budgetProblems,
-    ...containerApps(suite).map(([name]) => ({
-      at: `apps.${name}`,
-      message: 'is a container app, which this toolkit cannot deploy yet',
-    })),
+    ...containerRepositoryProblems(options.from, suite, secrets),
+    // A part restored on its own would leave out a container app's volumes, and put its database back under them.
+    ...(options.restoreScope && !options.restoreScope.all ? options.restoreScope.apps : []).flatMap(
+      (name) => {
+        const app = suite.apps?.[name];
+        return app && isContainer(app)
+          ? [
+              {
+                at: `apps.${name}`,
+                message: 'is a container app, which is restored only with the whole instance',
+              },
+            ]
+          : [];
+      },
+    ),
   ]);
   const manifests = read.manifests;
   say('Checked suite.yml, suite.lock, the manifests and the overrides.');
@@ -183,18 +205,20 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   // 2. Look.
   const names = publicNames(suite);
   const everyName = [names.core, ...Object.values(names.apps)];
+  // A container app's host is checked as the others are, and is an alias on core's network and its own alone (operator-cli §6.4).
+  const containerHosts = containerApps(suite).map(([name, app]) => containerHost(suite, name, app));
   const looked = await look({
     host,
     suite,
     stateDir: options.stateDir,
     skipDns: options.skipDns,
-    publicNames: everyName,
+    publicNames: [...everyName, ...containerHosts],
   });
   for (const warning of looked.warnings) host.log(`Warning: ${warning}`);
   refuseIfAny('The machine is not ready:', looked.problems);
   say('Docker, disk space and DNS are as they should be.');
 
-  const before = await fingerprint(host, Object.keys(names.apps));
+  const before = await fingerprint(host, suite);
   const generated = new GeneratedSecrets(paths.secrets, host);
 
   // A restore (operator-cli §10.2) first stops what runs and keeps what must survive it: a copy of what is there now, and the people deleted
@@ -222,6 +246,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
         ...(options.toolkitImage ? { image: options.toolkitImage } : {}),
       });
       say(`Backed up what is there now to ${archive}, before it is replaced.`);
+      await sayUnkept(host, say);
     }
     if (touchesCore(restoreScope)) {
       deletions = await saveDeletions(host, options.stateDir);
@@ -249,6 +274,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
       ...(options.toolkitImage ? { image: options.toolkitImage } : {}),
     });
     say(`Backed up to ${archive}, because core or the database server is changing version.`);
+    await sayUnkept(host, say);
   }
   const purging = suite.purge ?? [];
   if (purging.length > 0 && (await containerId(host, CONTAINER.database)) !== undefined) {
@@ -261,6 +287,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
     say(
       `Backed up to ${archive}, because ${purging.join(', ')} ${purging.length === 1 ? 'is' : 'are'} to be purged.`,
     );
+    await sayUnkept(host, say);
   }
 
   // 4. Render.
@@ -283,9 +310,13 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   const release = path.join(paths.releases, options.commit);
   await renderRelease(release, options, input, overrides);
   // Until each app has been looked at again, the proxy keeps answering for those that were up, so a deployment does not interrupt them.
-  const served = Object.entries(suite.apps ?? {}).flatMap(([name, app]) => {
+  const served = Object.entries(suite.apps ?? {}).flatMap(([name, app]): Site[] => {
+    const before = state?.apps[name];
+    if (!before?.healthy) return [];
+    if (isContainer(app))
+      return before.kind === 'container' ? [containerSite(suite, name, app)] : [];
     const manifest = manifests[name];
-    return isHosted(app) && manifest && state?.apps[name]?.healthy
+    return isHosted(app) && before.kind === 'hosted' && manifest
       ? [{ host: names.apps[name] as string, container: CONTAINER.app(name), port: manifest.port }]
       : [];
   });
@@ -368,7 +399,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
     project: PROJECT.proxy,
     files: [path.join(release, 'proxy', 'compose.yml'), ...(overrides.files.proxy ?? [])],
   });
-  await ensureOnNetwork(host, CONTAINER.proxy, NETWORK.core, everyName);
+  await ensureOnNetwork(host, CONTAINER.proxy, NETWORK.core, [...everyName, ...containerHosts]);
   // A proxy that was already running and is still the same one is told to read its configuration again; a new one has just read it.
   const reload = async () => {
     // The proxy reads the file through a mount, which on some machines shows a replaced file a moment late; it is told to read it
@@ -454,30 +485,33 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
     host,
     suite,
     lock,
+    from: options.from,
     release,
     stateDir: options.stateDir,
     generated,
     internalCa,
+    publishPorts: options.publishPorts,
     names: everyName,
     ...(options.imageOverrides ? { imageOverrides: options.imageOverrides } : {}),
     overrideFiles: (name) => overrides.files[name] ?? [],
     operatorSecrets,
     hadClient: (name) => Boolean(state?.apps?.[name]?.clientId),
+    previousKind: (name) => state?.apps?.[name]?.kind,
     restoredFiles: new Set(restoredFiles),
   };
   const results: Record<string, AppResult> = {};
   const failures: { name: string; message: string }[] = [];
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    // Refused at step 1, until it can be deployed.
-    if (isContainer(app)) continue;
     try {
       results[name] = isExternal(app)
         ? await applyExternalApp(appRun, name, app)
-        : await applyHostedApp(appRun, name, app, manifests[name] as Manifest);
+        : isContainer(app)
+          ? await applyContainerApp(appRun, name, app)
+          : await applyHostedApp(appRun, name, app, manifests[name] as Manifest);
       say(
         isExternal(app)
           ? `${name} has its sign-in.`
-          : `${name} is up at https://${names.apps[name]}.`,
+          : `${name} is up at https://${results[name]?.site?.host}.`,
       );
     } catch (error) {
       if (!(error instanceof SvError)) throw error;
@@ -499,11 +533,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
     say('The pooler is removed, and every app connects to the database server itself.');
   }
   // The proxy answers for an app only once it is up.
-  const upstreams = Object.values(results).flatMap((result) =>
-    result.host
-      ? [{ host: result.host, container: result.container as string, port: result.port as number }]
-      : [],
-  );
+  const upstreams = Object.values(results).flatMap((result) => (result.site ? [result.site] : []));
   const changedNow = await writeProxyFiles(paths.proxy, suite, overrides, upstreams);
   if (caddyChanged || changedNow) {
     await reload();
@@ -512,30 +542,21 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
 
   // 7. Apps that were running and are no longer in suite.yml, and the data of those to be purged.
   // Found by what is running as well as by state.json, which an app that never came up is not in.
-  const running = await docker(host, 'Listing the apps that are running', [
-    'ps',
-    '--all',
-    '--filter',
-    'name=^sv-app-',
-    '--format',
-    '{{.Names}}',
-  ]);
-  const gone = new Set([
-    ...Object.keys(state?.apps ?? {}),
-    ...running.stdout
-      .split('\n')
-      .filter((line) => line.startsWith('sv-app-'))
-      .map((line) => line.slice('sv-app-'.length)),
-  ]);
+  const gone = new Set([...Object.keys(state?.apps ?? {}), ...(await appsWithContainers(host))]);
   for (const name of gone) {
     if (name in (suite.apps ?? {})) continue;
-    await removeApp(host, name);
-    say(`${name} is stopped and no longer registered; its data stays.`);
+    await removeApp(host, options.stateDir, name);
+    say(
+      state?.apps[name]?.kind === 'container'
+        ? `${name} is stopped and removed; its volumes, database and secrets stay.`
+        : `${name} is stopped and no longer registered; its data stays.`,
+    );
   }
   for (const name of purging) {
     await purgeApp(
       host,
       generated,
+      options.stateDir,
       name,
       options.imageOverrides?.core ?? byDigest(lock.images.core),
     );
@@ -554,6 +575,10 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   // 8. Verify.
   await verify(host, names, {
     hosted: Object.keys(results).filter((name) => results[name]?.kind === 'hosted'),
+    containers: containerApps(suite).map(([name, app]) => ({
+      name,
+      host: containerHost(suite, name, app),
+    })),
     cliImage: options.imageOverrides?.cli ?? byDigest(lock.images.cli),
     internalCa,
     pki: paths.pki,
@@ -564,13 +589,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
   await point(paths.current, release);
   const apps: State['apps'] = {};
   for (const [name, result] of Object.entries(results)) {
-    const {
-      host: _host,
-      container: _container,
-      port: _port,
-      created: _created,
-      ...recorded
-    } = result;
+    const { site: _site, created: _created, ...recorded } = result;
     apps[name] = recorded;
   }
   const next: State = {
@@ -597,7 +616,7 @@ async function run(host: Host, options: ApplyOptions): Promise<ApplyResult> {
       `${options.toolkitImage}\n`,
     );
   await pruneReleases(paths.releases, options.commit);
-  const after = await fingerprint(host, Object.keys(names.apps));
+  const after = await fingerprint(host, suite);
   const changed =
     generated.created > 0 ||
     caddyChanged ||
@@ -727,10 +746,10 @@ async function renderRelease(
     if (existsSync(path.join(options.from, name)))
       await cp(path.join(options.from, name), path.join(release, name));
   }
-  if (existsSync(path.join(options.from, 'overrides'))) {
-    await cp(path.join(options.from, 'overrides'), path.join(release, 'overrides'), {
-      recursive: true,
-    });
+  // Kept with the release so that a rollback has them: configuration files, which hold no secret (contracts/suite.md §6).
+  for (const name of ['overrides', 'files']) {
+    if (existsSync(path.join(options.from, name)))
+      await cp(path.join(options.from, name), path.join(release, name), { recursive: true });
   }
   const projects = {
     core: coreCompose(input),
@@ -754,7 +773,7 @@ async function writeProxyFiles(
   dir: string,
   suite: Suite,
   overrides: Overrides,
-  apps: { host: string; container: string; port: number }[],
+  apps: Site[],
 ): Promise<boolean> {
   const names = publicNames(suite);
   const upstreams = [{ host: names.core, container: CONTAINER.core, port: 3000 }, ...apps];
@@ -829,7 +848,13 @@ const FETCH_PEERS = `
 async function verify(
   host: Host,
   names: ReturnType<typeof publicNames>,
-  from: { hosted: string[]; cliImage: string; internalCa: boolean; pki: string },
+  from: {
+    hosted: string[];
+    containers: { name: string; host: string }[];
+    cliImage: string;
+    internalCa: boolean;
+    pki: string;
+  },
 ): Promise<void> {
   const discovery = `
 const origin = process.argv[1];
@@ -863,24 +888,34 @@ const origin = process.argv[1];
     ['exec', CONTAINER.core, 'node', '-e', FETCH_PEERS, ...everyone],
     hint,
   );
+  /** Asks from a container of the toolkit's image on the given network, which is all it shares. */
+  const askFrom = (network: string, urls: string[]) => [
+    'run',
+    '--rm',
+    '--network',
+    network,
+    '--entrypoint',
+    'node',
+    ...(from.internalCa
+      ? ['--volume', `${from.pki}/root.crt:/ca.crt:ro`, '--env', 'NODE_EXTRA_CA_CERTS=/ca.crt']
+      : []),
+    from.cliImage,
+    '-e',
+    FETCH_PEERS,
+    ...urls,
+  ];
   for (const name of from.hosted) {
     await tries(
       `A public name did not answer from inside ${name}`,
-      [
-        'run',
-        '--rm',
-        '--network',
-        `container:${CONTAINER.app(name)}`,
-        '--entrypoint',
-        'node',
-        ...(from.internalCa
-          ? ['--volume', `${from.pki}/root.crt:/ca.crt:ro`, '--env', 'NODE_EXTRA_CA_CERTS=/ca.crt']
-          : []),
-        from.cliImage,
-        '-e',
-        FETCH_PEERS,
-        ...everyone,
-      ],
+      askFrom(`container:${CONTAINER.app(name)}`, everyone),
+      hint,
+    );
+  }
+  // A container app's own host, as its services would ask it (operator-cli §6.4.7).
+  for (const { name, host: public_ } of from.containers) {
+    await tries(
+      `https://${public_} did not answer from ${name}’s network`,
+      askFrom(NETWORK.app(name), [`https://${public_}`]),
       hint,
     );
   }
@@ -917,7 +952,10 @@ async function containerId(host: Host, name: string): Promise<string | undefined
 }
 
 /** What is running, as ids and start times: two of these being equal is how a deployment knows it changed nothing. */
-async function fingerprint(host: Host, apps: string[]): Promise<string> {
+async function fingerprint(host: Host, suite: Suite): Promise<string> {
+  const services: string[] = [];
+  for (const [name] of containerApps(suite))
+    services.push(...(await projectContainers(host, PROJECT.app(name))));
   const done = await host.docker([
     'inspect',
     '--format',
@@ -925,7 +963,17 @@ async function fingerprint(host: Host, apps: string[]): Promise<string> {
     CONTAINER.proxy,
     CONTAINER.database,
     CONTAINER.core,
-    ...apps.map((name) => CONTAINER.app(name)),
+    ...Object.keys(publicNames(suite).apps).map((name) => CONTAINER.app(name)),
+    ...services,
   ]);
   return done.stdout.trim();
+}
+
+/** Says which apps' volumes the backup just taken leaves out (operator-cli §10.2). */
+async function sayUnkept(host: Host, say: (line: string) => void): Promise<void> {
+  const apps = await appsWithUnkeptVolumes(host);
+  if (apps.length > 0)
+    say(
+      `That backup does not hold the volumes of ${apps.join(', ')}: no backup keeps a container app’s volumes.`,
+    );
 }

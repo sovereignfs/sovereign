@@ -5,11 +5,11 @@ import path from 'node:path';
 import { byDigest } from '../apply/render.js';
 import { readConnections } from '../apply/database-use.js';
 import { readPools } from '../apply/pooler.js';
-import { docker, dockerVersions } from '../apply/docker.js';
+import { docker, dockerVersions, projectContainers } from '../apply/docker.js';
 import type { Host } from '../apply/host.js';
 import { layout, readState } from '../apply/state.js';
 import { GeneratedSecrets } from '../apply/secrets.js';
-import { CONTAINER } from '../apply/names.js';
+import { CONTAINER, PROJECT } from '../apply/names.js';
 import { Failed, Locked, Refused } from '../errors.js';
 import { gt } from 'semver';
 import { takeBackup } from '../apply/backup.js';
@@ -435,23 +435,32 @@ async function logs(
   options: ReceiveOptions,
   request: Extract<Request, { verb: 'logs' }>,
 ): Promise<number> {
-  const container =
+  const ofInstance =
     request.target === 'deploy'
       ? APPLY_CONTAINER
       : request.target === 'mailpit'
         ? CONTAINER.mail
         : ['core', 'proxy', 'database'].includes(request.target)
           ? `sv-${request.target}`
-          : CONTAINER.app(request.target);
-  const done = await host.docker(['logs', '--tail', String(request.lines), container]);
-  if (done.code !== 0) {
-    throw new Refused(
-      `There is nothing called ${request.target} running or kept.`,
-      'sv status lists what is.',
-    );
+          : undefined;
+  // An app's containers are those of its project: one for a hosted app, and one for each service of a container app.
+  const containers = ofInstance
+    ? [ofInstance]
+    : await projectContainers(host, PROJECT.app(request.target));
+  const own = CONTAINER.app(request.target);
+  if (containers.length === 0) containers.push(own);
+  const alone = containers.length === 1 && (containers[0] === ofInstance || containers[0] === own);
+  for (const container of containers) {
+    const done = await host.docker(['logs', '--tail', String(request.lines), container]);
+    if (done.code !== 0) {
+      throw new Refused(
+        `There is nothing called ${request.target} running or kept.`,
+        'sv status lists what is.',
+      );
+    }
+    // A container’s two streams are both what it printed.
+    options.out(`${alone ? '' : `--- ${container} ---\n`}${done.stdout}${done.stderr}`);
   }
-  // A container’s two streams are both what it printed.
-  options.out(`${done.stdout}${done.stderr}`);
   return 0;
 }
 

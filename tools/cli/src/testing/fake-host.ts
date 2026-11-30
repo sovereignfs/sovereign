@@ -11,6 +11,8 @@ type Container = {
   configHash: string;
   networks: Record<string, Set<string>>;
   health: 'healthy';
+  /** The Compose project that made it, which it is found by. */
+  project?: string;
 };
 
 /**
@@ -51,6 +53,13 @@ export class FakeDocker {
   unhealthy = new Set<string>();
   /** Apps whose container will not start. */
   wontStart = new Set<string>();
+  /** Containers that keep restarting, and those that started a moment ago and not long since. */
+  restarting = new Set<string>();
+  fresh = new Set<string>();
+  /** What a container’s image’s own health check says, by container; none when a test does not say. */
+  imageHealth: Record<string, string> = {};
+  /** The secrets each project’s containers were given by a file in `secrets/`, as the Compose files said them: by container. */
+  environments = new Map<string, Record<string, string>>();
   /** The user each image runs as (`Config.User`), by image; `node` when a test does not say. */
   imageUsers: Record<string, string> = {};
   /** Images the server does not have until they are pulled, as a new core's is on an upgrade; `image inspect` fails for them. */
@@ -69,7 +78,7 @@ export class FakeDocker {
   #next = 0;
   #clock = 1_800_000_000_000;
 
-  /** Containers by name that compose projects make. */
+  /** The containers of the instance's own projects, by project. */
   static readonly SERVICES: Record<string, string> = {
     'sovereign-database': 'sv-database',
     'sovereign-proxy': 'sv-proxy',
@@ -112,8 +121,23 @@ export class FakeDocker {
     }
     if (command === 'exec') return this.#exec(rest, options);
     if (command === 'ps') {
-      const prefix = (rest[rest.indexOf('--filter') + 1] ?? '').replace('name=^', '');
-      return ok([...this.containers.keys()].filter((name) => name.startsWith(prefix)).join('\n'));
+      const filter = rest[rest.indexOf('--filter') + 1] ?? '';
+      const format = rest[rest.indexOf('--format') + 1] ?? '';
+      const label = 'label=com.docker.compose.project';
+      const found = [...this.containers].filter(([name, container]) => {
+        if (filter.startsWith('name=^')) return name.startsWith(filter.slice('name=^'.length));
+        if (filter === label) return container.project !== undefined;
+        if (filter.startsWith(`${label}=`))
+          return container.project === filter.slice(label.length + 1);
+        return true;
+      });
+      return ok(
+        found
+          .map(([name, container]) =>
+            format.includes('.Label') ? (container.project ?? '') : name,
+          )
+          .join('\n'),
+      );
     }
     if (command === 'stop') {
       for (const name of rest) this.containers.delete(name);
@@ -273,46 +297,73 @@ export class FakeDocker {
     }
     const project = rest[rest.indexOf('--project-name') + 1] as string;
     const files = rest.flatMap((word, i) => (rest[i - 1] === '-f' ? [word] : []));
-    const name = project.startsWith('sovereign-app-')
-      ? `sv-app-${project.slice('sovereign-app-'.length)}`
-      : FakeDocker.SERVICES[project];
-    if (!name) return { code: 1, stdout: '', stderr: `unknown project ${project}` };
+    const ofProject = () =>
+      [...this.containers].filter(([, container]) => container.project === project);
     if (rest.includes('down')) {
-      this.containers.delete(name);
+      for (const [name] of ofProject()) this.containers.delete(name);
       return ok('');
     }
-    // Compose recreates a container when what it is given differs, and otherwise leaves it running.
-    const hash = createHash('sha256')
-      .update(files.map((file) => readFileSync(file, 'utf8')).join('\n---\n'))
-      .digest('hex');
+    type Service = {
+      container_name?: string;
+      networks?: string[];
+      volumes?: { target: string; source: string }[];
+      environment?: Record<string, string>;
+    };
+    const documents = files.map(
+      (file) => (parse(readFileSync(file, 'utf8')) ?? {}) as { services?: Record<string, Service> },
+    );
+    // A test that cares only that the project is up may give any file: one of the instance's own projects is then its one container.
+    const single = FakeDocker.SERVICES[project];
+    const services: Record<string, Service> =
+      documents[0]?.services ?? (single ? { only: { container_name: single } } : {});
     if (project === 'sovereign-proxy') {
-      const parsed = parse(readFileSync(files[0] as string, 'utf8')) as {
-        services: Record<string, { volumes: { target: string; source: string }[] }>;
-      };
-      this.caddyDir = Object.values(parsed.services)[0]?.volumes.find(
+      this.caddyDir = Object.values(services)[0]?.volumes?.find(
         (volume) => volume.target === '/etc/caddy',
       )?.source;
     }
-    if (this.wontStart.has(name))
-      return { code: 1, stdout: '', stderr: `${name} exited with code 1` };
-    const existing = this.containers.get(name);
-    if (!existing || existing.configHash !== hash) {
+    const made = new Set<string>();
+    for (const [service, definition] of Object.entries(services)) {
+      const name = definition.container_name ?? `${project}-${service}-1`;
+      made.add(name);
+      if (this.wontStart.has(name))
+        return { code: 1, stdout: '', stderr: `${name} exited with code 1` };
+      const given = documents.map((document) => document.services?.[service] ?? {});
+      this.environments.set(name, Object.assign({}, ...given.map((one) => one.environment ?? {})));
+      // Compose recreates a container when what it is given differs, and otherwise leaves it running. A project of one service is
+      // judged by the whole of its files; one of several, by what each says of the service.
+      const alone = Object.keys(services).length === 1;
+      const hash = createHash('sha256')
+        .update(
+          alone
+            ? files.map((file) => readFileSync(file, 'utf8')).join('\n---\n')
+            : JSON.stringify(given),
+        )
+        .digest('hex');
+      const existing = this.containers.get(name);
+      if (existing && existing.configHash === hash) continue;
       this.containers.set(name, {
         id: createHash('sha256').update(`${name}${hash}${this.#clock}`).digest('hex'),
         startedAt: (this.#clock += 1000),
         configHash: hash,
-        networks: {
-          [name.startsWith('sv-app-') ? `sv-net-app-${name.slice(7)}` : 'sv-net-core']: new Set([
-            name,
-          ]),
-        },
+        networks: { [definition.networks?.[0] ?? 'sv-net-core']: new Set([name]) },
         health: 'healthy',
+        project,
       });
     }
+    // `--remove-orphans`: a container of the project that its files no longer name goes.
+    for (const [name] of ofProject()) if (!made.has(name)) this.containers.delete(name);
     return ok('');
   }
 
   #inspect(rest: string[]): Ran {
+    if (rest[0] === '--format' && rest[1]?.startsWith('{{.State.Status}}')) {
+      const name = rest[2] as string;
+      if (!this.containers.has(name)) return { code: 1, stdout: '', stderr: 'No such object' };
+      const since = this.fresh.has(name) ? 1000 : 60_000;
+      return ok(
+        `${this.restarting.has(name) ? 'restarting' : 'running'} ${new Date(1_800_000_000_000 - since).toISOString()} ${this.imageHealth[name] ?? ''}`,
+      );
+    }
     if (rest[0] === '--format' && rest[1] === '{{.State.Running}}') {
       return this.containers.has(rest[2] as string)
         ? ok('true')

@@ -23,11 +23,21 @@ import {
   ensureDatabase,
   ensureNetwork,
   ensureOnNetwork,
+  projectContainers,
   psql,
+  removeClient,
 } from './docker.js';
 import type { Host } from './host.js';
 import { CONTAINER, NETWORK, POOLER_PORT, PROJECT } from './names.js';
-import { appCompose, appOrigin, byDigest, keepsFiles, type ImageOverrides } from './render.js';
+import {
+  appCompose,
+  appOrigin,
+  byDigest,
+  keepsFiles,
+  type ImageOverrides,
+  type Site,
+} from './render.js';
+import { containerFilesDir, containerSecretsFile, removeContainers } from './containers.js';
 import { ensureFilesFolder, imageUser, removeFilesFolder } from './files.js';
 import type { GeneratedSecrets } from './secrets.js';
 import type { State } from './state.js';
@@ -209,18 +219,24 @@ export type AppRun = {
   host: Host;
   suite: Suite;
   lock: Lock;
+  /** The folder of the commit being applied, where a container app's files are read from. */
+  from: string;
   release: string;
   stateDir: string;
   generated: GeneratedSecrets;
   internalCa: boolean;
+  /** Whether ports are published: always, except in a test that shares a machine. */
+  publishPorts: boolean;
   imageOverrides?: ImageOverrides;
-  /** Every public name the proxy answers to, which it is an alias of on every network. */
+  /** Core's and every hosted app's public name, which the proxy is an alias of on every network. */
   names: string[];
   /** Compose overrides for this app, if the operator wrote any. */
   overrideFiles: (name: string) => string[];
   operatorSecrets: Record<string, Record<string, string>>;
   /** Whether the app had a client at core when the last run ended, so one that no longer signs people in through core can have it removed. */
   hadClient: (name: string) => boolean;
+  /** The kind the app was when the last run ended, if it was one then. */
+  previousKind: (name: string) => State['apps'][string]['kind'] | undefined;
   /** The apps that go through the pooler this run: those that declare it, when it is on (operator-cli §6.4.5). */
   pooled: ReadonlySet<string>;
   /** The folders of people's files a restore put back this run, whose contents are handed to the app's user as it starts. */
@@ -228,9 +244,8 @@ export type AppRun = {
 };
 
 export type AppResult = State['apps'][string] & {
-  host?: string;
-  container?: string;
-  port?: number;
+  /** What the proxy answers with for it, once it is up. */
+  site?: Site;
   /** Whether this run made something new for the app: its client secret, or its database. */
   created?: boolean;
 };
@@ -342,6 +357,11 @@ export async function applyHostedApp(
       pooled,
     }),
   );
+  // What it was given as a container app is its own no longer; its containers go as the new project takes their place.
+  if (run.previousKind(name) === 'container') {
+    await rm(containerFilesDir(run.stateDir, name), { recursive: true, force: true });
+    await rm(generated.pathOf(containerSecretsFile(name)), { force: true });
+  }
   await composeUp(host, {
     project: PROJECT.app(name),
     files: [composeFile, ...run.overrideFiles(name)],
@@ -356,9 +376,11 @@ export async function applyHostedApp(
     ...(postgres ? { database, role: database } : {}),
     version: app.image,
     healthy: true,
-    host: `${name}.${suite.domain}`,
-    container: CONTAINER.app(name),
-    port: manifest.port,
+    site: {
+      host: `${name}.${suite.domain}`,
+      container: CONTAINER.app(name),
+      port: manifest.port,
+    },
   };
 }
 
@@ -368,6 +390,11 @@ export async function applyExternalApp(
   name: string,
   app: ExternalApp,
 ): Promise<AppResult> {
+  // A container app that is now run elsewhere stops running here.
+  if (run.previousKind(name) === 'container') {
+    await removeContainers(run.host, run.stateDir, name);
+    await rm(run.generated.pathOf(containerSecretsFile(name)), { force: true });
+  }
   const client = await ensureClient(
     run.host,
     run.generated,
@@ -404,45 +431,28 @@ async function waitHealthy(host: Host, name: string, manifest: Manifest): Promis
   );
 }
 
-/** Removes an app's client at core, and its launcher entry with it. An app that has none is not an error. */
-async function removeClient(host: Host, name: string): Promise<void> {
-  const removed = await host.docker([
-    'exec',
-    CONTAINER.core,
-    'sovereign-admin',
-    'apps',
-    'remove',
-    name,
-  ]);
-  if (removed.code !== 0 && !/no app|not found|no such/i.test(removed.stderr + removed.stdout)) {
-    throw new Failed(
-      `Removing ${name}’s client failed: ${(removed.stderr || removed.stdout).trim().split('\n').pop()}`,
-    );
-  }
-}
-
 /**
- * An app in `state.json` that is no longer in `suite.yml` (operator-cli §6.1 step 7): its container is stopped and removed and its client
- * is removed at core. Its database, role, data and generated secrets stay, so adding it again picks up where it was.
+ * An app that was running and is no longer in `suite.yml` (operator-cli §6.1 step 7): its containers, found by their project, are removed
+ * with its network and any files copied for it, and its client is removed at core. Its volumes, database, role, data and generated
+ * secrets stay, so adding it again picks up where it was.
  */
-export async function removeApp(host: Host, name: string): Promise<void> {
-  await host.docker(['rm', '--force', CONTAINER.app(name)]);
+export async function removeApp(host: Host, stateDir: string, name: string): Promise<void> {
+  await removeContainers(host, stateDir, name);
   await removeClient(host, name);
-  for (const container of [CONTAINER.proxy, CONTAINER.database]) {
-    await host.docker(['network', 'disconnect', NETWORK.app(name), container]);
-  }
-  await host.docker(['network', 'rm', NETWORK.app(name)]);
 }
 
 /** What a purge deletes (operator-cli §6.2): the app's database and role, its data volumes and its generated secrets. The caller has backed it up. */
 export async function purgeApp(
   host: Host,
   generated: GeneratedSecrets,
+  stateDir: string,
   name: string,
   /** An image with a shell, to delete the app's folder of people's files with: core's. */
   helperImage: string,
 ): Promise<void> {
-  await host.docker(['rm', '--force', CONTAINER.app(name)]);
+  const containers = await projectContainers(host, PROJECT.app(name));
+  if (containers.length > 0) await host.docker(['rm', '--force', ...containers]);
+  await rm(containerFilesDir(stateDir, name), { recursive: true, force: true });
   await removeFilesFolder(host, helperImage, name);
   const volumes = await host.docker([
     'volume',

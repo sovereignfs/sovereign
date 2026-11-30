@@ -1,6 +1,6 @@
 import { Failed } from '../errors.js';
 import type { Host, Ran } from './host.js';
-import { CONTAINER, DATABASE_ADMIN } from './names.js';
+import { CONTAINER, DATABASE_ADMIN, PROJECT } from './names.js';
 
 /** Runs docker and fails, with what docker said, unless it succeeds. `what` says what was being done. */
 export async function docker(
@@ -27,6 +27,74 @@ export async function dockerVersions(host: Host): Promise<{ engine?: string; com
     ...(engine.code === 0 ? { engine: engine.stdout.trim() } : {}),
     ...(compose.code === 0 ? { compose: compose.stdout.trim().replace(/^v/, '') } : {}),
   };
+}
+
+/** The containers of a Compose project, running or not, in name order. */
+export async function projectContainers(host: Host, project: string): Promise<string[]> {
+  const listed = await docker(host, `Listing the containers of ${project}`, [
+    'ps',
+    '--all',
+    '--filter',
+    `label=com.docker.compose.project=${project}`,
+    '--format',
+    '{{.Names}}',
+  ]);
+  return listed.stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .sort();
+}
+
+/**
+ * The apps there are containers of, by their Compose project. Never by the beginning of a container's name: a container app's joins its
+ * app's and its service's (operator-cli §6.4.7).
+ */
+export async function appsWithContainers(host: Host): Promise<string[]> {
+  const listed = await docker(host, 'Listing the apps that are running', [
+    'ps',
+    '--all',
+    '--filter',
+    'label=com.docker.compose.project',
+    '--format',
+    '{{.Label "com.docker.compose.project"}}',
+  ]);
+  const prefix = PROJECT.app('');
+  return [
+    ...new Set(
+      listed.stdout
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((project) => project.startsWith(prefix))
+        .map((project) => project.slice(prefix.length)),
+    ),
+  ].sort();
+}
+
+/** Takes a container off a network, when it is on it. */
+export async function leaveNetwork(host: Host, container: string, network: string): Promise<void> {
+  const found = await host.docker(['inspect', container]);
+  if (found.code !== 0) return;
+  const networks = (JSON.parse(found.stdout) as Inspected[])[0]?.NetworkSettings?.Networks ?? {};
+  if (networks[network])
+    await docker(host, `Leaving ${network}`, ['network', 'disconnect', network, container]);
+}
+
+/** Removes an app's client at core, and its launcher entry with it. An app that has none is not an error. */
+export async function removeClient(host: Host, name: string): Promise<void> {
+  const removed = await host.docker([
+    'exec',
+    CONTAINER.core,
+    'sovereign-admin',
+    'apps',
+    'remove',
+    name,
+  ]);
+  if (removed.code !== 0 && !/no app|not found|no such/i.test(removed.stderr + removed.stdout)) {
+    throw new Failed(
+      `Removing ${name}’s client failed: ${(removed.stderr || removed.stdout).trim().split('\n').pop()}`,
+    );
+  }
 }
 
 export async function ensureNetwork(host: Host, name: string): Promise<void> {

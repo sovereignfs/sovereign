@@ -143,7 +143,7 @@ function checkServerEntries(): void {
   }
 }
 
-const SERVER_ENTRIES = ['src/text.ts'];
+const SERVER_ENTRIES = ['src/text.ts', 'src/markdown.ts'];
 
 // Both builds write into one `dist/`, so it is emptied once, before either starts.
 rmSync(DIST, { recursive: true, force: true });
@@ -171,7 +171,17 @@ const page: Options = {
   // when installed from npm) processes the CSS. `onSuccess` copies the .css into
   // dist/ so the published package's imports resolve; `publishConfig` (in
   // package.json) repoints exports at dist/ on publish.
-  external: ['react', 'react-dom', 'react/jsx-runtime', /^@dnd-kit\//, /^maplibre-gl/],
+  external: [
+    'react',
+    'react-dom',
+    'react/jsx-runtime',
+    /^@dnd-kit\//,
+    /^maplibre-gl/,
+    // The editor's.
+    /^prosemirror-/,
+    /^mdast-util-/,
+    /^micromark-extension-/,
+  ],
   banner: { js: CLIENT_DIRECTIVE },
   esbuildPlugins: [flatCssModules],
   esbuildOptions(options) {

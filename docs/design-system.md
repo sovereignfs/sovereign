@@ -1574,6 +1574,26 @@ merge.conflicts; // how many a person must settle
 resolveMerge(merge, ['ours', { text: 'typed\n' }]); // { text, open }
 ```
 
+### The Markdown round-trip check
+
+`@sovereignfs/ui/markdown` says whether the rich Markdown editor can hold a text without changing it, in an entry with no React
+and no `'use client'`, so a server can ask as well as a page. It reads the text as a site built by Astro does (`micromark`, with
+GitHub's extensions), turns it into the editor's document and writes it back.
+
+```ts
+import { checkMarkdownRoundTrip, describeMarkdownIssue } from '@sovereignfs/ui/markdown';
+
+const { editable, issues } = checkMarkdownRoundTrip(body);
+issues.map(describeMarkdownIssue); // ["Line 4: Raw HTML."]
+```
+
+- `editable` means **byte for byte**: the markers of lists and emphasis, fences, table padding, empty lines, escapes, CRLF and a
+  byte order mark are kept. Give it a body without frontmatter.
+- The reasons: `html`, `footnote`, `reference` (a reference-style link or its definition), `line-endings` (more than one
+  kind), `formatting` (with `found` and `written`) and `unsupported`. At most twenty issues are listed, in the order of the text.
+- It needs these optional peers: `mdast-util-from-markdown`, `mdast-util-gfm`, `mdast-util-to-markdown`,
+  `micromark-extension-gfm`, `prosemirror-model`.
+
 ### `MobileHeader` and `MobileFooter` components
 
 The shell's mobile header and footer are built from two

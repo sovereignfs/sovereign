@@ -5,6 +5,15 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.146.0] - 2026-11-30
+
+This version carries 0.144.0 to 0.145.1, which were set on `develop` and never released.
+
+### Added
+
+- The design system can say whether a Markdown text can be edited without changing it, from a server too
+  (`@sovereignfs/ui/markdown`, `@sovereignfs/ui` 0.110.0).
+
 ## [0.145.1] - 2026-11-29
 
 This version carries 0.144.0 and 0.145.0, which were set on `develop` and never released.

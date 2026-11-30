@@ -25,7 +25,7 @@ It is the one package this repository publishes for others to depend on, so a ch
 These, and nothing else, are the public surface:
 
 - every name exported from the package's root (`packages/ui/src/index.ts`), components, hooks, constants and types alike, and
-  from its other entries, `@sovereignfs/ui/map` and `@sovereignfs/ui/text`;
+  from its other entries, `@sovereignfs/ui/map`, `@sovereignfs/ui/text` and `@sovereignfs/ui/markdown`;
 - the stylesheets `@sovereignfs/ui/tokens.css`, `/tokens/primitives.css`, `/tokens/semantic.css` and
   `/tokens/theme-presets.css`;
 - every `--sv-*` token defined in those stylesheets;
@@ -138,7 +138,10 @@ Every component MUST have a story, and tests of what it does. Every component an
   components that use it, as `@dnd-kit` is for reordering and `maplibre-gl` for the map (which has an entry of its own,
   `@sovereignfs/ui/map`, so an app with no map carries none of it).
 - It ships its own typeface and icons, and MUST NOT request anything from another site. Icon data is in the bundle.
-- `@sovereignfs/ui/text` MUST run on a server: no React, nothing of a page, and no `'use client'`. The build checks it.
+- `@sovereignfs/ui/text` and `@sovereignfs/ui/markdown` MUST run on a server: no React, nothing of a page, and no
+  `'use client'`. The build checks it.
+- The rich Markdown editor stands on ProseMirror's libraries and the `micromark` family: optional peers, which only
+  `@sovereignfs/ui/markdown` and the editor's own entry MAY bring in (research 0016, RFC 0010).
 
 ## 8. What belongs here
 
@@ -190,6 +193,9 @@ Two components compare text and are experimental: **`CompareView`**, two texts s
 marked, and **`MergeView`**, a three-way merge for a person to resolve, which chooses nothing for them and saves nothing. What
 they compare and merge with is exported from **`@sovereignfs/ui/text`**, whole lines with their breaks (RFC 0010).
 
+**`@sovereignfs/ui/markdown`** is experimental: whether the rich Markdown editor can hold a text without changing a byte of
+it, and why not.
+
 One component serves exports (core-app §4.7) and is experimental: **`ExportPanel`**, taking an export after the password and
 downloading it once, for an operator's export or a person's. It knows no framework: the consumer starts the export with the password
 typed, names where the download posts, and says how to look again.
@@ -201,6 +207,7 @@ typed, names where the download posts, and says how to look again.
 | 2026-10-30 | First draft. Breaking changes are a minor bump until `1.0.0`, and everything is experimental unless listed as stable.                                                                                                                                                  |
 | 2026-10-30 | §6.2: focus is trapped and returned by a modal overlay, and a non-modal one takes none. §9: the audit test. §10: nothing the checks can read is left, the three exports that look specific to one app are named, and `NavTabs` and `SplitPane` use the one breakpoint. |
 | 2026-11-16 | §10: a locked state and the recovery kit, specified and not built (core-app §5).                                                                                                                                                                                       |
+| 2026-11-30 | §7, §10: the entry `@sovereignfs/ui/markdown` and the editor's optional peers (RFC 0010).                                                                                                                                                                              |
 | 2026-11-29 | §10: `CompareView`, `MergeView` and the entry `@sovereignfs/ui/text` (§2, §7), experimental (RFC 0010).                                                                                                                                                                |
 | 2026-11-29 | §10: `SourceEditor`, experimental (RFC 0010).                                                                                                                                                                                                                          |
 | 2026-11-20 | §10: `ExportPanel`, for core's exports and an app's with no core (RFC 0008).                                                                                                                                                                                           |

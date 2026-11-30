@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.145.1 · **Last updated:** 2026-11-29
+**Version:** 0.146.0 · **Last updated:** 2026-11-30
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -435,4 +435,4 @@ Asked for by Plainwrite (its epic 13, 13.1 and 13.2), its first consumer.
 | ------- | -------- | -------------------------- | ------ | ----------------------------------- |
 | 0.144.0 | 1        | `SourceEditor`             | ✅     | [2.8](docs/epics/design-system.md)  |
 | 0.145.0 | 2        | Comparing and merging text | ✅     | [2.9](docs/epics/design-system.md)  |
-| —       | 3        | A rich Markdown editor     | 📋     | [2.10](docs/epics/design-system.md) |
+| —       | 3        | A rich Markdown editor     | ⏳     | [2.10](docs/epics/design-system.md) |

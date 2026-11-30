@@ -5,6 +5,18 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.110.0] - 2026-11-30
+
+This version carries 0.108.0 to 0.109.1, which were set on `develop` and never published.
+
+### Added
+
+- `@sovereignfs/ui/markdown`, an entry with no React and no `'use client'`: `checkMarkdownRoundTrip(text)` says whether the
+  rich Markdown editor can hold a text without changing a byte of it, and if not, why, naming lines (raw HTML, footnotes,
+  reference-style links, mixed line breaks, formatting that would be rewritten). `describeMarkdownIssue` puts a reason in words.
+- Its optional peers, needed only by it and the editor: `mdast-util-from-markdown`, `mdast-util-gfm`,
+  `mdast-util-to-markdown`, `micromark-extension-gfm` and ProseMirror's libraries (see the guide).
+
 ## [0.109.1] - 2026-11-29
 
 This version carries 0.108.0 and 0.109.0, which were set on `develop` and never published.

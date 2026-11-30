@@ -319,7 +319,7 @@ on touching lines too, as git does. The server entry is built apart from the pag
 
 ---
 
-#### 📋 2.10 — A rich Markdown editor
+#### ⏳ 2.10 — A rich Markdown editor
 
 **Goal:** A rich view and a Markdown view of one text, which never rewrites what a person did not touch.
 
@@ -329,7 +329,7 @@ on touching lines too, as git does. The server entry is built apart from the pag
   packages optional peers
 - a story with variants, tests, a gallery card, the guide, the specification's §7
 
-**Dependencies:** 2.8; the owner's agreement to the packages (research 0016, appendix)
+**Dependencies:** 2.8; the owner's agreement to the packages (research 0016, appendix), given on 2026-11-30
 
 **Spec reference:** design system §2, §6, §7
 

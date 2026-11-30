@@ -366,8 +366,9 @@ describe('the keys that edit', () => {
   const apply = (text: string, edit: TextEdit | undefined) =>
     edit ? text.slice(0, edit.from) + edit.insert + text.slice(edit.to) : undefined;
   const enter = (marked: string) => {
+    // The first `|` marks the caret; any other is the text's own.
     const at = marked.indexOf('|');
-    const text = marked.replace('|', '');
+    const text = marked.slice(0, at) + marked.slice(at + 1);
     const edit = continueBlock(text, at, at);
     const made = apply(text, edit);
     return edit && made !== undefined

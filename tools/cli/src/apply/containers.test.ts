@@ -183,7 +183,7 @@ describe('a container app', () => {
       api: {
         environment: {
           // A value is written as Compose reads it, with `$$` for each dollar sign.
-          BOARD_SIGNING_KEY: KEY.replace('$', () => '$$'),
+          BOARD_SIGNING_KEY: KEY.replaceAll('$', () => '$$'),
           BOARD_DATABASE_URL: `postgres://app_board:${password}@sv-database:5432/app_board?sslmode=disable`,
           board__db__password: password,
         },

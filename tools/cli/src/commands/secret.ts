@@ -8,7 +8,8 @@ import { SuiteFile, readLock } from '../suite/files.js';
 import { secretRotate } from './remote.js';
 import { isReservedCore, isReservedForApp } from '../suite/names.js';
 import { manifestOf } from '../suite/apps.js';
-import { isExternal } from '../suite/types.js';
+import { secretNamesOf } from '../suite/container.js';
+import { isContainer, isExternal } from '../suite/types.js';
 
 const NAME = /^[A-Z][A-Z0-9_]*$/;
 
@@ -22,6 +23,20 @@ async function readValue(ctx: Context, name: string): Promise<string> {
 async function owner(ctx: Context, app: string | undefined, name: string) {
   const file = await SuiteFile.load(ctx.root);
   const suite = file.value;
+  const found = app === undefined ? undefined : suite.apps?.[app];
+  // A container app's variables are named as its software wants them, so it is the app's own list that says which there are.
+  if (found && isContainer(found)) {
+    const listed = secretNamesOf(found);
+    if (!listed.includes(name)) {
+      throw new Refused(
+        `No service of ${app} lists ${name} under secrets.`,
+        listed.length > 0
+          ? `Its services list ${listed.join(', ')}. To add another, write it under a service’s secrets in suite.yml first.`
+          : 'Write it under a service’s secrets in suite.yml first.',
+      );
+    }
+    return { owner: app as string, suite, file };
+  }
   if (!NAME.test(name)) {
     throw new Refused(
       `${name} is not a variable name.`,
@@ -41,6 +56,8 @@ async function owner(ctx: Context, app: string | undefined, name: string) {
   if (isExternal(entry)) {
     throw new Refused(`${app} is an external app: it runs elsewhere and has no environment here.`);
   }
+  // A container app has been answered above.
+  if (isContainer(entry)) throw new Error(`${app} was not answered as a container app`);
   const manifest = await manifestOf(ctx, suite, await readLock(ctx.root), app);
   const prefix = variablePrefix(manifest);
   if (!name.startsWith(`${prefix}_`)) {

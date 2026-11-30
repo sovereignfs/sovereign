@@ -113,7 +113,7 @@ export const CORE_SECRET_FILES = [
  * (`notes` and `notes-extra`), whose own suffixes start with a lowercase word.
  */
 const APP_SECRET_SUFFIX =
-  /^(?:client-secret|postgres-url|postgres-direct-url|(?:op-)?[A-Z][A-Z0-9_]*)$/;
+  /^(?:client-secret|postgres-url|postgres-direct-url|env\.yml|(?:op-)?[A-Z][A-Z0-9_]*)$/;
 
 /** The generated secrets that are one app's: its role's password, its client secret, and what its manifest asked to be made. */
 export const isAppSecretFile = (name: string, file: string) =>

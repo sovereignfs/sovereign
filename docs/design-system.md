@@ -186,6 +186,11 @@ hierarchy regression, not a fix.
 | `--sv-button-shadow`        | `none`                 | `none`                 | `Button`'s own shadow; a no-op default, set by a theme preset             |
 | `--sv-button-press-x`       | `0`                    | `0`                    | `Button`'s `:active` press-offset X; a no-op default                      |
 | `--sv-button-press-y`       | `0`                    | `0`                    | `Button`'s `:active` press-offset Y; a no-op default                      |
+| `--sv-color-syntax-marker`  | grey-500               | grey-400               | Punctuation, comments and line numbers in `SourceEditor`                  |
+| `--sv-color-syntax-heading` | red-700                | red-200                | Headings in `SourceEditor`                                                |
+| `--sv-color-syntax-link`    | blue-800               | blue-200               | Links and addresses in `SourceEditor`                                     |
+| `--sv-color-syntax-code`    | green-800              | green-200              | Code and quoted values in `SourceEditor`                                  |
+| `--sv-color-syntax-keyword` | amber-800              | amber-200              | Keywords and tags in `SourceEditor`                                       |
 
 ### Status colours
 
@@ -239,28 +244,32 @@ Animated components honour `prefers-reduced-motion: reduce`. The `OfflineBanner`
 
 #### Per-component a11y contract
 
-| Component             | Role / element                                  | Keyboard                                                                              | ARIA                                                                                                   | Focus order                                                           |
-| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `Button`              | `<button>`                                      | Enter / Space activate                                                                | `disabled` attribute                                                                                   | Natural                                                               |
-| `Input`               | `<input>`                                       | Standard field editing                                                                | `type`, `required`, `aria-invalid` via parent                                                          | Natural; label via `htmlFor`+`id`                                     |
-| `Textarea`            | `<textarea>`                                    | Standard field editing                                                                | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
-| `CodeTextarea`        | `<textarea>`                                    | Standard field editing; preserves whitespace                                          | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
-| `TagInput`            | `<input>` + chip buttons                        | Enter/comma add; Backspace removes last chip when empty; chip buttons remove values   | `aria-describedby`/`aria-invalid` forwarded to the inner input; validation messages use `role="alert"` | Natural through input and chip buttons                                |
-| `SuggestionInput`     | `role="combobox"` + `role="listbox"` panel      | ArrowUp/ArrowDown cycle options; Enter selects active (or the create row); Esc closes | `aria-expanded`, `aria-controls`, `aria-activedescendant`, options use `role="option"`/`aria-selected` | Natural; panel is non-modal, doesn't trap focus                       |
-| `IconPicker`          | `<button>` trigger + `role="listbox"` panel     | Standard button activation opens/closes; options are plain buttons, Tab-navigable     | `aria-haspopup`, `aria-expanded` on trigger; options use `role="option"`/`aria-selected`               | Natural; panel is non-modal, doesn't trap focus                       |
-| `QuantityStepper`     | `<input type="number">` + two buttons           | Standard number-field editing; +/- buttons are a convenience, not the only input path | `aria-label` required on the field; buttons use `aria-label="Increase/Decrease {label}"`               | Natural                                                               |
-| `CheckableListRow`    | `role="checkbox"` on the row                    | Space/Enter toggles                                                                   | `aria-checked`, `aria-label` (the item label), `aria-disabled` when disabled                           | Natural; `trailing` slot's own controls sit outside the checkbox role |
-| `NavList`             | `<nav>` + `<a>` rows (or `renderLink` override) | Standard link activation                                                              | `aria-label` on the `<nav>`; `aria-current="page"` on the active row (`variant="static"` only)         | Natural                                                               |
-| `StatusBadge`         | `<span>`                                        | N/A                                                                                   | Optional `aria-label` for abbreviated visible labels                                                   | N/A                                                                   |
-| `BalanceChip`         | `<span>`                                        | N/A                                                                                   | Plain text content conveys the owed/owes/settled state — no separate `aria-label` needed               | N/A                                                                   |
-| `CurrencyInput`       | `<input>` (via `Input`)                         | Standard field editing                                                                | Forwards all `Input` props, incl. `aria-label`/`required`/`aria-invalid`                               | Natural; label via `htmlFor`+`id` or `aria-label`                     |
-| `SplitMethodSelector` | `role="radiogroup"` (via `SegmentedControl`)    | Standard `SegmentedControl` keyboard support                                          | Same as `SegmentedControl`; `aria-label` defaults to `"Split method"`                                  | Natural                                                               |
-| `MemberMultiSelect`   | List of `Checkbox` rows                         | Standard checkbox keyboard support per row                                            | Each row delegates to `Checkbox`'s own label/`htmlFor` pairing                                         | Natural                                                               |
-| `SplitPane`           | `<section>` panes + resize button               | Drag resize button; ArrowLeft/ArrowRight resize; Home/End min/max                     | Pane labels; resize button label includes the current primary-pane percentage                          | Resize button participates when resizable                             |
-| `FormField`           | `<label>` + `<div>` wrapper                     | N/A (delegates to its `children` control)                                             | Generates `id`/`aria-describedby`/`aria-invalid`, passed to the control via the render-prop `children` | Natural                                                               |
-| `Dialog`              | `role="dialog"`                                 | Esc close, Tab/Shift-Tab trap                                                         | `aria-modal="true"`, `aria-label` required                                                             | First focusable on open; restore on close                             |
-| `Drawer`              | `role="dialog"`                                 | Esc close, Tab/Shift-Tab trap                                                         | `aria-modal="true"`, `aria-label` required                                                             | First focusable on open; restore on close                             |
-| `Icon`                | SVG                                             | Not focusable                                                                         | `aria-hidden` (decorative) or `aria-label`+`role="img"` (meaningful)                                   | N/A                                                                   |
+| Component             | Role / element                                     | Keyboard                                                                              | ARIA                                                                                                   | Focus order                                                           |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `Button`              | `<button>`                                         | Enter / Space activate                                                                | `disabled` attribute                                                                                   | Natural                                                               |
+| `Input`               | `<input>`                                          | Standard field editing                                                                | `type`, `required`, `aria-invalid` via parent                                                          | Natural; label via `htmlFor`+`id`                                     |
+| `Textarea`            | `<textarea>`                                       | Standard field editing                                                                | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
+| `CodeTextarea`        | `<textarea>`                                       | Standard field editing; preserves whitespace                                          | `required`, `aria-invalid` via parent                                                                  | Natural; label via `htmlFor`+`id`                                     |
+| `SourceEditor`        | `<textarea>` over an `aria-hidden` copy            | Native editing; Tab leaves; Ctrl/Cmd `]` `[` indent; Enter continues a list or quote  | `required`, `aria-invalid`, `aria-describedby`                                                         | A label: `FormField`, `aria-label` or `aria-labelledby`               |
+| `CompareView`         | `role="table"` with column headers                 | Tab to each fold; Enter or Space opens it                                             | Each changed line says Removed or Added with its number                                                | Table named by the two labels                                         |
+| `MergeView`           | `fieldset` per conflict, native radios             | Native radio keys; Tab between conflicts                                              | `role="status"` counts the open conflicts                                                              | Each conflict's legend; the written text's field is labelled          |
+| `MarkdownEditor`      | Toolbar over a `textbox` (rich), or `SourceEditor` | Toolbar is one Tab stop, arrows move in it; Escape then Tab leaves a list or table    | The editor is named by `aria-label`; a refused text says why in `role="status"`                        | View switch, toolbar, text                                            |
+| `TagInput`            | `<input>` + chip buttons                           | Enter/comma add; Backspace removes last chip when empty; chip buttons remove values   | `aria-describedby`/`aria-invalid` forwarded to the inner input; validation messages use `role="alert"` | Natural through input and chip buttons                                |
+| `SuggestionInput`     | `role="combobox"` + `role="listbox"` panel         | ArrowUp/ArrowDown cycle options; Enter selects active (or the create row); Esc closes | `aria-expanded`, `aria-controls`, `aria-activedescendant`, options use `role="option"`/`aria-selected` | Natural; panel is non-modal, doesn't trap focus                       |
+| `IconPicker`          | `<button>` trigger + `role="listbox"` panel        | Standard button activation opens/closes; options are plain buttons, Tab-navigable     | `aria-haspopup`, `aria-expanded` on trigger; options use `role="option"`/`aria-selected`               | Natural; panel is non-modal, doesn't trap focus                       |
+| `QuantityStepper`     | `<input type="number">` + two buttons              | Standard number-field editing; +/- buttons are a convenience, not the only input path | `aria-label` required on the field; buttons use `aria-label="Increase/Decrease {label}"`               | Natural                                                               |
+| `CheckableListRow`    | `role="checkbox"` on the row                       | Space/Enter toggles                                                                   | `aria-checked`, `aria-label` (the item label), `aria-disabled` when disabled                           | Natural; `trailing` slot's own controls sit outside the checkbox role |
+| `NavList`             | `<nav>` + `<a>` rows (or `renderLink` override)    | Standard link activation                                                              | `aria-label` on the `<nav>`; `aria-current="page"` on the active row (`variant="static"` only)         | Natural                                                               |
+| `StatusBadge`         | `<span>`                                           | N/A                                                                                   | Optional `aria-label` for abbreviated visible labels                                                   | N/A                                                                   |
+| `BalanceChip`         | `<span>`                                           | N/A                                                                                   | Plain text content conveys the owed/owes/settled state — no separate `aria-label` needed               | N/A                                                                   |
+| `CurrencyInput`       | `<input>` (via `Input`)                            | Standard field editing                                                                | Forwards all `Input` props, incl. `aria-label`/`required`/`aria-invalid`                               | Natural; label via `htmlFor`+`id` or `aria-label`                     |
+| `SplitMethodSelector` | `role="radiogroup"` (via `SegmentedControl`)       | Standard `SegmentedControl` keyboard support                                          | Same as `SegmentedControl`; `aria-label` defaults to `"Split method"`                                  | Natural                                                               |
+| `MemberMultiSelect`   | List of `Checkbox` rows                            | Standard checkbox keyboard support per row                                            | Each row delegates to `Checkbox`'s own label/`htmlFor` pairing                                         | Natural                                                               |
+| `SplitPane`           | `<section>` panes + resize button                  | Drag resize button; ArrowLeft/ArrowRight resize; Home/End min/max                     | Pane labels; resize button label includes the current primary-pane percentage                          | Resize button participates when resizable                             |
+| `FormField`           | `<label>` + `<div>` wrapper                        | N/A (delegates to its `children` control)                                             | Generates `id`/`aria-describedby`/`aria-invalid`, passed to the control via the render-prop `children` | Natural                                                               |
+| `Dialog`              | `role="dialog"`                                    | Esc close, Tab/Shift-Tab trap                                                         | `aria-modal="true"`, `aria-label` required                                                             | First focusable on open; restore on close                             |
+| `Drawer`              | `role="dialog"`                                    | Esc close, Tab/Shift-Tab trap                                                         | `aria-modal="true"`, `aria-label` required                                                             | First focusable on open; restore on close                             |
+| `Icon`                | SVG                                                | Not focusable                                                                         | `aria-hidden` (decorative) or `aria-label`+`role="img"` (meaningful)                                   | N/A                                                                   |
 
 **Label association:** prefer `FormField` — it generates the `id` (via `useId()` if none is given) and passes `{ id, 'aria-describedby', 'aria-invalid', required }` to the control through its render-prop `children`, so the label, hint, and error stay correctly wired without any manual `htmlFor` bookkeeping:
 
@@ -1505,6 +1514,122 @@ footer's heights (`--sv-shell-header-height`, `--sv-dialog-inset-top`, `--sv-she
 that dialogs, drawers, toasts and a floating button clear them. Its own words (`labels`) are English by
 default.
 
+### `SourceEditor`
+
+Plain text with Markdown or MDX colours: a `textarea` over a coloured copy of the same text, so selection,
+input methods, undo, spelling, screen readers and a phone's keyboard are the browser's own. Use it for a
+Markdown or MDX body that is kept as text; `CodeTextarea` stays for a short field of any code.
+
+```tsx
+<SourceEditor aria-label="Body" language="mdx" lineNumbers value={body} onChange={setBody} />
+```
+
+- **Bytes are kept.** `value` may have any line breaks and a byte order mark. `onChange` is given the
+  whole text, with every line the person did not touch as it was, and a new line given the text's usual
+  break. It is not called until the person types. Undoing back to the text the app set gives that text.
+- **Keys:** Tab leaves the field. Ctrl or Cmd with `]` and `[` indents and outdents the selected lines.
+  In Markdown and MDX, Enter goes on with a list or a quote and, on an empty item, ends it. The page keys
+  move the caret by what the box shows, where the browser would move it (on a Mac, with Option or Shift;
+  alone they scroll).
+- `language` is `markdown` (default), `mdx` or `text`. Spelling is checked unless it is `text`;
+  autocorrect and capitals are off, since a phone changing text would change the file.
+- **Size:** it is as tall as its text, from `rows` (12) up to `min(70vh, 720px)`; a class of the app's
+  may set another height. Above `highlightLimit` characters (100 000) it has no colours and says so.
+- It writes no `style` element or attribute, so it works under any content security policy.
+- `pnpm --filter @sovereignfs/ui test:policy` opens the editing components in Chromium under a production policy and types in
+  them; CI's build job runs it.
+
+### `CompareView` and `MergeView`
+
+Two texts compared, and three merged. `CompareView` shows two texts side by side with the changed lines and words marked, one
+under the other on a phone. `MergeView` puts together what two people made of one text and has a person settle what conflicts.
+
+```tsx
+<CompareView before={onTheBranch} after={draft} beforeLabel="On the branch" afterLabel="Your draft" />
+
+<MergeView
+  base={whenTheDraftBegan}
+  ours={draft}
+  theirs={onTheBranch}
+  labels={{ ours: 'your draft', theirs: 'the branch' }}
+  onResult={({ text, open }) => setMerged(open === 0 ? text : null)}
+/>
+```
+
+- Lines are compared **with their line breaks**: texts that differ only in those are seen to differ, and the line says how.
+- A merge applies what only one side changed and takes once what both changed alike. What both changed differently, **in the same
+  or in touching lines**, is a conflict. Nothing is chosen for a person: `onResult` gives `text: null` while a conflict is open.
+- `MergeView` saves nothing. It tells the app the text at first and after each choice; refusing to save with conflicts open is
+  the app's. It forgets its choices when any of the three texts changes. Give a result's `choices` back as `defaultChoices`.
+- Unchanged stretches are folded away until asked for; `context` says how many lines stay around a change (3), `null` shows all.
+- `labels` are names as they read mid-sentence (`your draft`, `the branch`); the view capitalises one where it heads a column.
+
+The functions underneath are in an entry of their own, `@sovereignfs/ui/text`, with no React and no `'use client'`, so a server
+or a job can call them:
+
+```ts
+import { diffLines, mergeText, resolveMerge } from '@sovereignfs/ui/text';
+
+const merge = mergeText(base, ours, theirs);
+merge.conflicts; // how many a person must settle
+resolveMerge(merge, ['ours', { text: 'typed\n' }]); // { text, open }
+```
+
+### The Markdown round-trip check
+
+`@sovereignfs/ui/markdown` says whether the rich Markdown editor can hold a text without changing it, in an entry with no React
+and no `'use client'`, so a server can ask as well as a page. It reads the text as a site built by Astro does (`micromark`, with
+GitHub's extensions), turns it into the editor's document and writes it back.
+
+```ts
+import { checkMarkdownRoundTrip, describeMarkdownIssue } from '@sovereignfs/ui/markdown';
+
+const { editable, issues } = checkMarkdownRoundTrip(body);
+issues.map(describeMarkdownIssue); // ["Line 4: Raw HTML."]
+```
+
+- `editable` means **byte for byte**: the markers of lists and emphasis, fences, table padding, empty lines, escapes, CRLF and a
+  byte order mark are kept. Give it a body without frontmatter.
+- The reasons: `html`, `footnote`, `reference` (a reference-style link or its definition), `line-endings` (more than one
+  kind), `formatting` (with `found` and `written`) and `unsupported`. At most twenty issues are listed, in the order of the text.
+- It needs these optional peers: `mdast-util-from-markdown`, `mdast-util-gfm`, `mdast-util-to-markdown`,
+  `micromark-extension-gfm`, `prosemirror-model`.
+
+### `MarkdownEditor`
+
+A rich view and a Markdown view of one text, from an entry of its own so that an app with no editor carries none of it. The text is
+what is edited: the rich view reads it when shown and writes it only after the person changes something there.
+
+```tsx
+import { MarkdownEditor } from '@sovereignfs/ui/markdown-editor';
+
+<MarkdownEditor
+  aria-label="Body"
+  value={body}
+  onChange={setBody}
+  imageSrc={(source) => previewAddress(source)}
+/>;
+```
+
+- **Bytes are kept.** `onChange` is not called until the person changes the text, and what they did not change comes back as it
+  was. A text the rich view cannot hold byte for byte (the check above) is shown there read only, with the reason and a way to the
+  Markdown view, which is `SourceEditor`. Give it a body without frontmatter.
+- **Nothing of a text runs or is fetched.** Raw HTML is shown as text, a link is not followed, and an image shows only the address
+  `imageSrc` gives for its source; without one, its description. Give the same address for the same source.
+- **The rich view:** a toolbar (block style, bold, italic, strikethrough, code, link, lists and a list with boxes to tick, quote,
+  image, table, divider, undo and redo) and Markdown typed as formatting (`#`, `-`, `1.`, `>`, ` ``` `, `[ ]`, `---`).
+- **Keys:** Ctrl or Cmd with `B`, `I`, `E` (code), `K` (link), `Shift X` (strikethrough), `Alt 0`–`6` (paragraph and headings),
+  `Shift 7`, `8`, `9` (numbered, bulleted and task list), `>` (quote), `Z` and `Shift Z`; Shift with Enter breaks a line, and Ctrl or
+  Cmd with Enter ticks a box. Tab moves through a table's cells and indents a list's item; Escape and then Tab leaves the editor.
+- `view`, `defaultView` and `onViewChange` choose between `rich` (the default) and `markdown`; `readOnly` shows without editing.
+- **Not yet:** a few things made in the rich view, mostly web addresses beside a link or in a heading, are saved in a form the rich
+  view then shows read only. They read as they were made, and the Markdown view edits them.
+- It adds no `style` element, so it works under a strict content security policy; `test:policy` opens it under one.
+- It needs these optional peers: `mdast-util-from-markdown`, `mdast-util-gfm`, `mdast-util-to-markdown`,
+  `micromark-extension-gfm`, `prosemirror-commands`, `prosemirror-gapcursor`, `prosemirror-history`, `prosemirror-inputrules`,
+  `prosemirror-keymap`, `prosemirror-model`, `prosemirror-schema-list`, `prosemirror-state`, `prosemirror-tables`,
+  `prosemirror-view`.
+
 ### `MobileHeader` and `MobileFooter` components
 
 The shell's mobile header and footer are built from two
@@ -2110,6 +2235,10 @@ Stories live under two roots inside `packages/ui/src/`:
 | `Button.stories.tsx`               | All `variant` × `size` combinations; disabled; icon-leading; icon-only; `AllVariants` grid                                                                                                                                                                                                              |
 | `Card.stories.tsx`                 | sm/md/lg padding; interactive hover; semantic element variants                                                                                                                                                                                                                                          |
 | `CheckableListRow.stories.tsx`     | Default; checked; with icon and trailing; checked with icon and trailing; disabled; multiple rows in a list context                                                                                                                                                                                     |
+| `CompareView.stories.tsx`          | Changed lines and words with folds; stacked; every line; line breaks only; the same text                                                                                                                                                                                                                |
+| `MergeView.stories.tsx`            | A conflict with applied changes; resolved by a written text; no conflicts; what the app is given                                                                                                                                                                                                        |
+| `SourceEditor.stories.tsx`         | Markdown; MDX with line numbers; invalid in a `FormField`; read only; what the app is given; a long text                                                                                                                                                                                                |
+| `MarkdownEditor.stories.tsx`       | Rich view; read only with its reason; Markdown view; empty; only read; without image previews                                                                                                                                                                                                           |
 | `CodeTextarea.stories.tsx`         | Default; `FormField` integration; error; disabled; long content; mobile viewport                                                                                                                                                                                                                        |
 | `CurrencyInput.stories.tsx`        | Empty; prefilled cents value; disabled                                                                                                                                                                                                                                                                  |
 | `Dialog.stories.tsx`               | sm/md/lg/auto sizes; closed state; `play` function opens and asserts visibility; Body only / Header + Body / Header + Body + Footer composition shapes                                                                                                                                                  |

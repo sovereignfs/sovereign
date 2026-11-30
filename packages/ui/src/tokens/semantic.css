@@ -75,6 +75,14 @@
   --sv-color-info-text: var(--sv-blue-800);
   --sv-color-info-border: var(--sv-blue-200);
 
+  /* Colours of text in a source editor: punctuation and comments, headings, links
+     and addresses, code and quoted values, and keywords and tags. */
+  --sv-color-syntax-marker: var(--sv-grey-500);
+  --sv-color-syntax-heading: var(--sv-red-700);
+  --sv-color-syntax-link: var(--sv-blue-800);
+  --sv-color-syntax-code: var(--sv-green-800);
+  --sv-color-syntax-keyword: var(--sv-amber-800);
+
   /* Overlay surfaces (Dialog/Sheet): the scrim behind a dialog and the panel's
      elevation shadow. Composed rgba layers, like --sv-shadow-card. */
   --sv-color-scrim: rgba(0, 0, 0, 0.5);
@@ -149,6 +157,12 @@
   --sv-color-info-surface: var(--sv-blue-900);
   --sv-color-info-text: var(--sv-blue-100);
   --sv-color-info-border: var(--sv-blue-800);
+
+  --sv-color-syntax-marker: var(--sv-grey-400);
+  --sv-color-syntax-heading: var(--sv-red-200);
+  --sv-color-syntax-link: var(--sv-blue-200);
+  --sv-color-syntax-code: var(--sv-green-200);
+  --sv-color-syntax-keyword: var(--sv-amber-200);
 
   --sv-color-scrim: rgba(0, 0, 0, 0.65);
 

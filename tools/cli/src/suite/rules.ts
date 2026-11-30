@@ -1,7 +1,8 @@
 import { satisfies } from 'semver';
 import { RELEASE } from '../release.js';
+import { containerHost, containerProblems } from './container.js';
 import { environmentOf } from './environment.js';
-import { isExternal, type Suite } from './types.js';
+import { isContainer, isExternal, isHosted, type Suite } from './types.js';
 import type { Problem } from './schema.js';
 
 /**
@@ -58,13 +59,17 @@ export function suiteProblems(suite: Suite): Problem[] {
   };
   scan('core.env', suite.core.env);
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    if (!isExternal(app)) scan(`apps.${name}.env`, app.env);
+    if (isHosted(app)) scan(`apps.${name}.env`, app.env);
   }
-  const hosts = new Set<string>();
-  for (const name of Object.keys(suite.apps ?? {})) {
-    const host = `${name}.${suite.domain}`;
-    if (hosts.has(host)) add(`apps.${name}`, 'has the same address as another app');
-    hosts.add(host);
+  // No two things the server runs answer at one name. An external app runs elsewhere, and takes none.
+  const hosts = new Map<string, string>([[suite.domain, 'core']]);
+  for (const [name, app] of Object.entries(suite.apps ?? {})) {
+    if (isExternal(app)) continue;
+    const host = isContainer(app) ? containerHost(suite, name, app) : `${name}.${suite.domain}`;
+    const other = hosts.get(host);
+    if (other !== undefined) add(`apps.${name}`, `has the same address as ${other}: ${host}`);
+    hosts.set(host, name);
   }
+  problems.push(...containerProblems(suite, looksLikeSecret));
   return problems;
 }

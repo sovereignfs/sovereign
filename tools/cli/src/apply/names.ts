@@ -14,6 +14,8 @@ export const CONTAINER = {
   mail: 'sv-mailpit',
   pooler: 'sv-pooler',
   app: (name: string) => `sv-app-${name}`,
+  /** One service of a container app. */
+  service: (name: string, service: string) => `sv-app-${name}-${service}`,
 } as const;
 
 export const PROJECT = {

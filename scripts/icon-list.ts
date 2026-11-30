@@ -84,6 +84,12 @@ export const ICON_LIST = [
   'minus',
   // Rich-text editor: table menu trigger (insert/row/column controls)
   'table',
+  // The Markdown editor's toolbar.
+  'strikethrough',
+  'text-quote',
+  'image',
+  'undo-2',
+  'redo-2',
   // Sheets plugin: nav item + workbook/inbox tile icon
   'sheet',
   // Docs plugin: ThreeColumnLayout sidebar nav + folder/document tiles

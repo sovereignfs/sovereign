@@ -5,7 +5,7 @@
 
 ## Status
 
-⏳ In Progress
+✅ Complete
 
 ## Overview
 
@@ -257,3 +257,95 @@ stories, tests and gallery cards, and core's pages are joins. Three stay core's,
 is woven into core's key vault (a passkey's way into the keys, the password asked again, a second touch on some devices) and becomes the
 design system's when an app with a vault needs it; the delete-account form, whose rules are core's (the owner, `AccountManager`); and
 the account menu, which carries core's launcher and lock.
+
+---
+
+#### ✅ 2.8 — `SourceEditor`
+
+**Goal:** Markdown and MDX can be edited as text, coloured, with every byte a person did not touch left as it was.
+
+**Deliverables:**
+
+- `SourceEditor` (RFC 0010 §2): a `textarea` over a coloured copy, `markdown`, `mdx` and `text`, line endings kept line by line,
+  indenting and list continuation through the browser's own typing, a limit above which colours are off
+- a story with variants, tests, a gallery card, the guide
+
+**Dependencies:** 2.5
+
+**Spec reference:** design system §6, §7, §10
+
+**Review checklist:**
+
+- Typing in a text with mixed line endings changes only the lines typed in (a test, over real shapes of text)
+- Plainwrite's corpus entries come back byte for byte, unedited and after an edit and its undoing
+- Tab leaves the field; no style element is written; in a browser under the policy of RFC 0010 §5 there is no violation
+- `pnpm build-storybook`, `pnpm design:tokens:check`, `pnpm packages:check` pass
+
+**As built (November 2026):** the highlighter is the package's own, a line at a time, and says what a stretch looks like, never what
+it means; the line comparison it keeps line breaks with is the one task 2.9 compares texts with. Colours are five new semantic tokens.
+Lines take their direction from their own first letter. The two layers were compared picture for picture in Chromium and WebKit, at a
+desktop's width and a phone's, over Plainwrite's corpus, read where it is and copied nowhere, and over texts made to break lines
+badly: no differing pixel. The corpus's 89 entries went through the editor in both, as they are and with CRLF, mixed breaks and a
+byte order mark, unedited, edited and undone: every byte as expected (a one-off run; the repository's tests use texts of their own).
+In a text taller than the box the page keys move the caret and the box follows it, which the browser alone did not do (0.109.1).
+Tried on no real phone.
+
+---
+
+#### ✅ 2.9 — Comparing and merging text
+
+**Goal:** Two texts can be compared and three merged, by code a server can call, and a person can resolve what conflicts.
+
+**Deliverables:**
+
+- `@sovereignfs/ui/text`: `diffLines`, `mergeText`, `resolveMerge` (RFC 0010 §3), pure, with no `'use client'` in the published
+  package
+- `CompareView` and `MergeView`, each with a story with variants, tests and a gallery card
+
+**Dependencies:** 2.8
+
+**Spec reference:** design system §2, §6, §7
+
+**Review checklist:**
+
+- A merge's parts, resolved to one side, give that side back byte for byte (tests over generated texts)
+- Nothing that both sides changed differently is chosen for the person
+- The entry runs under plain Node from the packed package
+- `pnpm build-storybook`, `pnpm packages:check` pass
+
+**As built (November 2026):** the comparison and the merge are the package's own (Myers in linear space, giving a stretch up as
+wholly changed past 4 000 edits, so that two long unlike texts cannot hold a page; a three-way merge over it). The merge conflicts
+on touching lines too, as git does. The server entry is built apart from the page's bundle, which says `'use client'` as a whole.
+
+---
+
+#### ✅ 2.10 — A rich Markdown editor
+
+**Goal:** A rich view and a Markdown view of one text, which never rewrites what a person did not touch.
+
+**Deliverables:**
+
+- `@sovereignfs/ui/markdown` (`checkMarkdownRoundTrip`) and `@sovereignfs/ui/markdown-editor` (`MarkdownEditor`), RFC 0010 §4, their
+  packages optional peers
+- a story with variants, tests, a gallery card, the guide, the specification's §7
+
+**Dependencies:** 2.8; the owner's agreement to the packages (research 0016, appendix), given on 2026-11-30
+
+**Spec reference:** design system §2, §6, §7
+
+**Review checklist:**
+
+- A text is editable in the rich view only if it comes back byte for byte; each reason of RFC 0010 §4 is said for a text that has it
+- Over Plainwrite's `.md` corpus, an editable text edited in one block changes only that block
+- With no image address nothing is loaded; no address with another scheme reaches the page
+- Under the policy of RFC 0010 §5, in a browser, there is no violation and the editor is styled
+- Keyboard alone does everything; `pnpm build-storybook`, `pnpm packages:check` pass
+
+**As built (November 2026):** the editor is ProseMirror over the package's own reading and writing of Markdown (`micromark` and
+`mdast`), each block written as its source wrote it and read back before it is believed. Random work with its commands, keys, typing
+and pastes over Plainwrite's corpus (a one-off harness, kept out of the repository) found what was fixed before the release: stray
+references beside emphasis, bold that began or ended in code, tables without outer pipes, spaces after some blocks, and a fence left
+open in a list. Ten last runs, about 26 000 steps, wrote nothing that read back differently; some still saved a text the rich view
+then refuses, mostly a web address beside a link or in a heading, which stays whole and is edited as Markdown. The 52 corpus files
+it can hold came back byte for byte, and each of 915 one-letter edits changed only its own block. The browser checks ran in
+Chromium alone; tried in no other engine after those fixes, with no screen reader and on no real phone.

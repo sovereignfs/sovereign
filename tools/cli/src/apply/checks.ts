@@ -4,7 +4,7 @@ import { RELEASE } from '../release.js';
 import type { SecretsDocument } from '../secrets/store.js';
 import { isReservedCore } from '../suite/names.js';
 import type { Problem } from '../suite/schema.js';
-import { isExternal, type Suite } from '../suite/types.js';
+import { isHosted, type Suite } from '../suite/types.js';
 import { dockerVersions } from './docker.js';
 import type { Host } from './host.js';
 import type { State } from './state.js';
@@ -169,6 +169,6 @@ export function refuseIfAny(heading: string, problems: Problem[]): void {
     );
 }
 
-/** Whether an app’s kind has anything for this version of the apply. */
+/** The apps built for the suite, which have a manifest. */
 export const hostedApps = (suite: Suite) =>
-  Object.entries(suite.apps ?? {}).filter(([, app]) => !isExternal(app));
+  Object.entries(suite.apps ?? {}).filter(([, app]) => isHosted(app));

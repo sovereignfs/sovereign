@@ -5,6 +5,48 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.147.0] - 2026-11-30
+
+This version carries 0.144.0 to 0.146.0, which were set on `develop` and never released.
+
+### Added
+
+- The operator toolkit runs other software beside the suite: container apps, from ordinary Docker images, on a host of their own
+  (`@sovereignfs/cli` and `@sovereignfs/create` 0.29.0).
+
+## [0.146.0] - 2026-11-30
+
+This version carries 0.144.0 to 0.145.1, which were set on `develop` and never released.
+
+### Added
+
+- The design system edits Markdown: `MarkdownEditor`, a rich view and a Markdown view of one text, which keeps the bytes a
+  person did not change (`@sovereignfs/ui/markdown-editor`, `@sovereignfs/ui` 0.110.0).
+- It can say whether a Markdown text can be edited without changing it, from a server too (`@sovereignfs/ui/markdown`).
+
+## [0.145.1] - 2026-11-29
+
+This version carries 0.144.0 and 0.145.0, which were set on `develop` and never released.
+
+### Fixed
+
+- The design system's `SourceEditor` answers the page keys in a tall text, and follows the caret after a long paste
+  (`@sovereignfs/ui` 0.109.1).
+
+## [0.145.0] - 2026-11-29
+
+### Added
+
+- The design system compares and merges text: `CompareView`, `MergeView` and the entry `@sovereignfs/ui/text`, which a server
+  can call (`@sovereignfs/ui` 0.109.0).
+
+## [0.144.0] - 2026-11-29
+
+### Added
+
+- The design system has `SourceEditor`, for Markdown and MDX kept as text, with every line break a person did not touch left
+  as it was (`@sovereignfs/ui` 0.108.0).
+
 ## [0.143.1] - 2026-11-26
 
 ### Security

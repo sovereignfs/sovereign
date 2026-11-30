@@ -1,0 +1,203 @@
+.root {
+  min-width: 0;
+  border: var(--sv-border-width-hairline) solid var(--sv-color-border);
+  border-radius: var(--sv-radius-md);
+  background: var(--sv-color-surface);
+  overflow: hidden;
+}
+
+.same {
+  margin: 0;
+  padding: var(--sv-space-2) var(--sv-space-3);
+  font-size: var(--sv-font-size-sm);
+  color: var(--sv-color-text-muted);
+  border-bottom: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.table {
+  font-family: var(--sv-font-family-mono);
+  font-size: var(--sv-font-size-caption);
+  line-height: 1.6;
+  color: var(--sv-color-text-primary);
+}
+
+.head,
+.row,
+.fold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.head {
+  font-family: var(--sv-font-family);
+  font-size: var(--sv-font-size-xs);
+  font-weight: var(--sv-font-weight-semibold);
+  color: var(--sv-color-text-muted);
+  background: var(--sv-color-surface-sunken);
+  border-bottom: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.head > div {
+  padding: var(--sv-space-2) var(--sv-space-3);
+  overflow-wrap: anywhere;
+}
+
+.head .sign {
+  display: none;
+  margin-right: var(--sv-space-2);
+}
+
+.cell,
+.blank {
+  min-width: 0;
+}
+
+.cell {
+  display: grid;
+  grid-template-columns: 5ch 2ch minmax(0, 1fr);
+  padding-right: var(--sv-space-2);
+}
+
+.cell[data-side='after'],
+.blank[data-side='after'],
+.head > [data-side='after'] {
+  border-left: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.blank {
+  background: var(--sv-color-surface-sunken);
+}
+
+.cell[data-change='removed'] {
+  background: var(--sv-color-error-surface);
+  color: var(--sv-color-error-text);
+}
+
+.cell[data-change='added'] {
+  background: var(--sv-color-success-surface);
+  color: var(--sv-color-success-text);
+}
+
+.number {
+  padding-right: var(--sv-space-2);
+  text-align: right;
+  color: var(--sv-color-text-muted);
+  user-select: none;
+}
+
+.cell[data-change] .number {
+  color: inherit;
+}
+
+.sign {
+  user-select: none;
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+/* A word that differs: set apart by a line under it too, not by colour alone. */
+.word {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  font-weight: var(--sv-font-weight-bold);
+  background: transparent;
+}
+
+.ending {
+  margin-left: var(--sv-space-2);
+  padding: 0 var(--sv-space-1);
+  font-family: var(--sv-font-family);
+  font-size: var(--sv-font-size-label);
+  border: var(--sv-border-width-hairline) solid currentcolor;
+  border-radius: var(--sv-radius-sm);
+}
+
+.fold {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--sv-color-surface-sunken);
+  border-block: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.unfold {
+  width: 100%;
+  min-height: 28px;
+  padding: var(--sv-space-1) var(--sv-space-3);
+  font-family: var(--sv-font-family);
+  font-size: var(--sv-font-size-xs);
+  color: var(--sv-color-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.unfold:focus-visible {
+  outline: 2px solid var(--sv-color-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .unfold:hover {
+    color: var(--sv-color-text-primary);
+  }
+}
+
+/* Read by a screen reader only. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* One under the other: a changed line, then what it became; an unchanged line once. */
+.stacked .head,
+.stacked .row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stacked .blank,
+.stacked .row[data-equal] > [data-side='before'] {
+  display: none;
+}
+
+.stacked .row > [data-side],
+.stacked .head > [data-side] {
+  border-left: 0;
+}
+
+.stacked .head .sign {
+  display: inline;
+}
+
+@media (max-width: 768px) {
+  .head,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .blank,
+  .row[data-equal] > [data-side='before'] {
+    display: none;
+  }
+
+  .row > [data-side],
+  .head > [data-side] {
+    border-left: 0;
+  }
+
+  .head .sign {
+    display: inline;
+  }
+
+  .unfold {
+    min-height: var(--sv-touch-target-min);
+  }
+}

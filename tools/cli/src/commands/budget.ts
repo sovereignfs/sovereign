@@ -11,11 +11,20 @@ import {
   type Budget,
 } from '../suite/connections.js';
 import { readLock } from '../suite/files.js';
-import { canPool, hasDatabase, isExternal, type Suite } from '../suite/types.js';
+import { usesDatabase } from '../suite/container.js';
+import {
+  canPool,
+  hasDatabase,
+  isContainer,
+  isExternal,
+  isHosted,
+  type Suite,
+} from '../suite/types.js';
 
 /**
- * Which hosted apps have a database, read from their manifests as `sv app add` reads them. An app whose manifest cannot be read counts as
- * having one, so the budget is never lower than it is: the names are returned so the operator is told.
+ * Which apps have a database: a hosted app as its manifest says, read as `sv app add` reads it, and a container app as `suite.yml` says.
+ * An app whose manifest cannot be read counts as having one, so the budget is never lower than it is: the names are returned so the
+ * operator is told.
  */
 export async function appsWithDatabase(
   ctx: Context,
@@ -30,7 +39,8 @@ export async function appsWithDatabase(
   const poolable = new Map<string, boolean>();
   const unread: string[] = [];
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    if (isExternal(app)) continue;
+    if (isContainer(app)) answers.set(name, usesDatabase(app));
+    if (!isHosted(app)) continue;
     try {
       const manifest = await readManifest(
         name,

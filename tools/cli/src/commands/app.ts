@@ -1,4 +1,4 @@
-import { parseArgs, positionals } from '../args.js';
+import { parseArgs, positionals, type Parsed } from '../args.js';
 import type { Context } from '../context.js';
 import { Refused } from '../errors.js';
 import { askOrRefuse, confirm } from '../io.js';
@@ -9,13 +9,18 @@ import { SuiteFile, readLock, writeLock } from '../suite/files.js';
 import { refreshedLock } from '../suite/lock.js';
 import { RESERVED_APP_NAMES } from '../suite/names.js';
 import { appEnvProblems } from '../suite/apps.js';
+import { containerHost } from '../suite/container.js';
 import {
   canPool,
   hasDatabase,
+  isContainer,
   isExternal,
+  isHosted,
   type App,
+  type ContainerApp,
   type ExternalApp,
   type HostedApp,
+  type Service,
   type Suite,
 } from '../suite/types.js';
 import type { Document } from 'yaml';
@@ -45,6 +50,17 @@ function checkName(name: string, suite: Suite): void {
 
 const KIND = {
   'add-hosted': { image: 'value', manifest: 'value', env: 'list', yes: 'switch' },
+  'add-container': {
+    container: 'switch',
+    image: 'value',
+    port: 'value',
+    host: 'value',
+    health: 'value',
+    volume: 'list',
+    publish: 'list',
+    env: 'list',
+    yes: 'switch',
+  },
   'add-external': {
     external: 'switch',
     name: 'value',
@@ -93,11 +109,16 @@ const setApp = (file: SuiteFile, name: string, app: App) => (doc: Document) => {
 
 async function add(ctx: Context, argv: string[]): Promise<void> {
   const external = argv.includes('--external');
-  const args = parseArgs(argv, external ? KIND['add-external'] : KIND['add-hosted']);
+  const container = argv.includes('--container');
+  if (external && container) throw new Refused('An app is --external or --container, not both.');
+  const args = parseArgs(
+    argv,
+    KIND[external ? 'add-external' : container ? 'add-container' : 'add-hosted'],
+  );
   const usage =
-    'sv app add [NAME] --image REF   |   sv app add NAME --external --name N --redirect URL';
+    'sv app add [NAME] --image REF   |   sv app add NAME --external --name N --redirect URL   |   sv app add NAME --container --image REF --port PORT';
   // A hosted app whose manifest is version 2 names itself, so it may be added without a name (contracts/suite.md §1.7).
-  if (args.positionals.length > 1 || (external && args.positionals.length === 0))
+  if (args.positionals.length > 1 || ((external || container) && args.positionals.length === 0))
     throw new Refused(`Usage: ${usage}`);
   let name = args.positionals[0];
   const file = await SuiteFile.load(ctx.root);
@@ -109,6 +130,8 @@ async function add(ctx: Context, argv: string[]): Promise<void> {
     }
   };
   if (name !== undefined) accept(name);
+
+  if (container) return addContainer(ctx, file, name as string, args);
 
   if (external) {
     name = name as string;
@@ -221,6 +244,55 @@ async function add(ctx: Context, argv: string[]): Promise<void> {
   ctx.io.err(`Added ${name}. Run sv push and sv deploy to start it.`);
 }
 
+/** The port a flag gives, as a whole number the server can listen on. */
+function portOf(value: string, flag: string): number {
+  const port = Number(value);
+  if (!/^[0-9]+$/.test(value) || port < 1 || port > 65535)
+    throw new Refused(`--${flag} takes a port, from 1 to 65535.`);
+  return port;
+}
+
+/**
+ * `sv app add NAME --container` (operator-cli §4.2): an app of one service, `app`, from an image and the HTTP port it listens on. Anything
+ * more is written in `suite.yml`, which every command checks. The file is checked as it would be before anything is written.
+ */
+async function addContainer(
+  ctx: Context,
+  file: SuiteFile,
+  name: string,
+  args: Parsed,
+): Promise<void> {
+  const image = args.values.get('image');
+  const written = args.values.get('port');
+  if (!image || !written)
+    throw new Refused(
+      'A container app needs --image REF and --port PORT, the HTTP port it listens on.',
+    );
+  const port = portOf(written, 'port');
+  const health = args.values.get('health');
+  const service: Service = {
+    image,
+    port,
+    ...(args.lists.has('env') ? { env: envOf(args.lists.get('env')) } : {}),
+    ...(args.lists.has('volume') ? { volumes: args.lists.get('volume') as string[] } : {}),
+    ...(args.lists.has('publish') ? { publish: args.lists.get('publish') as string[] } : {}),
+    ...(health === undefined ? {} : { health: { port, path: health } }),
+  };
+  const app: ContainerApp = {
+    container: true,
+    ...(args.values.has('host') ? { host: args.values.get('host') as string } : {}),
+    services: { app: service },
+  };
+  const next = await commit(ctx, file, setApp(file, name, app));
+  ctx.io.err(`Added ${name} as a container app at https://${containerHost(next, name, app)}.`);
+  ctx.io.err(
+    '  It gets no sign-in and no launcher entry: an external app beside it, with its addresses, gives it either.',
+  );
+  if (service.volumes)
+    ctx.io.err('  No backup holds its volumes: sv backup keeps its databases, not these.');
+  ctx.io.err('Run sv push and sv deploy to start it.');
+}
+
 const UPDATE = {
   image: 'value',
   manifest: 'value',
@@ -243,6 +315,8 @@ const UPDATE = {
   hide: 'switch',
   yes: 'switch',
   connections: 'value',
+  host: 'value',
+  service: 'value',
 } as const;
 
 async function update(ctx: Context, argv: string[]): Promise<void> {
@@ -258,13 +332,27 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
     unknown
   >;
 
-  const only = (allowed: boolean, flag: string, kind: string) => {
-    if (!allowed) throw new Refused(`--${flag} is for ${kind} apps, and ${name} is not one.`);
+  const only = (allowed: boolean, flag: string, kinds: string) => {
+    if (!allowed) throw new Refused(`--${flag} is for ${kinds}, and ${name} is not one.`);
   };
   const ext = isExternal(current);
+  const box = isContainer(current);
+  const given = (flag: string) => args.values.has(flag) || args.lists.has(flag);
   const changed: string[] = [];
-  for (const flag of ['image', 'manifest', 'env', 'unset-env', 'connections'] as const) {
-    if (args.values.has(flag) || args.lists.has(flag)) only(!ext, flag, 'hosted');
+  for (const flag of ['image', 'env', 'unset-env', 'connections'] as const) {
+    if (given(flag)) only(!ext, flag, 'hosted apps and container apps');
+  }
+  if (given('manifest')) only(isHosted(current), 'manifest', 'hosted apps');
+  for (const flag of ['host', 'service'] as const) {
+    if (given(flag)) only(box, flag, 'container apps');
+  }
+  if (box) {
+    for (const flag of ['description', 'icon', 'launch-url'] as const) {
+      if (given(flag)) only(false, flag, 'apps with a launcher entry');
+    }
+    for (const flag of ['show', 'hide'] as const) {
+      if (args.switches.has(flag)) only(false, flag, 'apps with a launcher entry');
+    }
   }
   for (const flag of [
     'name',
@@ -276,13 +364,37 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
     'key-return',
     'scope',
   ] as const) {
-    if (args.values.has(flag) || args.lists.has(flag)) only(ext, flag, 'external');
+    if (args.values.has(flag) || args.lists.has(flag)) only(ext, flag, 'external apps');
   }
   if (args.switches.has('trusted') || args.switches.has('untrusted'))
-    only(ext, 'trusted', 'external');
+    only(ext, 'trusted', 'external apps');
+
+  // Where the image and the environment are written: a hosted app's own entry, or one service of a container app.
+  let target = next;
+  if (box && (given('image') || given('env') || given('unset-env'))) {
+    const services = (next.services ?? {}) as Record<string, Record<string, unknown>>;
+    const names = Object.keys(services);
+    const chosen = args.values.get('service') ?? (names.length === 1 ? names[0] : undefined);
+    if (chosen === undefined)
+      throw new Refused(
+        `${name} has several services: say which with --service.`,
+        `They are ${names.join(', ')}.`,
+      );
+    if (!Object.hasOwn(services, chosen))
+      throw new Refused(`${chosen} is not a service of ${name}.`, `It has ${names.join(', ')}.`);
+    target = services[chosen] as Record<string, unknown>;
+  } else if (args.values.has('service')) {
+    throw new Refused('--service goes with --image, --env or --unset-env.');
+  }
+  if (args.values.has('host')) {
+    const host = args.values.get('host') as string;
+    if (host === 'default') Reflect.deleteProperty(next, 'host');
+    else next.host = host;
+    changed.push('host');
+  }
 
   if (args.values.has('image')) {
-    next.image = args.values.get('image');
+    target.image = args.values.get('image');
     changed.push('image');
   }
   if (args.values.has('manifest')) {
@@ -299,12 +411,12 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
   }
   if (args.lists.has('env') || args.lists.has('unset-env')) {
     const env = {
-      ...((next.env as Record<string, string> | undefined) ?? {}),
+      ...((target.env as Record<string, string> | undefined) ?? {}),
       ...envOf(args.lists.get('env')),
     };
     for (const variable of args.lists.get('unset-env') ?? []) Reflect.deleteProperty(env, variable);
-    if (Object.keys(env).length > 0) next.env = env;
-    else Reflect.deleteProperty(next, 'env');
+    if (Object.keys(env).length > 0) target.env = env;
+    else Reflect.deleteProperty(target, 'env');
     changed.push('env');
   }
   const setValue = (flag: string, key: string) => {
@@ -363,7 +475,7 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
   if (changed.length === 0)
     throw new Refused('Nothing to change.', 'Pass the option to change, such as --image.');
 
-  if (!ext) {
+  if (isHosted(current)) {
     const hosted = next as unknown as HostedApp;
     const digest = args.values.has('image') ? await ctx.registry.digest(hosted.image) : undefined;
     const manifest = await readManifest(
@@ -398,12 +510,17 @@ async function remove(ctx: Context, argv: string[]): Promise<void> {
   }
   const purge = args.switches.has('purge');
   if (purge) {
+    const box = isContainer(suite.apps[name as string] as App);
+    if (box)
+      ctx.io.err(
+        `No backup holds ${name}’s volumes, which this deletes: sv backup keeps its database, not these.`,
+      );
     const typed =
       args.values.get('yes-delete-data') ??
       (ctx.io.interactive
         ? await askOrRefuse(
             ctx.io,
-            `This deletes ${name}’s database, files and secrets for good. Type its name to confirm:`,
+            `This deletes ${name}’s database, ${box ? 'volumes' : 'files'} and secrets for good. Type its name to confirm:`,
             '--yes-delete-data NAME',
           )
         : undefined);
@@ -440,7 +557,16 @@ async function list(ctx: Context, argv: string[]): Promise<void> {
   const rows = Object.entries(suite.apps ?? {}).map(([name, app]) =>
     isExternal(app)
       ? { name, kind: 'external', displayName: app.name, redirect: app.redirect, address: null }
-      : { name, kind: 'hosted', image: app.image, address: `https://${name}.${suite.domain}` },
+      : isContainer(app)
+        ? {
+            name,
+            kind: 'container',
+            services: Object.fromEntries(
+              Object.entries(app.services).map(([service, { image }]) => [service, image]),
+            ),
+            address: `https://${containerHost(suite, name, app)}`,
+          }
+        : { name, kind: 'hosted', image: app.image, address: `https://${name}.${suite.domain}` },
   );
   if (args.switches.has('json')) {
     ctx.io.out(JSON.stringify({ apps: rows }, null, 2));
@@ -449,9 +575,11 @@ async function list(ctx: Context, argv: string[]): Promise<void> {
   if (rows.length === 0) ctx.io.out('No apps. sv app add adds one.');
   for (const row of rows) {
     ctx.io.out(
-      row.kind === 'hosted'
+      'image' in row
         ? `${row.name}\thosted\t${row.address}\t${row.image}`
-        : `${row.name}\texternal\t${row.displayName}`,
+        : 'services' in row
+          ? `${row.name}\tcontainer\t${row.address}\t${Object.values(row.services ?? {}).join(', ')}`
+          : `${row.name}\texternal\t${row.displayName}`,
     );
   }
 }

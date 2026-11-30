@@ -5,6 +5,55 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.110.0] - 2026-11-30
+
+This version carries 0.108.0 to 0.109.1, which were set on `develop` and never published.
+
+### Added
+
+- `MarkdownEditor`, from the entry `@sovereignfs/ui/markdown-editor`: a rich view and a Markdown view of one text, switched at
+  any time, with a toolbar, keys, Markdown typed as formatting, lists with boxes to tick, tables, links and images. The text is
+  written only when a person changes it, and what they did not change keeps its bytes. A text the rich view would change is
+  shown there read only, with the reason. Nothing of a text runs or is fetched: raw HTML is shown as text, a link is not
+  followed, and an image shows only the address the app's `imageSrc` gives for it. It adds no `<style>` element.
+- Icons `strikethrough`, `text-quote`, `image`, `undo-2` and `redo-2`.
+- `@sovereignfs/ui/markdown`, an entry with no React and no `'use client'`: `checkMarkdownRoundTrip(text)` says whether the
+  rich Markdown editor can hold a text without changing a byte of it, and if not, why, naming lines (raw HTML, footnotes,
+  reference-style links, mixed line breaks, formatting that would be rewritten). `describeMarkdownIssue` puts a reason in words.
+- Its optional peers, needed only by it and the editor: `mdast-util-from-markdown`, `mdast-util-gfm`,
+  `mdast-util-to-markdown`, `micromark-extension-gfm` and ProseMirror's libraries (see the guide).
+
+## [0.109.1] - 2026-11-29
+
+This version carries 0.108.0 and 0.109.0, which were set on `develop` and never published.
+
+### Fixed
+
+- `SourceEditor`, in a text taller than its box: the keys that move the caret by a page (Page Up and Page Down on Windows and
+  Linux; with Option or Shift on a Mac) move it by what the box shows, where it had stayed put or the browser would have taken it
+  to the end; and the box follows the caret after many lines are put in at once.
+
+## [0.109.0] - 2026-11-29
+
+### Added
+
+- `CompareView`: two texts side by side with the changed lines and words marked, one under the other on a phone, unchanged
+  stretches folded away until asked for.
+- `MergeView`: a three-way merge of text for a person to resolve. Changes one side made are applied and marked; each conflict
+  waits for a choice (one side, both, or a text written), and the app is given the merged text once none is open.
+- `@sovereignfs/ui/text`, an entry with no React and no `'use client'`: `diffLines`, `diffWords`, `splitLines`, `joinLines`,
+  `mergeText` and `resolveMerge`, for a server or a job as well as a page. Lines keep their line breaks, byte for byte.
+
+## [0.108.0] - 2026-11-29
+
+### Added
+
+- `SourceEditor`: plain text with Markdown or MDX colours, a `textarea` over a coloured copy, so that editing is the
+  browser's own. Every line keeps its own line break, and a byte order mark and a missing final line break stay. Tab leaves
+  the field; Ctrl or Cmd with `]` and `[` indents and outdents; Enter goes on with a list or a quote. It writes no style
+  element or attribute.
+- The tokens `--sv-color-syntax-marker`, `-heading`, `-link`, `-code` and `-keyword`, for its colours.
+
 ## [0.107.4] - 2026-11-26
 
 ### Security

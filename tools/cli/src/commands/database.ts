@@ -34,14 +34,15 @@ async function show(ctx: Context, argv: string[]): Promise<void> {
   const budget = connectionBudget(suite, has, pooled);
   const max = maxConnectionsOf(suite);
   const through = (name: string) => suite.database.pooler !== undefined && pooled(name);
-  const hosted = Object.entries(suite.apps ?? {}).filter(([, app]) => !isExternal(app));
+  // Every app the server runs, hosted and container apps alike: either may have a database.
+  const run = Object.entries(suite.apps ?? {}).filter(([, app]) => !isExternal(app));
   const document = {
     postgres: suite.database.version,
     maxConnections: max,
     superuserReserve: SUPERUSER_RESERVE,
     roles: [
       { name: 'core', pool: corePool(suite), limit: roleLimit(corePool(suite)) },
-      ...hosted
+      ...run
         .filter(([name]) => has(name))
         .map(([name]) => ({
           name,
@@ -55,11 +56,11 @@ async function show(ctx: Context, argv: string[]): Promise<void> {
           poolSize: poolerPool(suite),
           maxClients: poolerClients(suite),
           clients: budget.clients?.used ?? 0,
-          apps: hosted.map(([name]) => name).filter((name) => has(name) && through(name)),
-          direct: hosted.map(([name]) => name).filter((name) => has(name) && !through(name)),
+          apps: run.map(([name]) => name).filter((name) => has(name) && through(name)),
+          direct: run.map(([name]) => name).filter((name) => has(name) && !through(name)),
         }
       : null,
-    withoutDatabase: hosted.filter(([name]) => !has(name)).map(([name]) => name),
+    withoutDatabase: run.filter(([name]) => !has(name)).map(([name]) => name),
     used: budget.used,
     available: budget.available,
     left: budget.available - budget.used,

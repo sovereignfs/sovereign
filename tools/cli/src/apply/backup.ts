@@ -172,6 +172,13 @@ async function databasesToTake(
       .map((line) => line.trim())
       .filter(Boolean);
   }
+  const containers = scope.apps.filter((name) => state?.apps[name]?.kind === 'container');
+  if (containers.length > 0) {
+    throw new Refused(
+      `${containers.join(', ')} ${containers.length === 1 ? 'is a container app' : 'are container apps'}: a backup of it alone would leave out its volumes, so there is none.`,
+      'sv backup keeps every database, its among them; no backup keeps a container app’s volumes.',
+    );
+  }
   const unknown = scope.apps.filter((name) => state?.apps[name]?.kind !== 'hosted');
   if (unknown.length > 0) {
     throw new Refused(
@@ -192,6 +199,20 @@ export async function appVolumes(host: Host): Promise<string[]> {
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => /^sovereign-app-[a-z0-9-]+_data-[0-9]+$/.test(line));
+}
+
+/** The apps with volumes no backup holds: container apps', named `sovereign-app-<name>_<service>-data-<n>` (operator-cli §10.2). */
+export async function appsWithUnkeptVolumes(host: Host): Promise<string[]> {
+  const listed = await host.docker(['volume', 'ls', '--quiet', '--filter', 'name=^sovereign-app-']);
+  const volume = /^sovereign-app-([a-z0-9-]+)_[a-z](?:[a-z0-9-]*[a-z0-9])?-data-[0-9]+$/;
+  return [
+    ...new Set(
+      listed.stdout.split('\n').flatMap((line) => {
+        const name = volume.exec(line.trim())?.[1];
+        return name === undefined ? [] : [name];
+      }),
+    ),
+  ].sort();
 }
 
 /** Copies each app data volume to `<work>/volumes/<name>.tar`, through a container that has `tar` and mounts it read only. */

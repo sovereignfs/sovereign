@@ -35,9 +35,55 @@ export type ExternalApp = {
   launcher?: Launcher;
 };
 
-export type App = HostedApp | ExternalApp;
+/** The variables a service is given its database in, by the names the operator chose (contracts/suite.md §1.7). */
+export type DatabaseVariables = Partial<
+  Record<'url' | 'host' | 'port' | 'name' | 'user' | 'password', string>
+>;
+
+/** One container of a container app. */
+export type Service = {
+  image: string;
+  /** The HTTP port the whole host goes to, in an app with no `routes`. */
+  port?: number;
+  env?: Record<string, string>;
+  /** Names of variables whose values are in `secrets.age.yml`, under the app. */
+  secrets?: string[];
+  database?: DatabaseVariables;
+  /** A path in the container, and the file under `files/<app>/` mounted there. */
+  files?: Record<string, string>;
+  /** Paths in the container kept between deployments. */
+  volumes?: string[];
+  /** Ports of the server sent to the service, `7400/udp` or `8443:443/tcp`. */
+  publish?: string[];
+  health?: { port: number; path: string };
+};
+
+export type Route = {
+  path?: string[];
+  header?: Record<string, string>;
+  /** A `service:port`. */
+  to: string;
+  protocol?: 'http' | 'h2c';
+};
+
+/** Images run as they are, with no manifest and no sign-in (operator-cli §6.4.7). */
+export type ContainerApp = {
+  container: true;
+  host?: string;
+  /** Its connection pool size, instead of `database.connections.app`, when a service asks for a database. */
+  connections?: number;
+  services: Record<string, Service>;
+  routes?: Route[];
+};
+
+export type App = HostedApp | ExternalApp | ContainerApp;
 
 export const isExternal = (app: App): app is ExternalApp => 'external' in app;
+
+export const isContainer = (app: App): app is ContainerApp => 'container' in app;
+
+/** An app built for the suite: an image with a manifest. Ask this, not "not external", wherever a manifest is read. */
+export const isHosted = (app: App): app is HostedApp => !isExternal(app) && !isContainer(app);
 
 export type Environment = 'development' | 'staging' | 'production';
 
@@ -79,6 +125,8 @@ export type Lock = {
     pooler?: Digest;
   };
   apps?: Record<string, Digest>;
+  /** Each container app's images, by app and then by service. Absent when there is no container app. */
+  containers?: Record<string, Record<string, Digest>>;
 };
 
 /** An app's manifest (contracts/app-manifest.md §2), as `@sovereignfs/manifest` validates it. */

@@ -83,15 +83,50 @@ describe('dependencies', () => {
     }
   });
 
+  const packages = (file: string) =>
+    [...read(file).matchAll(/from '([^.'][^']*)'/g)].map((match) => String(match[1]));
+  /** What the rich Markdown editor is built on, optional peers its own entries alone may need. */
+  const editor = /^(prosemirror-[a-z-]+|mdast-util-[a-z-]+|micromark-extension-gfm)$/;
+
   it('imports no other Sovereign package and no framework', () => {
-    // The optional peers (`@dnd-kit` for reordering, `maplibre-gl` for the map) are the only packages besides React.
+    // The optional peers (`@dnd-kit` for reordering, `maplibre-gl` for the map, the editor's) are the only packages besides
+    // React.
     const allowed = /^(react|react-dom|react\/jsx-runtime|@dnd-kit\/[a-z]+|maplibre-gl)(\/|$)/;
     for (const file of sources) {
-      const imports = [...read(file).matchAll(/from '([^.'][^']*)'/g)].map((match) =>
-        String(match[1]),
-      );
-      for (const name of imports) expect(name, file).toMatch(allowed);
+      for (const name of packages(file)) {
+        if (!editor.test(name)) expect(name, file).toMatch(allowed);
+        else expect(manifest.peerDependencies, `${file}: ${name}`).toHaveProperty([name]);
+      }
     }
+  });
+
+  /** Every file an entry brings in, however deep. */
+  const reached = (file: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    for (const [, from = ''] of read(file).matchAll(/from '(\.[^']*)'/g)) {
+      if (from.endsWith('.css')) continue;
+      const target = path.join(path.dirname(file), from);
+      const forms = [`${target}.ts`, `${target}.tsx`, path.join(target, 'index.ts')];
+      const found = sources.find((source) => forms.includes(source));
+      expect(found, `${file}: ${from}`).toBeDefined();
+      reached(found as string, seen);
+    }
+    return seen;
+  };
+
+  it('keeps the editor’s packages out of the entries that need none of them', () => {
+    for (const entry of ['index.ts', 'map.ts', 'text.ts']) {
+      for (const file of reached(path.join('packages/ui/src', entry))) {
+        expect(
+          packages(file).filter((name) => editor.test(name)),
+          `${entry}: ${file}`,
+        ).toEqual([]);
+      }
+    }
+    // And the check does reach them, so the test above would see them.
+    const check = [...reached('packages/ui/src/markdown.ts')].flatMap(packages);
+    expect(check.some((name) => editor.test(name))).toBe(true);
   });
 });
 

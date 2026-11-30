@@ -75,8 +75,11 @@ describe('the change password form', () => {
       newPassword: 'derived:a different long passphrase:ada@sovereign.local',
       revokeOtherSessions: true,
     });
-    expect((screen.getByLabelText(/^Current password/) as HTMLInputElement).value).toBe('');
-    expect((screen.getByLabelText(/^New password/) as HTMLInputElement).value).toBe('');
+    // The form empties its boxes in an effect, which can run after the message is already on screen.
+    await waitFor(() => {
+      expect((screen.getByLabelText(/^Current password/) as HTMLInputElement).value).toBe('');
+      expect((screen.getByLabelText(/^New password/) as HTMLInputElement).value).toBe('');
+    });
   });
 
   it('says the current password is wrong, and keeps what was typed', async () => {

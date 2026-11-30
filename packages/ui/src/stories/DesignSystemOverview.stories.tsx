@@ -29,6 +29,10 @@ import { QuantityStepper } from '../components/QuantityStepper/QuantityStepper';
 import { CheckableListRow } from '../components/CheckableListRow/CheckableListRow';
 import { Input } from '../components/Input/Input';
 import { CodeTextarea } from '../components/CodeTextarea/CodeTextarea';
+import { SourceEditor } from '../components/SourceEditor/SourceEditor';
+import { CompareView } from '../components/CompareView/CompareView';
+import { MergeView } from '../components/MergeView/MergeView';
+import { MarkdownEditor } from '../components/MarkdownEditor/MarkdownEditor';
 import { Textarea } from '../components/Textarea/Textarea';
 import { StatusBadge } from '../components/StatusBadge/StatusBadge';
 import { SplitPane } from '../components/SplitPane/SplitPane';
@@ -1926,7 +1930,7 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
         <section style={{ marginBottom: 'var(--sv-space-12)' }}>
           <SectionHeader
             title="Component gallery"
-            subtitle="All 79 components — click each story in the sidebar for the full API, variants, and controls."
+            subtitle="All 83 components — click each story in the sidebar for the full API, variants, and controls."
           />
 
           <div style={{ marginBottom: 'var(--sv-space-6)' }}>
@@ -2559,6 +2563,58 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                 defaultValue={'title: Release notes\ntags:\n  - launch'}
                 rows={5}
                 style={{ width: '100%' }}
+              />
+            </ComponentCard>
+
+            {/* SourceEditor */}
+            <ComponentCard
+              name="SourceEditor"
+              importLine="import { SourceEditor } from '@sovereignfs/ui';"
+              usage="Plain text with Markdown or MDX colours, over a textarea, so editing is the browser's own. Every line keeps its own line break. Tab leaves the field; Ctrl or Cmd with ] and [ indents; Enter goes on with a list or a quote."
+            >
+              <SourceEditor
+                aria-label="Markdown body"
+                defaultValue={'## Notes\n\n- A [link](https://example.org)\n- Some `code`'}
+                rows={5}
+              />
+            </ComponentCard>
+
+            {/* CompareView */}
+            <ComponentCard
+              name="CompareView"
+              importLine="import { CompareView } from '@sovereignfs/ui';"
+              usage="Two texts side by side, the changed lines and words marked, one under the other on a phone. Unchanged stretches fold away. The comparison itself is in @sovereignfs/ui/text, for a server too."
+            >
+              <CompareView
+                layout="stacked"
+                before={'## Hours\nNine to five.\n'}
+                after={'## Hours\nNine to six.\n'}
+              />
+            </ComponentCard>
+
+            {/* MergeView */}
+            <ComponentCard
+              name="MergeView"
+              importLine="import { MergeView } from '@sovereignfs/ui';"
+              usage="A three-way merge of text for a person to resolve: one side's changes applied, each conflict waiting for a choice or a text written. The app is given the result once none is open."
+            >
+              <MergeView
+                base="We open at nine."
+                ours="We open at eight."
+                theirs="We open at ten."
+                labels={{ ours: 'your draft', theirs: 'the branch' }}
+              />
+            </ComponentCard>
+
+            {/* MarkdownEditor */}
+            <ComponentCard
+              name="MarkdownEditor"
+              importLine="import { MarkdownEditor } from '@sovereignfs/ui/markdown-editor';"
+              usage="A rich view and a Markdown view of one text, switched at any time. What a person did not touch keeps its bytes; a text the rich view would change is read only there, with the reason. Image previews are the app's to give."
+            >
+              <MarkdownEditor
+                aria-label="A short page"
+                defaultValue={'## Hours\n\nOpen from **nine** to five.\n\n- Monday\n- Friday\n'}
               />
             </ComponentCard>
 

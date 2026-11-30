@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.143.1 · **Last updated:** 2026-11-26
+**Version:** 0.147.0 · **Last updated:** 2026-11-30
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -423,3 +423,27 @@ Asked for by Shopper (its epic 16, 16.17 to 16.26), its first consumer.
 | 0.141.0 | 8        | The apps a person can open                           | ✅     | [21.8](docs/epics/app-frame.md)  |
 | 0.140.0 | 9        | `prompt=create`: an app asks core to open on sign-up | ✅     | [21.9](docs/epics/app-frame.md)  |
 | 0.139.0 | 10       | Writing an export in the browser `[parallel]`        | ✅     | [21.10](docs/epics/app-frame.md) |
+
+### M22 — Writing and merging text
+
+[Research 0016](docs/research/0016-editing-markdown.md) · [RFC 0010](docs/rfcs/0010-editing-text.md) (Partially implemented) · epic
+[2](docs/epics/design-system.md)
+
+Asked for by Plainwrite (its epic 13, 13.1 and 13.2), its first consumer.
+
+| Version | Priority | Task                       | Status | Epic task                           |
+| ------- | -------- | -------------------------- | ------ | ----------------------------------- |
+| 0.144.0 | 1        | `SourceEditor`             | ✅     | [2.8](docs/epics/design-system.md)  |
+| 0.145.0 | 2        | Comparing and merging text | ✅     | [2.9](docs/epics/design-system.md)  |
+| 0.146.0 | 3        | A rich Markdown editor     | ✅     | [2.10](docs/epics/design-system.md) |
+
+### M23 — Other software runs beside the suite
+
+[RFC 0011](docs/rfcs/0011-hosting-other-apps.md) (Accepted) · epic [13](docs/epics/operator-cli.md) · workstream
+[0013](docs/workstreams/0013-hosting-other-apps.md)
+
+| Version | Priority | Task                                           | Status | Epic task                           |
+| ------- | -------- | ---------------------------------------------- | ------ | ----------------------------------- |
+| —       | 1        | Hosting other apps: the specification          | ✅     | [13.37](docs/epics/operator-cli.md) |
+| 0.147.0 | 2        | Container apps in `suite.yml` and the commands | ✅     | [13.38](docs/epics/operator-cli.md) |
+| 0.147.0 | 3        | Deploying a container app                      | ✅     | [13.39](docs/epics/operator-cli.md) |

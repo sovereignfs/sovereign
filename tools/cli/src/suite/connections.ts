@@ -1,4 +1,5 @@
-import { isExternal, type Suite } from './types.js';
+import { usesDatabase } from './container.js';
+import { isContainer, isExternal, type Suite } from './types.js';
 
 /** PostgreSQL's own `max_connections`. The server is given the setting only when the operator asks for another (contracts/suite.md §1.3). */
 export const DEFAULT_MAX_CONNECTIONS = 100;
@@ -22,7 +23,7 @@ export const maxConnectionsOf = (suite: Suite): number =>
 /** How many connections core's pool may hold. */
 export const corePool = (suite: Suite): number => suite.database.connections?.core ?? DEFAULT_POOL;
 
-/** How many connections a hosted app's pool may hold: its own number, or the one for every app. */
+/** How many connections the pool of an app the server runs may hold: its own number, or the one for every app. */
 export function appPool(suite: Suite, name: string): number {
   const app = suite.apps?.[name];
   const own = app && !isExternal(app) ? app.connections : undefined;
@@ -73,7 +74,8 @@ export type Budget = {
 
 /**
  * The connections the limits add up to against what the server allows (operator-cli §6.4.4). `hasDatabase` says which hosted apps have
- * a role: only those do, and only the manifest knows.
+ * a role: only those do, and only the manifest knows. A container app has one when `suite.yml` says a service asks for it, and never
+ * goes through the pooler (§6.4.7).
  */
 export function connectionBudget(
   suite: Suite,
@@ -84,8 +86,8 @@ export function connectionBudget(
   const roles = [{ name: 'core', limit: roleLimit(corePool(suite)) }];
   let clients = 0;
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    if (isExternal(app) || !hasDatabase(name)) continue;
-    const through = suite.database.pooler !== undefined && pooled(name);
+    if (isExternal(app) || !(isContainer(app) ? usesDatabase(app) : hasDatabase(name))) continue;
+    const through = !isContainer(app) && suite.database.pooler !== undefined && pooled(name);
     roles.push({ name, limit: appRoleLimit(suite, name, through) });
     if (through) clients += appPool(suite, name);
   }

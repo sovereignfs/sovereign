@@ -95,7 +95,11 @@
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/appName" },
       "additionalProperties": {
-        "oneOf": [{ "$ref": "#/$defs/hostedApp" }, { "$ref": "#/$defs/externalApp" }]
+        "oneOf": [
+          { "$ref": "#/$defs/hostedApp" },
+          { "$ref": "#/$defs/externalApp" },
+          { "$ref": "#/$defs/containerApp" }
+        ]
       }
     },
     "purge": {
@@ -134,11 +138,7 @@
       "additionalProperties": false,
       "required": ["image"],
       "properties": {
-        "image": {
-          "type": "string",
-          "pattern": "^[^\\s@:]+(:[0-9]+)?(/[^\\s@:]+)*(:[A-Za-z0-9_][A-Za-z0-9._-]*|@sha256:[0-9a-f]{64})$",
-          "not": { "pattern": ":latest$" }
-        },
+        "image": { "$ref": "#/$defs/image" },
         "manifest": { "$ref": "#/$defs/httpsUrl" },
         "connections": { "type": "integer", "minimum": 2, "maximum": 100 },
         "env": {
@@ -152,6 +152,142 @@
           "additionalProperties": { "type": "string" }
         },
         "launcher": { "$ref": "#/$defs/launcher" }
+      }
+    },
+    "image": {
+      "type": "string",
+      "pattern": "^[^\\s@:]+(:[0-9]+)?(/[^\\s@:]+)*(:[A-Za-z0-9_][A-Za-z0-9._-]*|@sha256:[0-9a-f]{64})$",
+      "not": { "pattern": ":latest$" }
+    },
+    "serviceName": {
+      "type": "string",
+      "pattern": "^[a-z]([a-z0-9-]{0,30}[a-z0-9])?$",
+      "not": { "pattern": "^sv-" }
+    },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "variableName": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,199}$" },
+    "containerPath": { "type": "string", "pattern": "^(/(?!\\.\\.?(/|$))[^/:\\s]+)+$" },
+    "repositoryFile": {
+      "type": "string",
+      "pattern": "^(?!\\.\\.?(/|$))[A-Za-z0-9._-]+(/(?!\\.\\.?(/|$))[A-Za-z0-9._-]+)*$"
+    },
+    "containerApp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["container", "services"],
+      "properties": {
+        "container": { "const": true },
+        "host": { "$ref": "#/$defs/hostname" },
+        "connections": { "type": "integer", "minimum": 2, "maximum": 100 },
+        "services": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 10,
+          "propertyNames": { "$ref": "#/$defs/serviceName" },
+          "additionalProperties": { "$ref": "#/$defs/service" }
+        },
+        "routes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": { "$ref": "#/$defs/route" }
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image"],
+      "properties": {
+        "image": { "$ref": "#/$defs/image" },
+        "port": { "$ref": "#/$defs/port" },
+        "env": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/variableName" },
+          "patternProperties": {
+            "_(PASSWORD|SECRET|KEY|KEYS|TOKEN)(_FILE)?$": { "type": "string", "maxLength": 0 }
+          },
+          "additionalProperties": { "type": "string" }
+        },
+        "secrets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/variableName" },
+          "uniqueItems": true
+        },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "url": { "$ref": "#/$defs/variableName" },
+            "host": { "$ref": "#/$defs/variableName" },
+            "port": { "$ref": "#/$defs/variableName" },
+            "name": { "$ref": "#/$defs/variableName" },
+            "user": { "$ref": "#/$defs/variableName" },
+            "password": { "$ref": "#/$defs/variableName" }
+          }
+        },
+        "files": {
+          "type": "object",
+          "maxProperties": 50,
+          "propertyNames": { "$ref": "#/$defs/containerPath" },
+          "additionalProperties": { "$ref": "#/$defs/repositoryFile" }
+        },
+        "volumes": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/containerPath" },
+          "uniqueItems": true
+        },
+        "publish": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "pattern": "^([1-9][0-9]{0,4}:)?[1-9][0-9]{0,4}/(tcp|udp)$"
+          },
+          "uniqueItems": true
+        },
+        "health": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["port", "path"],
+          "properties": {
+            "port": { "$ref": "#/$defs/port" },
+            "path": { "type": "string", "pattern": "^/[^\\s]*$", "maxLength": 200 }
+          }
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to"],
+      "properties": {
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "pattern": "^/[A-Za-z0-9._~!$&'()+,;=:@%/*-]{0,200}$"
+          }
+        },
+        "header": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 10,
+          "propertyNames": { "pattern": "^[A-Za-z0-9-]{1,64}$" },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._~!$&'()+,;=:@%/*?-]{1,200}$"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[a-z]([a-z0-9-]{0,30}[a-z0-9])?:[1-9][0-9]{0,4}$"
+        },
+        "protocol": { "enum": ["http", "h2c"] }
       }
     },
     "externalApp": {

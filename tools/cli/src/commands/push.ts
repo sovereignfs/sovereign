@@ -5,23 +5,62 @@ import type { Context } from '../context.js';
 import { Failed, Refused } from '../errors.js';
 import { SecretsFile, isCiphertext } from '../secrets/store.js';
 import { appEnvProblems, manifestOf } from '../suite/apps.js';
+import { containerApps, containerRepositoryProblems } from '../suite/container.js';
 import {
   KNOWN_DIRECTORIES,
   KNOWN_FILES,
   SuiteFile,
+  isFilesPath,
   isKnownPath,
   readLock,
   writeLock,
 } from '../suite/files.js';
 import { lockProblems, refreshedLock } from '../suite/lock.js';
 import type { Problem } from '../suite/schema.js';
-import { isExternal, type Lock } from '../suite/types.js';
+import { isHosted, type Lock, type Suite } from '../suite/types.js';
 
 const list = (problems: Problem[]) => problems.map((p) => `  ${p.at}: ${p.message}`).join('\n');
 
 async function git(ctx: Context, args: string[]) {
   const done = await ctx.exec('git', args, { cwd: ctx.root });
   return done;
+}
+
+/**
+ * What is wrong with `files/` as git sees it (operator-cli §2.1): a name the server would refuse, or a file `suite.yml` mounts that git
+ * ignores, so that no commit would hold it.
+ */
+async function filesFolderProblems(ctx: Context, suite: Suite): Promise<Problem[]> {
+  const mounted = containerApps(suite).flatMap(([name, app]) =>
+    Object.values(app.services).flatMap(({ files }) =>
+      Object.values(files ?? {}).map((source) => `files/${name}/${source}`),
+    ),
+  );
+  if (!existsSync(path.join(ctx.root, 'files'))) return [];
+  // What `git add` would take: what is tracked, and what is new and not ignored. Outside a repository there is nothing to ask.
+  const listed = await git(ctx, [
+    'ls-files',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '-z',
+    '--',
+    'files',
+  ]);
+  if (listed.code !== 0) return [];
+  const taken = listed.stdout.split('\0').filter(Boolean);
+  const problems: Problem[] = taken
+    .filter((file) => existsSync(path.join(ctx.root, file)) && !isFilesPath(file))
+    .map((file) => ({
+      at: file,
+      message:
+        'is not a name a file here may have: files/<app>/, then letters, digits, ., _ and -, in folders of the same',
+    }));
+  for (const file of new Set(mounted)) {
+    if (existsSync(path.join(ctx.root, file)) && !taken.includes(file))
+      problems.push({ at: file, message: 'is ignored by git, so no commit would hold it' });
+  }
+  return problems;
 }
 
 /** What `checkRepository` found that `sv push` writes again: the lock that `suite.yml` now asks for, and how the one held differs. */
@@ -60,7 +99,7 @@ export async function checkRepository(
   }
   const problems: Problem[] = lockProblems(suite, lock);
   for (const [name, app] of Object.entries(suite.apps ?? {})) {
-    if (isExternal(app)) continue;
+    if (!isHosted(app)) continue;
     try {
       const manifest = await manifestOf(ctx, suite, lock, name);
       problems.push(...appEnvProblems(name, app, manifest));
@@ -86,6 +125,8 @@ export async function checkRepository(
       }
     }
   }
+  problems.push(...containerRepositoryProblems(ctx.root, suite, secrets));
+  problems.push(...(await filesFolderProblems(ctx, suite)));
   if (problems.length > 0) {
     const lockOnly = problems.every((problem) => stale.some((one) => one.at === problem.at));
     throw new Refused(

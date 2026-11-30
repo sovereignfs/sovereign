@@ -65,6 +65,11 @@ import { RefreshCwIcon } from './refresh-cw';
 import { HistoryIcon } from './history';
 import { MinusIcon } from './minus';
 import { TableIcon } from './table';
+import { StrikethroughIcon } from './strikethrough';
+import { TextQuoteIcon } from './text-quote';
+import { ImageIcon } from './image';
+import { Undo2Icon } from './undo-2';
+import { Redo2Icon } from './redo-2';
 import { SheetIcon } from './sheet';
 import { FoldersIcon } from './folders';
 import { FolderClosedIcon } from './folder-closed';
@@ -209,6 +214,11 @@ export type IconName =
   | 'history'
   | 'minus'
   | 'table'
+  | 'strikethrough'
+  | 'text-quote'
+  | 'image'
+  | 'undo-2'
+  | 'redo-2'
   | 'sheet'
   | 'folders'
   | 'folder-closed'
@@ -355,6 +365,11 @@ export const ICONS: Record<IconName, IconComponent> = {
   history: HistoryIcon,
   minus: MinusIcon,
   table: TableIcon,
+  strikethrough: StrikethroughIcon,
+  'text-quote': TextQuoteIcon,
+  image: ImageIcon,
+  'undo-2': Undo2Icon,
+  'redo-2': Redo2Icon,
   sheet: SheetIcon,
   folders: FoldersIcon,
   'folder-closed': FolderClosedIcon,
@@ -499,6 +514,11 @@ export { RefreshCwIcon } from './refresh-cw';
 export { HistoryIcon } from './history';
 export { MinusIcon } from './minus';
 export { TableIcon } from './table';
+export { StrikethroughIcon } from './strikethrough';
+export { TextQuoteIcon } from './text-quote';
+export { ImageIcon } from './image';
+export { Undo2Icon } from './undo-2';
+export { Redo2Icon } from './redo-2';
 export { SheetIcon } from './sheet';
 export { FoldersIcon } from './folders';
 export { FolderClosedIcon } from './folder-closed';

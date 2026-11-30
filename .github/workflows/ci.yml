@@ -161,6 +161,9 @@ jobs:
       - run: pnpm build
       - run: pnpm build-storybook
       - run: pnpm packages:check
+      # The editing components in a browser, under a production content security policy (design system, RFC 0010 §5).
+      - run: pnpm --filter @sovereignfs/ui exec playwright install --with-deps chromium
+      - run: pnpm --filter @sovereignfs/ui test:policy
 
   # The image the operator runs, built from the Dockerfile, and each documented compose setup booted from it:
   # sqld, PostgreSQL and a SQLite file (scripts/docker-smoke.sh). Docker is on the runner; the workspace is installed for the one

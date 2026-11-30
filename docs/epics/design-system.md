@@ -5,7 +5,7 @@
 
 ## Status
 
-⏳ In Progress
+✅ Complete
 
 ## Overview
 
@@ -319,7 +319,7 @@ on touching lines too, as git does. The server entry is built apart from the pag
 
 ---
 
-#### ⏳ 2.10 — A rich Markdown editor
+#### ✅ 2.10 — A rich Markdown editor
 
 **Goal:** A rich view and a Markdown view of one text, which never rewrites what a person did not touch.
 
@@ -340,3 +340,12 @@ on touching lines too, as git does. The server entry is built apart from the pag
 - With no image address nothing is loaded; no address with another scheme reaches the page
 - Under the policy of RFC 0010 §5, in a browser, there is no violation and the editor is styled
 - Keyboard alone does everything; `pnpm build-storybook`, `pnpm packages:check` pass
+
+**As built (November 2026):** the editor is ProseMirror over the package's own reading and writing of Markdown (`micromark` and
+`mdast`), each block written as its source wrote it and read back before it is believed. Random work with its commands, keys, typing
+and pastes over Plainwrite's corpus (a one-off harness, kept out of the repository) found what was fixed before the release: stray
+references beside emphasis, bold that began or ended in code, tables without outer pipes, spaces after some blocks, and a fence left
+open in a list. Ten last runs, about 26 000 steps, wrote nothing that read back differently; some still saved a text the rich view
+then refuses, mostly a web address beside a link or in a heading, which stays whole and is edited as Markdown. The 52 corpus files
+it can hold came back byte for byte, and each of 915 one-letter edits changed only its own block. The browser checks ran in
+Chromium alone; tried in no other engine after those fixes, with no screen reader and on no real phone.

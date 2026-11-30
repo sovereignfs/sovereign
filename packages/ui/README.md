@@ -25,6 +25,7 @@ Available components and hooks: `Avatar`, `Badge`, `Button`, `Calendar`, `Card`,
 
 `@sovereignfs/ui/text` compares and merges text (`diffLines`, `mergeText`, `resolveMerge`) with no React, for a server too.
 `@sovereignfs/ui/markdown` says whether the rich Markdown editor can hold a text unchanged (`checkMarkdownRoundTrip`).
+`@sovereignfs/ui/markdown-editor` is that editor, `MarkdownEditor`: a rich and a Markdown view of one text.
 
 ### Tokens
 

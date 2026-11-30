@@ -2,7 +2,7 @@
 
 |              |                                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------------- |
-| **Status**   | Partially implemented (2.8 and 2.9; the rich editor's packages wait for the owner's agreement)        |
+| **Status**   | Implemented                                                                                           |
 | **Date**     | November 2026                                                                                         |
 | **Author**   | Claude Code (design work for `kasunben`'s Plainwrite)                                                 |
 | **Scope**    | `@sovereignfs/ui`: `SourceEditor`, `CompareView`, `MergeView`, `MarkdownEditor` and three new entries |
@@ -101,7 +101,7 @@ source's choices, and CodeMirror writes its stylesheet at run time, which §6.1 
 ## Open questions
 
 1. **The packages of the rich editor:** 14 named as optional peers, 73 in all, 4.7 MB unpacked, all MIT (research 0016, appendix).
-   Until they are agreed, tasks 2.8 and 2.9 are built and 2.10 is not.
+   Until they are agreed, tasks 2.8 and 2.9 are built and 2.10 is not. **Settled:** agreed on 2026-11-30; 2.10 is built.
 
 ## Compatibility
 

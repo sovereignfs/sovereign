@@ -194,7 +194,9 @@ marked, and **`MergeView`**, a three-way merge for a person to resolve, which ch
 they compare and merge with is exported from **`@sovereignfs/ui/text`**, whole lines with their breaks (RFC 0010).
 
 **`@sovereignfs/ui/markdown`** is experimental: whether the rich Markdown editor can hold a text without changing a byte of
-it, and why not.
+it, and why not. That editor is experimental too: **`MarkdownEditor`**, from **`@sovereignfs/ui/markdown-editor`**, a rich and a
+Markdown view of one text, which writes it only after a change, keeps the bytes a person did not change, shows a text it would
+change read only, and runs and fetches nothing of a text (RFC 0010).
 
 One component serves exports (core-app §4.7) and is experimental: **`ExportPanel`**, taking an export after the password and
 downloading it once, for an operator's export or a person's. It knows no framework: the consumer starts the export with the password
@@ -207,6 +209,7 @@ typed, names where the download posts, and says how to look again.
 | 2026-10-30 | First draft. Breaking changes are a minor bump until `1.0.0`, and everything is experimental unless listed as stable.                                                                                                                                                  |
 | 2026-10-30 | §6.2: focus is trapped and returned by a modal overlay, and a non-modal one takes none. §9: the audit test. §10: nothing the checks can read is left, the three exports that look specific to one app are named, and `NavTabs` and `SplitPane` use the one breakpoint. |
 | 2026-11-16 | §10: a locked state and the recovery kit, specified and not built (core-app §5).                                                                                                                                                                                       |
+| 2026-11-30 | §10: `MarkdownEditor` and its entry `@sovereignfs/ui/markdown-editor`, experimental (RFC 0010).                                                                                                                                                                        |
 | 2026-11-30 | §7, §10: the entry `@sovereignfs/ui/markdown` and the editor's optional peers (RFC 0010).                                                                                                                                                                              |
 | 2026-11-29 | §10: `CompareView`, `MergeView` and the entry `@sovereignfs/ui/text` (§2, §7), experimental (RFC 0010).                                                                                                                                                                |
 | 2026-11-29 | §10: `SourceEditor`, experimental (RFC 0010).                                                                                                                                                                                                                          |

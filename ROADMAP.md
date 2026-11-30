@@ -435,7 +435,7 @@ Asked for by Plainwrite (its epic 13, 13.1 and 13.2), its first consumer.
 | ------- | -------- | -------------------------- | ------ | ----------------------------------- |
 | 0.144.0 | 1        | `SourceEditor`             | ✅     | [2.8](docs/epics/design-system.md)  |
 | 0.145.0 | 2        | Comparing and merging text | ✅     | [2.9](docs/epics/design-system.md)  |
-| —       | 3        | A rich Markdown editor     | ⏳     | [2.10](docs/epics/design-system.md) |
+| 0.146.0 | 3        | A rich Markdown editor     | ✅     | [2.10](docs/epics/design-system.md) |
 
 ### M23 — Other software runs beside the suite
 

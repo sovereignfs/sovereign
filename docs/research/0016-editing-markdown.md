@@ -2,7 +2,7 @@
 
 |            |                                                                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **Status** | For review; the recommendation is designed in [RFC 0010](../rfcs/0010-editing-text.md)                                   |
+| **Status** | Accepted: the editor’s packages were agreed on 2026-11-30, and [RFC 0010](../rfcs/0010-editing-text.md) is implemented   |
 | **Date**   | November 2026                                                                                                            |
 | **Author** | Claude Code (with `kasunben`)                                                                                            |
 | **Scope**  | `@sovereignfs/ui` ([specification](../specs/design-system.md) §6 and §7); Plainwrite, the first app that needs an editor |

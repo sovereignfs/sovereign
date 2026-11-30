@@ -5,6 +5,26 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.29.0] - 2026-11-30
+
+### Added
+
+- **Container apps:** software that was not built for the suite runs beside core, from ordinary Docker images
+  (`suite.yml`'s `container: true`; operator-cli §6.4.7, RFC 0011). An app is one to ten services on a network of its own, on any
+  host the operator chooses, its requests divided between them by path and header, over `h2c` where one needs it. A service is given
+  variables by whatever names it reads, secrets, a database on the instance's server, configuration files from `files/<app>/`,
+  volumes, ports of the server and a health check. `sv app add --container` writes an app of one service; `sv app update`, `list` and
+  `show`, `sv secret set`, `sv logs`, `sv status` and `sv doctor` know it. It gets no sign-in and no launcher entry.
+- **No backup holds a container app's volumes.** Its database is in a backup of the whole instance; `sv backup --app` and
+  `sv restore --app` refuse it, and every backup says whose volumes it leaves out.
+- `suite.lock` pins each service's image under `containers`. A toolkit older than this one refuses a `suite.yml` with a container
+  app; a repository with none is checked, locked and deployed as before.
+
+### Changed
+
+- `sv apply` finds the apps that are running by their Compose project, no longer by the beginning of a container's name.
+- `sv push` commits `files/`, and `sv deploy` sends it. A new instance's `AGENTS.md` describes it.
+
 ## [0.28.1] - 2026-11-23
 
 ### Fixed

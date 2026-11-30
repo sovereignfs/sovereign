@@ -1051,7 +1051,7 @@ app is hosted, not whether it is not external. Two rules were added to the contr
 characters, since the proxy looks it up by it, and a variable is given from one place. A file under `files/` that git ignores, or
 whose name the server would refuse, stops `sv push`.
 
-#### ⏳ 13.39 — Deploying a container app
+#### ✅ 13.39 — Deploying a container app
 
 **Goal:** `sv apply` runs a container app, keeps it, and removes it.
 
@@ -1072,7 +1072,7 @@ whose name the server would refuse, stops `sv push`.
 - No secret is in a release
 - Removing or purging one app touches no other
 
-**So far:** built (`tools/cli/src/apply/containers.ts`), with apps now found by their Compose project, and held by tests with a
-pretended Docker; Compose itself was seen to read back the rendered files' values as written. `sv restore --app` refuses a container
-app too. **Not done:** the test against real Docker is written and has not run to the end, so nothing of the proxy's routes, `h2c`, the health waits or
-a published port has been seen against a real engine, and the toolkit's version is not set.
+**Done as (0.147.0):** `tools/cli/src/apply/containers.ts`, with apps that are running found by their Compose project. A service
+is named to the proxy by its container, not its service name, since the proxy is on several networks. `sv restore --app` refuses a
+container app, as `sv backup --app` does. `containers.docker.test.ts` ran against a real engine: two services behind one host, `h2c`,
+a changed file, secrets read back as written, a database, a published UDP port, removal and purging.

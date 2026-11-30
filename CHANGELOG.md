@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.147.0] - 2026-11-30
+
+### Added
+
+- The operator toolkit runs other software beside the suite: container apps, from ordinary Docker images, on a host of their own
+  (`@sovereignfs/cli` and `@sovereignfs/create` 0.29.0).
+
 ## [0.146.0] - 2026-11-30
 
 This version carries 0.144.0 to 0.145.1, which were set on `develop` and never released.

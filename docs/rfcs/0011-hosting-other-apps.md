@@ -2,7 +2,7 @@
 
 |              |                                                                                                        |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
-| **Status**   | Partially implemented (13.39 waits for its test against real Docker)                                   |
+| **Status**   | Implemented                                                                                            |
 | **Date**     | November 2026                                                                                          |
 | **Author**   | Claude Code (design work for `kasunben`)                                                               |
 | **Scope**    | `tools/cli` (`sv`, `sv apply`), `contracts/suite.md`, `docs/specs/operator-cli.md`                     |

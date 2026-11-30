@@ -171,6 +171,7 @@ export const schema = new Schema({
     },
     table_row: {
       content: '(table_cell | table_header)*',
+      attrs: attrs({ after: '' }),
       tableRole: 'row',
       parseDOM: [{ tag: 'tr' }],
       toDOM: () => ['tr', 0],

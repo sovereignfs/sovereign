@@ -148,26 +148,32 @@ export function plugins({ link }: PluginActions): Plugin[] {
 /**
  * What Markdown can say is what the view shows. A table has a header row, one kind of cell below it, and one alignment for a
  * column, so rows and columns added or removed are made so; and a table's cell and a heading that is not underlined are one
- * line, so a hard break put in one is a space.
+ * line, so a line break put in one is a space.
  */
 function shape(): Plugin {
   return new Plugin({
     appendTransaction(transactions, _before, state) {
       if (!transactions.some((tr) => tr.docChanged)) return null;
       const tr = state.tr;
-      const breaks: number[] = [];
+      const breaks: { at: number; marks: PMNode['marks'] }[] = [];
       // Neither change moves a place: markup is all that changes, and a break and a space are one place each.
       state.doc.descendants((node, pos) => {
         if (node.type === nodes.table) alignCells(tr, node, pos);
         if (!node.inlineContent) return true;
         if (oneLine(node)) {
           node.forEach((child, offset) => {
-            if (child.type === nodes.hard_break) breaks.push(pos + 1 + offset);
+            const at = pos + 1 + offset;
+            const { marks } = child;
+            if (child.type === nodes.hard_break) breaks.push({ at, marks });
+            // A newline among the characters, as text moved out of a block of code has.
+            for (let i = 0; (i = (child.text ?? '').indexOf('\n', i)) >= 0; i++) {
+              breaks.push({ at: at + i, marks });
+            }
           });
         }
         return false;
       });
-      for (const at of breaks) tr.replaceWith(at, at + 1, schema.text(' '));
+      for (const { at, marks } of breaks) tr.replaceWith(at, at + 1, schema.text(' ', marks));
       return tr.docChanged ? tr : null;
     },
   });

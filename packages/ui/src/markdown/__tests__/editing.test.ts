@@ -119,6 +119,68 @@ describe('a change in one place', () => {
   });
 });
 
+describe('what is put beside what the source wrote', () => {
+  const reads = (text: string) => expect(openMarkdown(text).issues).toEqual([]);
+  const marked = (text: string, ...names: ('em' | 'strong')[]) =>
+    schema.text(
+      text,
+      names.map((name) => schema.mark(name)),
+    );
+
+  it('writes a character beside emphasis as a reference where it must, and nothing of its own', () => {
+    const after = edit('a&#x69;\n', (state) =>
+      state.tr.insert(state.doc.content.size - 1, [
+        marked('both', 'em', 'strong'),
+        schema.text('after'),
+      ]),
+    );
+    expect(after).toBe('a&#x69;**_both_**&#x61;fter\n');
+    reads(after);
+    const before = edit('x &amp; y\n', (state) => state.tr.insert(3, marked('b.', 'em')));
+    expect(before).toBe('x *b.*&amp; y\n');
+    reads(before);
+  });
+
+  it.each([
+    ['with no outer pipes', 'a|b\n-|-\n1|2\n', 'a|b\n-|-\n1|2 and a long run\n'],
+    [
+      'lined up inside',
+      'a   | b\n--- | -\n1   | 2\n',
+      'a   | b\n--- | -\n1   | 2 and a long run\n',
+    ],
+  ])('leaves a table %s as it is, however a cell grows', (_name, source, expected) => {
+    const made = edit(source, (state) =>
+      state.tr.insertText(' and a long run', state.doc.content.size - 3),
+    );
+    expect(made).toBe(expected);
+    reads(made);
+  });
+
+  it.each([
+    ['1', '|a|b\n-|-\n||2\n'],
+    ['2', 'a|b|\n-|-\n1||\n'],
+  ])('gives a table the pipe an emptied cell at a row’s end needs: %s', (cell, expected) => {
+    const made = edit('a|b\n-|-\n1|2\n', (state) => {
+      const at = find(state.doc, cell);
+      return state.tr.delete(at, at + 1);
+    });
+    expect(made).toBe(expected);
+    reads(made);
+  });
+
+  it('adds a row to a table with no outer pipes without giving it any', () => {
+    const made = edit('a|b\n-|-\n1|2\n', (state) => {
+      const row = state.schema.nodes.table_row?.create(null, [
+        state.schema.node('table_cell', null, state.schema.text('3')),
+        state.schema.node('table_cell', null, state.schema.text('4')),
+      ]);
+      return state.tr.insert(state.doc.content.size - 1, row as PMNode);
+    });
+    expect(made).toBe('a|b\n-|-\n1|2\n3 | 4\n');
+    reads(made);
+  });
+});
+
 describe('what a person makes', () => {
   const write = (...blocks: PMNode[]) => serializeMarkdown(schema.node('doc', null, blocks));
   const p = (...content: (PMNode | string)[]) =>
@@ -257,6 +319,81 @@ describe('what a person makes', () => {
     ]);
     const text = serializeMarkdown(doc);
     expect(text).toBe('> - a\n> - b\n> 1. c\n');
+    expect(meaning(parseMarkdown(text).doc)).toEqual(meaning(doc));
+  });
+
+  it.each([
+    [
+      'code in bold after a letter',
+      [p('a', schema.text('b', [schema.mark('strong'), schema.mark('code')]))],
+    ],
+    [
+      'code in italic before a letter',
+      [p(schema.text('b', [schema.mark('em'), schema.mark('code')]), 'c')],
+    ],
+    [
+      'bold that ends in code, before a letter',
+      [
+        p(
+          marked('x', 'strong'),
+          schema.text('y', [schema.mark('strong'), schema.mark('code')]),
+          'z',
+        ),
+      ],
+    ],
+    [
+      'bold that begins in code, between letters',
+      [
+        p(
+          'a',
+          schema.text('x', [schema.mark('strong'), schema.mark('code')]),
+          marked('y', 'strong'),
+          'z',
+        ),
+      ],
+    ],
+  ])('writes %s so that it reads back as it was made', (_name, blocks) => {
+    const doc = schema.node('doc', null, blocks);
+    const text = serializeMarkdown(doc);
+    expect(meaning(parseMarkdown(text).doc)).toEqual(meaning(doc));
+    expect(openMarkdown(text).issues).toEqual([]);
+  });
+
+  it.each([
+    ['typed', '&#x1; and &#x2; **and** `&#x1;`'],
+    ['typed against bold code', '&#x2;'],
+  ])('keeps what looks like its own marks as text, %s', (_name, typed) => {
+    const doc = schema.node('doc', null, [
+      p(typed, schema.text('b', [schema.mark('strong'), schema.mark('code')]), typed),
+    ]);
+    const text = serializeMarkdown(doc);
+    expect(meaning(parseMarkdown(text).doc)).toEqual(meaning(doc));
+  });
+
+  it('keeps a source’s own references through a change beside them', () => {
+    const source = 'a &#x1; b &#x2; c\n';
+    const opened = openMarkdown(source);
+    expect(opened.editable).toBe(true);
+    expect(writeMarkdown(opened.doc, opened.format)).toBe(source);
+    const state = EditorState.create({ doc: opened.doc });
+    const made = writeMarkdown(
+      state.tr.insert(state.doc.content.size - 1, marked('d.', 'em')).doc,
+      opened.format,
+    );
+    expect(made).toContain('a &#x1; b &#x2; c');
+    expect(meaning(parseMarkdown(made).doc)).toEqual(
+      meaning(state.tr.insert(state.doc.content.size - 1, marked('d.', 'em')).doc),
+    );
+  });
+
+  it('closes a fence left open where something follows the list it is in', () => {
+    const fence = schema.node('code_block', { fence: '```', open: true }, schema.text('code'));
+    const doc = schema.node('doc', null, [
+      schema.node('bullet_list', null, [item(null, fence)]),
+      schema.node('blockquote', null, [p('after')]),
+    ]);
+    const text = serializeMarkdown(doc);
+    expect(text).toBe('- ```\n  code\n  ```\n\n> after\n');
     expect(meaning(parseMarkdown(text).doc)).toEqual(meaning(doc));
   });
 

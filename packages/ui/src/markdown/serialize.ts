@@ -22,7 +22,30 @@ import type { MdNode } from './tree';
 // Round what is written as it stands: it is not escaped, and no escape in it is taken away. Control characters no text holds.
 const OPEN = '\u0001';
 const SHUT = '\u0002';
-const kept = (value: string) => OPEN + value + SHUT;
+/**
+ * The serialiser judges whether emphasis will form by the characters on each side of its markers, and a mark here is to it a letter. So
+ * punctuation at either end of what is kept stays outside the marks, where it is seen for what it is: bold that begins with a code
+ * span, after a letter, needs that letter written as a reference. A backslash stays inside, where it is not taken for an escape to
+ * try without.
+ */
+const SHOWN = /^(?!\\)[\p{P}\p{S}]$/u;
+
+function kept(value: string): string {
+  const characters = Array.from(value);
+  const first = characters.length > 1 && SHOWN.test(characters[0] as string) ? 1 : 0;
+  const last =
+    characters.length > first + 1 && SHOWN.test(characters[characters.length - 1] as string)
+      ? 1
+      : 0;
+  const end = characters.length - last;
+  return [
+    ...characters.slice(0, first),
+    OPEN,
+    ...characters.slice(first, end),
+    SHUT,
+    ...characters.slice(end),
+  ].join('');
+}
 const bare = (value: string) => value.replaceAll(OPEN, '').replaceAll(SHUT, '');
 
 // ── The document as a tree ────────────────────────────────────────────────────────────────────
@@ -322,6 +345,7 @@ function convert(node: PMNode, setting: Setting): MdNode {
         sv: attrs,
         children: children(node).map((row) => ({
           type: 'tableRow',
+          sv: row.attrs,
           children: Array.from({ length: columns }, (_, i): MdNode => {
             const cell = row.maybeChild(i);
             return {
@@ -675,15 +699,30 @@ const handlers: Record<string, Handle> = {
       if (fits) sizes.push((written[column] as string).length);
       return { even: new Set(sizes).size === 1, needed: 0 };
     });
-    const realign = sv.aligned === true && (!fits || widths.some((width) => !width.even));
+    // A row that begins or ends with an empty cell needs its pipe there, as does a table of one column.
+    const leading =
+      sv.leading !== false || align.length === 1 || rows.some((row) => !row[0]?.value);
+    const trailing =
+      sv.trailing !== false || align.length === 1 || rows.some((row) => !row.at(-1)?.value);
+    // Only a table with its outer pipes is lined up again: without them, space at a row's ends is not the cell's.
+    const realign =
+      sv.aligned === true &&
+      sv.leading !== false &&
+      sv.trailing !== false &&
+      (!fits || widths.some((width) => !width.even));
     if (realign) {
       widths.forEach((width, column) => {
         width.needed = Math.max(3, ...rows.map((row) => row[column]?.length ?? 0)) + 2;
       });
     }
-    const edge = (line: string) =>
-      `${sv.leading === false ? '' : '|'}${line}${sv.trailing === false ? '' : '|'}`;
-    const lines = rows.map((row) =>
+    const edge = (line: string) => {
+      const begun = leading ? `|${line}` : line.trimStart();
+      return trailing ? `${begun}|` : begun.trimEnd();
+    };
+    const ends = (node.children ?? []).map((row, index) =>
+      index === 0 || index < rows.length - 1 ? text(row.sv?.after) : '',
+    );
+    const lines = rows.map((row, index) =>
       edge(
         row
           .map((cell, column) => {
@@ -695,7 +734,7 @@ const handlers: Record<string, Handle> = {
             return ` ${' '.repeat(before)}${cell.value}${' '.repeat(free - before)} `;
           })
           .join('|'),
-      ),
+      ).concat(ends[index] ?? ''),
     );
     const delimiter =
       fits && !realign
@@ -757,11 +796,69 @@ const options = {
   ],
 } as unknown as Parameters<typeof toMarkdown>[1];
 
+/**
+ * The library writes a character beside emphasis as a reference where the emphasis would not form otherwise, and takes the
+ * marks round what is kept for characters of the text: here the reference is moved to the character it is meant for, inside
+ * the marks. Punctuation never needs one, so it is left as it is.
+ */
+function marksKept(value: string): string {
+  let out = '';
+  let held = false;
+  const referred = (char: string) =>
+    /[!-/:-@[-`{-~]/.test(char)
+      ? char
+      : `&#x${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()};`;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i] as string;
+    if (char === OPEN) held = true;
+    else if (char === SHUT) held = false;
+    else if (!held && refersTo(value, i, OPEN)) {
+      // What was to be a reference is the mark that begins: the character after it is meant.
+      const next = String.fromCodePoint(value.codePointAt(i + 5) ?? 0);
+      out += OPEN + referred(next);
+      held = true;
+      i += 4 + next.length;
+      continue;
+    } else if (held && refersTo(value, i, SHUT) && !shutFollows(value, i + 5)) {
+      // And here the mark that ends: the character before it is meant.
+      const last = Array.from(out).pop() ?? '';
+      out = out.slice(0, out.length - last.length) + referred(last) + SHUT;
+      held = false;
+      i += 4;
+      continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
+/**
+ * Whether a reference to a mark stands at `at`, written by the serialiser. What a person typed that looks like one has its `&` escaped,
+ * with an odd number of backslashes before it.
+ */
+function refersTo(value: string, at: number, mark: typeof OPEN | typeof SHUT): boolean {
+  if (!value.startsWith(`&#x${mark.charCodeAt(0)};`, at)) return false;
+  let backslashes = 0;
+  while (value[at - 1 - backslashes] === '\\') backslashes++;
+  return backslashes % 2 === 0;
+}
+
+/** Whether the kept stretch that `from` is in ends further on, so that what stands before `from` is its own text. */
+function shutFollows(value: string, from: number): boolean {
+  for (let i = from; i < value.length; i++) {
+    if (value[i] === SHUT) return true;
+    if (value[i] === OPEN || refersTo(value, i, OPEN)) return false;
+  }
+  return false;
+}
+
 const run = (tree: MdNode) =>
-  toMarkdown(
-    { type: 'root', children: [tree] } as unknown as Parameters<typeof toMarkdown>[0],
-    options,
-  ).replace(/\n$/, '');
+  marksKept(
+    toMarkdown(
+      { type: 'root', children: [tree] } as unknown as Parameters<typeof toMarkdown>[0],
+      options,
+    ).replace(/\n$/, ''),
+  );
 
 /** The tree without anything of how it was written. */
 function plain(tree: MdNode): MdNode {
@@ -841,10 +938,16 @@ function writeOnce(
   };
   const styled = attempt(tree, true);
   const target = meaning(node);
+  // With what ends a block in a file: its line break, and for one a person made that is not the last, a block that must stay
+  // its own, since a fence left open inside a list would take it in.
+  const followed = !setting.last && !asRead.has(node);
   const holds = (value: string) => {
-    // With the line break a block ends with in a file: a fence left open takes the empty lines before it.
-    const read = parseMarkdown(`${value}\n`).doc;
-    return read.childCount === 1 && sameMeaning(meaning(read.firstChild as PMNode), target);
+    // A quote: of what may follow, it is what a list's open fence takes the empty line before.
+    const read = parseMarkdown(`${value}\n${followed ? '\n> x\n' : ''}`).doc;
+    return (
+      read.childCount === (followed ? 2 : 1) &&
+      sameMeaning(meaning(read.firstChild as PMNode), target)
+    );
   };
   const done = (value: string, as = true) => ({ value, styled: as, holds });
   // What only a reading of the whole text can understand is written as it is.

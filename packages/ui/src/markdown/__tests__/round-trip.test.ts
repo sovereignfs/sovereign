@@ -21,6 +21,13 @@ describe('a text that cannot be read', () => {
 
 /** Ways of writing things that real files have, each to be given back byte for byte. */
 const AS_WRITTEN: [string, string][] = [
+  ['spaces after an underline', 'Title\n=====  \n\nSub\n---\t\n\nmore\n'],
+  ['spaces after an underline at the end', 'Title\n=====  '],
+  ['spaces after a rule', '***  \n\nmore\n\n- - -\t\n'],
+  ['spaces after a table of one row', '| a |\n| - |  \n'],
+  ['spaces after a table of one row, then more', '| a |\n| - |  \n\nmore\n'],
+  ['spaces after a table’s rows', '| a |  \n| - |  \n| b |  \n'],
+  ['spaces after other blocks', '# a  \n\n- b  \n\n> c  \n\n```\nd\n```  \n\n    e  \n\nf  \n'],
   [
     'inline marks',
     'Some *em* and _em_, **strong** and __strong__, ~~gone~~, ~one~, `code`, ``co`de``.\n',

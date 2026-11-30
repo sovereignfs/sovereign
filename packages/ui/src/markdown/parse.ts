@@ -306,9 +306,12 @@ function cellPadding(
   return [left, open ? '' : right];
 }
 
+const rowEnd = (line = '') => line.slice(line.trimEnd().length);
+
 function table(context: Context, node: MdNode, place: object): PMNode {
   const lines = linesOf(context, node);
-  const delimiter = lines[1] ?? '';
+  // Space after the table's last line lies between blocks.
+  const delimiter = lines.length > 2 ? (lines[1] ?? '') : (lines[1] ?? '').trimEnd();
   const header = splitRow(lines[0] ?? '');
   const written = [header, ...lines.slice(2).map(splitRow)];
   const rows = node.children ?? [];
@@ -329,7 +332,8 @@ function table(context: Context, node: MdNode, place: object): PMNode {
     rows.map((row, index) =>
       schema.node(
         'table_row',
-        null,
+        // Space at the row's end, unless it is the table's last line, whose end lies between blocks.
+        { after: index === rows.length - 1 && index > 0 ? '' : rowEnd(lines[index && index + 1]) },
         (row.children ?? []).map((cell, column) =>
           schema.node(
             index === 0 ? 'table_header' : 'table_cell',
@@ -455,7 +459,8 @@ function block(outside: Context, node: MdNode, place: { gap: unknown; indent: st
       const content = inline(context, children);
       const hashes = /^#{1,6}/.exec(first)?.[0];
       if (!hashes) {
-        const underline = written[written.length - 1] ?? null;
+        // Without the space after it, which lies between blocks.
+        const underline = written[written.length - 1]?.trimEnd() ?? null;
         return schema.node('heading', { ...place, level, underline }, content);
       }
       const after = first.slice(hashes.length);
@@ -467,7 +472,7 @@ function block(outside: Context, node: MdNode, place: { gap: unknown; indent: st
       return schema.node('heading', { ...place, level, hashGap, closing }, content);
     }
     case 'thematicBreak':
-      return schema.node('horizontal_rule', { ...place, markup: lines()[0] ?? null });
+      return schema.node('horizontal_rule', { ...place, markup: lines()[0]?.trimEnd() ?? null });
     case 'code': {
       const written = lines();
       const text = node.value ? [schema.text(node.value)] : [];

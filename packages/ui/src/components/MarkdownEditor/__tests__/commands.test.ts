@@ -253,6 +253,11 @@ describe('what is pasted', () => {
     const cell = paste('| a |\n| - |\n| b^ |\n', 'c<br>d');
     expect(cell.text()).toContain('| bc d');
     expect(cell.view.dom.querySelector('td br:not(.ProseMirror-trailingBreak)')).toBeNull();
+    // A line break that is a character, as code moved into a heading brings.
+    const lines = open('# a^\n');
+    lines.view.dispatch(lines.view.state.tr.insertText('b\nc'));
+    expect(lines.view.state.doc.textContent).toBe('ab c');
+    expect(lines.text()).toBe('# ab c\n');
     // A heading underlined may be of two lines.
     const underlined = open('a\\\nb^\n===\n');
     underlined.type('c');

@@ -7,6 +7,8 @@ history and tags.
 
 ## [0.147.0] - 2026-11-30
 
+This version carries 0.144.0 to 0.146.0, which were set on `develop` and never released.
+
 ### Added
 
 - The operator toolkit runs other software beside the suite: container apps, from ordinary Docker images, on a host of their own

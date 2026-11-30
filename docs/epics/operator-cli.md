@@ -26,6 +26,8 @@ and the hardest part, `sv apply`, comes before the commands that drive it.
 - [docs/workstreams/0002-test-instances.md](../workstreams/0002-test-instances.md): 13.20–13.21, and the decisions behind them
 - [docs/research/0003-database-connections.md](../research/0003-database-connections.md): why 13.22–13.26, and in that order
 - [docs/rfcs/0003-apps-of-their-own.md](../rfcs/0003-apps-of-their-own.md): 13.27–13.30, and the SDK's 14.11
+- [docs/rfcs/0011-hosting-other-apps.md](../rfcs/0011-hosting-other-apps.md) and
+  [workstream 0013](../workstreams/0013-hosting-other-apps.md): 13.37–13.39
 
 ## Tasks
 
@@ -1001,3 +1003,66 @@ each form); the sign-in's migrations moved onto the direct address with the app'
 up, kept a note and read it back after a reload on a SQLite file, sqld and PostgreSQL; both variants type-check and build. The image's
 Alpine needs libsql's musl build in the lockfile: a pnpm app now gets a `pnpm-workspace.yaml` naming the platforms, a yarn app its
 `.yarnrc.yml`. The encrypted variant was not run, as it needs a core.
+
+#### ✅ 13.37 — Hosting other apps: the specification
+
+**Goal:** What the toolkit does with software that was not built for the suite is written down before any of it is built.
+
+**Deliverables:**
+
+- [RFC 0011](../rfcs/0011-hosting-other-apps.md)
+- `docs/specs/operator-cli.md`: container apps, from the repository to backups (§6.4.7)
+- `contracts/suite.md` §1.7 and §6, `suite-v1.schema.json` and `suite-lock-v1.schema.json`, with a test that holds the documents'
+  examples to them
+- [Workstream 0013](../workstreams/0013-hosting-other-apps.md)
+
+**Dependencies:** 13.34
+
+**Spec reference:** operator-cli §6.4.7, §12; RFC 0011
+
+**Review checklist:**
+
+- No app is named
+- Every rule a schema cannot express is listed for the toolkit to check
+- An instance with no container app means what it did
+
+#### 📋 13.38 — Container apps in `suite.yml` and the commands
+
+**Goal:** The toolkit reads, checks, locks and changes a container app.
+
+**Deliverables:**
+
+- `suite.yml`'s third kind: its types, the rules the schema cannot say, the lock of each service, the connection budget
+- `files/` in the instance repository: known to `sv push`, sent by `sv deploy`, received by the server
+- `sv app add --container`, `update`, `list` and `show`; `sv secret set` for a listed name; `sv doctor`'s hosts and ports;
+  `sv status`, `sv database` and `sv upgrade`
+
+**Dependencies:** 13.37
+
+**Spec reference:** operator-cli §2.1, §4, §6.4.7; contracts/suite.md §1.7, §2, §3, §6
+
+**Review checklist:**
+
+- Every rule of contracts/suite.md §1.7 is refused, with a test
+- A repository with no container app passes and locks as it did
+
+#### 📋 13.39 — Deploying a container app
+
+**Goal:** `sv apply` runs a container app, keeps it, and removes it.
+
+**Deliverables:**
+
+- its Compose project, network, files, variables, secrets, database, published ports, health and routes
+- removal and purging by Compose project; `sv logs`; backups that say which volumes they leave out
+- a test against real Docker with an app of two services, and the operator's guide
+
+**Dependencies:** 13.38
+
+**Spec reference:** operator-cli §6, §6.4.7, §10.2; RFC 0011
+
+**Review checklist:**
+
+- Two services answer on their own host, their paths divided, one over `h2c`
+- A second deployment changes nothing, and a changed file recreates its service
+- No secret is in a release
+- Removing or purging one app touches no other

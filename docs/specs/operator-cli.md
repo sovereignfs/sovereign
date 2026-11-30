@@ -1,9 +1,9 @@
 # Sovereign — operator CLI specification
 
-|            |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status** | Draft. Specified from [RFC 0002](../rfcs/0002-deployment-strategies.md); the commands on the operator's machine and `sv apply` for core and apps, deploying over SSH, backups (whole or by part, kept in `.backups/`, with a recovery key), restores, rollbacks, publishing, upgrading and deploying from GitHub are built ([epic 13](../epics/operator-cli.md)). Apps from git, app upgrades, rollback to a chosen release, backups to a destination and more commands from GitHub are specified and not built yet ([workstream 0001](../workstreams/0001-operator-workflow.md)) |
-| **Covers** | `tools/cli`: the `sv` toolkit, `sv apply`, and `@sovereignfs/create`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|            |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status** | Draft. Specified from [RFC 0002](../rfcs/0002-deployment-strategies.md); the commands on the operator's machine and `sv apply` for core and apps, deploying over SSH, backups (whole or by part, kept in `.backups/`, with a recovery key), restores, rollbacks, publishing, upgrading and deploying from GitHub are built ([epic 13](../epics/operator-cli.md)). Apps from git, app upgrades, rollback to a chosen release, backups to a destination and more commands from GitHub are specified and not built yet ([workstream 0001](../workstreams/0001-operator-workflow.md)). Container apps ([RFC 0011](../rfcs/0011-hosting-other-apps.md), §6.4.7) are specified and not built yet ([workstream 0013](../workstreams/0013-hosting-other-apps.md)) |
+| **Covers** | `tools/cli`: the `sv` toolkit, `sv apply`, and `@sovereignfs/create`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 This document is the single source of truth for what the operator CLI does. Where code, another document or an issue
 disagrees with it, this document wins until it is changed.
@@ -33,7 +33,8 @@ The operator CLI deploys core, with or without apps, to one machine with Docker,
    committed, so an update can never conflict with an operator's change.
 5. **Generated secrets stay on the server.** Nothing a deployment generates is committed back, and a runner decrypts
    nothing.
-6. **Nothing here names an app.** An app is an image with a manifest.
+6. **Nothing here names an app.** A hosted app is an image with a manifest. A container app is images and what `suite.yml` says of
+   them.
 
 ### 1.2 Terminology
 
@@ -44,6 +45,7 @@ The operator CLI deploys core, with or without apps, to one machine with Docker,
 | **Server**              | The one machine an instance runs on                                            |
 | **Hosted app**          | An app run on the server, on a subdomain, with a database and a sign-in        |
 | **External app**        | An app run elsewhere, which gets only a sign-in                                |
+| **Container app**       | Images run as they are, on a host the operator chooses, with no sign-in        |
 | **Operator's machine**  | Wherever an operator runs `./sv`. It needs Node, git and SSH, and never Docker |
 | **Release**             | The files rendered for one commit, kept on the server (§7)                     |
 | **Runner**              | A GitHub Actions job deploying the instance (§8.2)                             |
@@ -161,6 +163,7 @@ suite.yml             what the operator chose
 suite.lock            the image digests those choices resolved to; generated
 secrets.age.yml       secrets the operator entered, encrypted
 overrides/            optional additions (contracts/suite.md)
+files/                optional configuration files of container apps (contracts/suite.md §6)
 .github/workflows/    a thin deployment workflow
 .gitignore
 README.md
@@ -210,16 +213,17 @@ Each command MUST state what it changed, and MUST exit as §11 says.
 
 ### 4.2 Apps
 
-| Command                          | What it does                                                                                                    | Reaches the server |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `sv app add [NAME] --image REF`  | Adds a hosted app: reads its manifest, shows the scopes it asks for, and writes it to `suite.yml`               | no                 |
-| `sv app add NAME --external ...` | Adds an external app, with its sign-in addresses                                                                | no                 |
-| `sv app add [NAME] --git URL`    | Adds a hosted app from the image its repository publishes (§4.2.1)                                              | no                 |
-| `sv app upgrade [NAME \| --all]` | Moves hosted apps to a newer release of their image, for review (§4.2.1)                                        | no                 |
-| `sv app update NAME [...]`       | Changes what an app runs, or its settings, including its connection pool (`--connections N`)                    | no                 |
-| `sv app remove NAME [--purge]`   | Takes an app out of `suite.yml`. With `--purge`, also records that its data goes (§6.2)                         | no                 |
-| `sv app list`                    | Lists the apps in `suite.yml`                                                                                   | no                 |
-| `sv app show NAME [--secret]`    | Shows what the server recorded for an app: its address, client ID and state. `--secret` shows its client secret | yes                |
+| Command                           | What it does                                                                                                    | Reaches the server |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `sv app add [NAME] --image REF`   | Adds a hosted app: reads its manifest, shows the scopes it asks for, and writes it to `suite.yml`               | no                 |
+| `sv app add NAME --external ...`  | Adds an external app, with its sign-in addresses                                                                | no                 |
+| `sv app add NAME --container ...` | Adds a container app of one service, from an image and the HTTP port it listens on                              | no                 |
+| `sv app add [NAME] --git URL`     | Adds a hosted app from the image its repository publishes (§4.2.1)                                              | no                 |
+| `sv app upgrade [NAME \| --all]`  | Moves hosted apps to a newer release of their image, for review (§4.2.1)                                        | no                 |
+| `sv app update NAME [...]`        | Changes what an app runs, or its settings, including its connection pool (`--connections N`)                    | no                 |
+| `sv app remove NAME [--purge]`    | Takes an app out of `suite.yml`. With `--purge`, also records that its data goes (§6.2)                         | no                 |
+| `sv app list`                     | Lists the apps in `suite.yml`                                                                                   | no                 |
+| `sv app show NAME [--secret]`     | Shows what the server recorded for an app: its address, client ID and state. `--secret` shows its client secret | yes                |
 
 - `sv app add` MUST read the manifest from the image's label, without pulling the image, or from `--manifest URL`. An image
   with neither is refused, as is a manifest this toolkit cannot read or whose `core` range (when it has one) excludes the instance's
@@ -236,7 +240,12 @@ Each command MUST state what it changed, and MUST exit as §11 says.
   from anything but the manifest.
 - A hosted app's scopes come from its manifest and MUST be shown to the operator when it is added. A scope outside the
   manifest cannot be given to it.
-- `--purge` MUST ask for the app's name to be typed, and with no terminal MUST need `--yes-delete-data NAME`.
+- `sv app add NAME --container` MUST take `--image` and `--port`, and MAY take `--host`, `--health PATH`, `--volume`, `--publish` and
+  `--env`; it writes one service, `app`, and refuses what `suite.yml` would refuse. More services, routes, files, secrets and a
+  database are written in `suite.yml`, which `sv push` checks. `sv app update` changes its `--host`, `--connections`, and the `--image`
+  and `--env` of one service, which `--service` MUST name when there are several.
+- `--purge` MUST ask for the app's name to be typed, and with no terminal MUST need `--yes-delete-data NAME`. For a container app it
+  MUST say that no backup holds the volumes it deletes (§10.2).
 - `sv app show --secret` is how an operator gets the secret an external app needs. It MUST NOT be offered by the deployment
   itself, whose output may be kept in a log.
 
@@ -289,7 +298,9 @@ The limits of §6.4.4 are set with commands and never by editing `suite.yml`, so
 | `sv secret rekey`                   | Re-encrypts every value to the recipients in `suite.yml`                                     | no                 |
 | `sv secret rotate APP`              | Gives an app a new client secret, on the server, and restarts it (§9.3)                      | yes                |
 
-`sv secret set` MUST NOT take the value as an argument, where it would reach the shell's history and the process list.
+`sv secret set` MUST NOT take the value as an argument, where it would reach the shell's history and the process list. For a container
+app it takes only a name one of its services lists in `secrets` (`contracts/suite.md` §1.7). `sv secret rotate` MUST refuse a
+container app, which has no client secret.
 
 ### 4.4 Deploying
 
@@ -299,7 +310,7 @@ The limits of §6.4.4 are set with commands and never by editing `suite.yml`, so
 | `sv deploy [--ssh\|--github]` | Runs `sv apply` on the server for the pushed commit (§8)                               | yes                |
 | `sv status`                   | What is running, against what the repository says, and the database connections in use | yes, read only     |
 | `sv mail [--port N]`          | Opens Mailpit's inbox on this machine, over SSH (below)                                | yes, read only     |
-| `sv logs [NAME]`              | What core, an app or the last deployment printed                                       | yes, read only     |
+| `sv logs [NAME]`              | What core, an app or the last deployment printed; every service of a container app     | yes, read only     |
 | `sv seed [--json]`            | Makes test accounts and a sample app on a development or staging instance (below)      | yes                |
 
 `sv deploy` with neither flag uses `server.deploy` in `suite.yml`.
@@ -323,7 +334,9 @@ accounts, so there MUST be no other way to it: it has no public name, and the se
 
 - `suite.yml`, `suite.lock` or a manifest does not meet its schema, or `suite.lock` does not match `suite.yml`;
 - a value in `secrets.age.yml` is not age ciphertext, or `suite.yml` holds a value that looks like a secret (`contracts/suite.md`);
-- a file it would commit is outside the list of §2.1.
+- a file it would commit is outside the list of §2.1;
+- a container app names a file that is not under `files/`, lists a secret that has no value, or has a value for a name no service
+  lists.
 
 It MUST stage only the files of §2.1. It MUST NOT stage everything. These checks are a guard, not a guarantee, and MUST NOT be
 described to operators as one.
@@ -372,8 +385,8 @@ starts it (§8). It takes the files of one commit.
 Every step MUST do nothing when its result is already true. In order:
 
 1. **Check.** Take the lock (§6.3). Validate `suite.yml`, `suite.lock` and every manifest. Refuse anything in §6.5.
-2. **Look.** Check Docker, free disk space, and that DNS for each name in the instance answers with this server. A problem
-   stops the run here, with nothing changed.
+2. **Look.** Check Docker, free disk space, and that DNS for each name in the instance, a container app's host among them, answers
+   with this server. A problem stops the run here, with nothing changed.
 3. **Back up.** When core, the database server or a hosted app would change version, take a backup (§10.2) and keep it on the
    server, and send it to the instance's destination when there is one (§10.2.2). If it fails, stop.
 4. **Render.** Write the Compose files, the proxy's configuration and each environment into a new release directory (§7).
@@ -382,7 +395,8 @@ Every step MUST do nothing when its result is already true. In order:
 6. **Each app,** in `suite.yml`'s order:
    - hosted: ensure its database and role, ensure its client (`sovereign-admin apps ensure`) when its manifest has `signIn`, write its
      environment (including `PORT`), start its container, wait for its health check, and add its proxy entry;
-   - external: ensure its client.
+   - external: ensure its client;
+   - container: as §6.4.7 says.
 
    Core returns a client secret once. So `sv apply` MUST write it to `secrets/` before anything else, and a confidential
    client that already exists with no such file (a run stopped between the two) MUST be given a new secret, not left without
@@ -391,20 +405,21 @@ Every step MUST do nothing when its result is already true. In order:
 7. **Removed apps.** For an app in `state.json` and no longer in `suite.yml`: remove its proxy entry, stop its container, and
    remove its client, if it had one. Its database, role, data and generated secrets stay unless the commit recorded a purge (§6.2).
 8. **Verify.** From inside core and each hosted app, every peer's public name answers over https with a certificate that
-   verifies, and core's discovery document names the instance's issuer.
+   verifies, and core's discovery document names the instance's issuer. Each container app's host answers from its own network
+   (§6.4.7).
 9. **Record.** Point `current` at this release, and write `state.json`.
 
 ### 6.2 Purging
 
 `sv app remove --purge` records the app's name under `purge` in `suite.yml`. At step 7 `sv apply` MUST delete that app's
-database, role, data volumes, folder of people's files (§6.4.6) and generated secrets, after taking a backup of that app. The record is removed by the next
-`sv` command that writes the file. A purge of an app still listed under `apps` is refused.
+database, role, data volumes, folder of people's files (§6.4.6) and generated secrets, after taking a backup of that app (a container
+app's volumes are in no backup, §10.2). The record is removed by the next `sv` command that writes the file. A purge of an app still listed under `apps` is refused.
 
 ### 6.3 Failing
 
 - A failure at any step MUST stop the run, name what failed and what to do, and exit as §11 says. Nothing after the step has
   happened, and `current` has not moved.
-- The exception is one app. A hosted app that fails at step 6 MUST NOT stop the other apps, which are still worked through;
+- The exception is one app. A hosted or container app that fails at step 6 MUST NOT stop the other apps, which are still worked through;
   it is reported, the run still fails, and steps 8 and 9 are skipped. Core and other apps stay running.
 - `sv apply` MUST NOT start an app's previous version by itself, because an app's migrations may already have run.
 - Running `sv deploy` again MUST carry on and finish, whatever step the last run stopped at.
@@ -414,11 +429,12 @@ database, role, data volumes, folder of people's files (§6.4.6) and generated s
 ### 6.4 What it builds
 
 - **One proxy,** Caddy, holds every public name and terminates TLS. Core and each hosted app are reachable only through it,
-  and only the proxy publishes a port.
+  and only the proxy publishes ports 80 and 443. A container app publishes, besides, only the ports it lists (§6.4.7).
 - **One network for core and one for each hosted app.** Each holds that container, the proxy and the database server, and
   nothing else, so an app reaches no other app except by its public address.
-- **Every public name is a network alias of the proxy on every network.** A container resolving a public name reaches the
-  proxy, on the certificate a browser sees. No client is given an internal address.
+- **Core's and every hosted app's public name is a network alias of the proxy on every network.** A container resolving one reaches
+  the proxy, on the certificate a browser sees. No client is given an internal address. A container app's host is an alias on core's
+  network and its own alone (§6.4.7).
 - **Each hosted app is its own Compose project,** so it can be started, upgraded and removed alone.
 - **One PostgreSQL server per instance,** with one database and one role per hosted app, and one for core. Its admin
   credential stays with `sv apply`, and is given to neither core nor an app. An app applies its own migrations.
@@ -550,6 +566,34 @@ before it starts the container ([RFC 0004](../rfcs/0004-file-storage.md) §6):
 A purge deletes the folder (§6.2). `sv status` lists how many bytes each folder holds, and `--json` carries them as `files`. This needs
 Docker Engine 26 and Compose 2.26, for `subpath`; `sv apply` and `sv doctor` refuse older ones (§6.5).
 
+### 6.4.7 Container apps
+
+A container app ([`contracts/suite.md`](../../contracts/suite.md) §1.7; [RFC 0011](../rfcs/0011-hosting-other-apps.md)) is images run as
+they are. `sv apply` MUST:
+
+- run it as one Compose project, `sovereign-app-<name>`, with each service in a container `sv-app-<name>-<service>`, on one network of
+  its own, `sv-net-app-<name>`, on which services reach each other by service name. It finds an app's containers by their project,
+  never by the beginning of a name;
+- put the proxy on that network, answering to core's name, every hosted app's and the app's host, and the database server only when a
+  service asks for a database; the proxy also answers to the host on core's network;
+- give each service its `env` as written (`$` is a dollar sign), then the secrets and database variables it lists, which MUST reach
+  Compose only from a file in `secrets/`, never from a release. Nothing else is given: no `PORT`, no client, no `_FILE` form;
+- with `database`, ensure a role and database `app_<name>` as for a hosted app, limit the role by `connections` (§6.4.4), count it
+  in the budget, and never route it through the pooler;
+- copy the files the services mount to `files/<name>/` in the state directory, mount each read only, and label the service with a
+  digest of them, so a changed file makes a new container;
+- keep each path of `volumes` in a volume `sovereign-app-<name>_<service>-data-<n>`;
+- publish the ports a service lists, and nothing else of it, unless the run publishes no port at all;
+- start the project and wait until every service is healthy: by its `health`, asked from the proxy on the app's network; without one,
+  until its container has run for a few seconds without restarting and, when its image defines a health check, Docker calls it
+  healthy. The proxy answers for the host only once every service is healthy;
+- write the host's site as the routes say, tried in order, `h2c` routes spoken to in HTTP/2 without TLS, and answer 404 to a request
+  no route matches;
+- at step 8, ask the host over https from a container of the toolkit's image on the app's network.
+
+A container app taken out of `suite.yml` has its containers, network, copied files and, if it had one as another kind of app, its
+client removed. Its volumes, database, role and secrets stay until a purge.
+
 ### 6.5 What it refuses
 
 `sv apply` MUST refuse to run, changing nothing, when:
@@ -563,6 +607,8 @@ Docker Engine 26 and Compose 2.26, for `subpath`; `sv apply` and `sv doctor` ref
 - the Docker Engine is older than 26 or Compose older than 2.26, which cannot mount one folder of a volume (§6.4.6);
 - the toolkit does not support the instance's core version or `schema`;
 - core's version would go backward, unless the run is a restore;
+- a container app is not whole: two containers or hosts with one name, a published port that the instance uses or another service
+  publishes, a file named and not committed, or a secret listed with no value (§6.4.7);
 - `database.version` differs from the running server's major version;
 - a manifest's `core` range excludes the instance's core version.
 
@@ -575,6 +621,7 @@ Docker Engine 26 and Compose 2.26, for `subpath`; `sv apply` and `sv doctor` ref
   releases/<commit>/    the rendered files of each deployment
   current               a link to the last release that worked
   secrets/              generated secrets, one file each, readable by root only
+  files/<app>/          the files a container app mounts, copied from the commit
   backups/              backups taken by deployments
   incoming/             the files of a deployment being received, removed by the next one
   toolkit-image         the toolkit's image, by digest, which the wrapper in 8.3 starts
@@ -674,7 +721,7 @@ Runs over the operator's SSH access, once, and is safe to run again. It MUST:
 - **The toolkit is brought up by `sv deploy --ssh`** with a short script run as root, as bootstrap runs its own (`sudo -n` when the user
   is not root): it pulls the image the lock names, by digest, and writes `toolkit-image`, and nothing else. `sv deploy` asks `doctor` which
   toolkit the server runs first, and does nothing when it is the pinned one. The deployment says it is doing this.
-- **The archive** is what `git archive` writes for the pushed commit's `suite.yml`, `suite.lock`, `secrets.age.yml` and `overrides/`. The
+- **The archive** is what `git archive` writes for the pushed commit's `suite.yml`, `suite.lock`, `secrets.age.yml`, `overrides/` and `files/`. The
   toolkit reads it with its own reader and writes nothing until the whole archive is accepted: a link, a device, a name that climbs out of
   the folder or is not an instance file, an archive over 32 MB or one that is cut short is refused. It is written to `incoming/<commit>/`.
 - **The lock is checked too.** It arrives in the archive, and its toolkit image is run with the Docker socket, so the image is refused
@@ -816,7 +863,9 @@ A dependency bot MAY open the change to `package.json`. `sv upgrade` then finish
 ### 10.2 Backing up and restoring
 
 A backup MUST hold every database, each hosted app's data volumes, `state.json` and `secrets/`, encrypted to the operator's
-key alone, so that the server cannot read a backup it no longer should.
+key alone, so that the server cannot read a backup it no longer should. It does **not** hold a container app's volumes: `sv backup`,
+`sv app remove --purge` and a deployment that takes a backup MUST say which apps' volumes are left out, `sv backup --app` MUST
+refuse a container app, and a restore leaves its volumes as they are, so its database may be older than they are.
 
 `sv restore PATH` MUST need the operator's key, stop core and the hosted apps, restore everything, and start them, on the same
 server or a new one. After the database is back and **before core is started for people**, it MUST run
@@ -962,7 +1011,9 @@ does not undo its migrations: the command MUST say so before it runs, and name t
 
 ## 12. Not in this version
 
-A suite across several machines; Kubernetes; building an app's image on the server; an app with no manifest; pulling a private image
+A suite across several machines; Kubernetes; building an app's image on the server; backups of a container app's volumes; a client at
+core made for a container app; the pooler for one; making one trust the proxy's own authority; secrets inside its files; several
+hosts for an app, or redirects between them; a host of its own for a hosted app; opening the server's firewall; pulling a private image
 on the server; restoring through GitHub; sqld or SQLite under `sv apply` (the plain Compose files keep both for running
 core alone); wildcard certificates; an app catalogue; a standalone binary; automatic upgrades; `app <dir>`; a Core API call
 listing a person's apps; changing `database.version` on a running instance.
@@ -993,6 +1044,8 @@ with a DNS provider's module, which the stock image does not carry.
     runner.
 17. `sv seed` makes the accounts and the sample app on a development instance and on a staging one, with a random password on staging,
     and is refused on production by `sv` before it connects and by core when it is asked to anyway.
+18. A container app of two services answers on a host of its own with its paths divided between them, one of them over `h2c`, keeps
+    its data across a deployment, recreates a service whose mounted file changed, and is removed without touching another app.
 
 ## Changelog
 
@@ -1017,3 +1070,4 @@ with a DNS provider's module, which the stock image does not carry.
 | 2026-11-17 | §10.1: `sv upgrade` moves core to the newest published core it supports, as `sv setup` chooses one, no longer only to the release's `newestCore`; §6: a deployment pulls an image it reads the user of when the server does not have it yet.                                                                                                                                                                                                                                                                            |
 | 2026-11-19 | §4: an external app may name an account-deleted and a key return address (`--account-deleted`, `--key-return`), as a hosted app does through its manifest.                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-11-20 | §4.6, §9.6: `sv key export` and `sv export open`, for the owner's export of core (RFC 0008). Not built.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-11-30 | Container apps: images run as they are, on a host of their own, with routes, published ports, files, free variable names and a database (§1.2, §2.1, §4, §6, §7, §8.4, §10.2, §12, §13): [RFC 0011](../rfcs/0011-hosting-other-apps.md).                                                                                                                                                                                                                                                                                |

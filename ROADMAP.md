@@ -436,3 +436,14 @@ Asked for by Plainwrite (its epic 13, 13.1 and 13.2), its first consumer.
 | 0.144.0 | 1        | `SourceEditor`             | ✅     | [2.8](docs/epics/design-system.md)  |
 | 0.145.0 | 2        | Comparing and merging text | ✅     | [2.9](docs/epics/design-system.md)  |
 | —       | 3        | A rich Markdown editor     | ⏳     | [2.10](docs/epics/design-system.md) |
+
+### M23 — Other software runs beside the suite
+
+[RFC 0011](docs/rfcs/0011-hosting-other-apps.md) (Accepted) · epic [13](docs/epics/operator-cli.md) · workstream
+[0013](docs/workstreams/0013-hosting-other-apps.md)
+
+| Version | Priority | Task                                           | Status | Epic task                           |
+| ------- | -------- | ---------------------------------------------- | ------ | ----------------------------------- |
+| —       | 1        | Hosting other apps: the specification          | ✅     | [13.37](docs/epics/operator-cli.md) |
+| —       | 2        | Container apps in `suite.yml` and the commands | 📋     | [13.38](docs/epics/operator-cli.md) |
+| —       | 3        | Deploying a container app                      | 📋     | [13.39](docs/epics/operator-cli.md) |

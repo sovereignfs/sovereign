@@ -53,10 +53,22 @@ describe('the examples in the documents', () => {
   });
 
   it('suite.lock passes its schema, and locks what the example suite.yml runs', () => {
-    const lock = parse(lockYaml) as { apps: object };
+    const lock = parse(lockYaml) as { apps: object; containers: Record<string, object> };
     expect(validLock(lock), JSON.stringify(validLock.errors)).toBe(true);
-    const hosted = Object.entries(suite().apps).filter(([, app]) => app.external !== true);
+    const apps = Object.entries(suite().apps);
+    const hosted = apps.filter(([, app]) => app.external !== true && app.container !== true);
     expect(Object.keys(lock.apps)).toEqual(hosted.map(([name]) => name));
+    const containers = apps.filter(([, app]) => app.container === true);
+    expect(containers.length).toBeGreaterThan(0);
+    expect(
+      Object.fromEntries(
+        Object.entries(lock.containers).map(([name, services]) => [name, Object.keys(services)]),
+      ),
+    ).toEqual(
+      Object.fromEntries(
+        containers.map(([name, app]) => [name, Object.keys(app.services as object)]),
+      ),
+    );
   });
 
   it('secrets.age.yml holds only ciphertext, under what it belongs to', () => {
@@ -177,6 +189,153 @@ describe('suite.yml', () => {
     expect(
       refused((value) => (value.apps.wiki = { ...wiki, scopes: ['roles'], trusted: true })),
     ).toBe(false);
+  });
+});
+
+describe('a container app in suite.yml', () => {
+  type Service = Record<string, unknown>;
+  type ContainerApp = {
+    services: Record<string, Service>;
+    routes?: Record<string, unknown>[];
+    [field: string]: unknown;
+  };
+  /** The example's container app, changed, and whether the schema then refuses the file. */
+  const refused = (change: (app: ContainerApp, value: Suite) => void) => {
+    const value = suite();
+    change(value.apps.board as unknown as ContainerApp, value);
+    return !validSuite(value);
+  };
+  const api = (change: (service: Service) => void) =>
+    refused((app) => change(app.services.api as Service));
+
+  it('needs container and services, and is no other kind of app at once', () => {
+    expect(refused(() => undefined)).toBe(false);
+    expect(refused((app) => delete (app as Partial<ContainerApp>).services)).toBe(true);
+    expect(refused((app) => (app.container = false))).toBe(true);
+    expect(refused((app) => (app.services = {}))).toBe(true);
+    expect(refused((app) => (app.image = 'ghcr.io/example/board:1.0.0'))).toBe(true);
+    expect(refused((app) => (app.external = true))).toBe(true);
+    expect(refused((app) => (app.launcher = {}))).toBe(true);
+  });
+
+  it('takes a host of its own, or none', () => {
+    expect(refused((app) => delete app.host)).toBe(false);
+    for (const host of ['https://board.sovereign.local', 'Board.sovereign.local', '*.sovereign.fs'])
+      expect(
+        refused((app) => (app.host = host)),
+        host,
+      ).toBe(true);
+  });
+
+  it.each([
+    ['a', false],
+    ['web-2', false],
+    ['Web', true],
+    ['web_2', true],
+    ['web-', true],
+    ['sv-proxy', true],
+  ])('a service called %s', (name, bad) => {
+    expect(
+      refused((app) => {
+        app.services[name] = { image: 'ghcr.io/example/other:1.0.0' };
+      }),
+    ).toBe(bad);
+  });
+
+  it('holds each service to the image rule of every app', () => {
+    for (const image of ['ghcr.io/example/board', 'ghcr.io/example/board:latest'])
+      expect(
+        api((service) => (service.image = image)),
+        image,
+      ).toBe(true);
+    expect(api((service) => delete service.image)).toBe(true);
+    expect(api((service) => (service.command = 'serve'))).toBe(true);
+  });
+
+  it('takes any variable name a shell does, and a secret’s name only when it is empty', () => {
+    const env = (value: Record<string, string>) => (service: Service) => {
+      service.env = value;
+    };
+    expect(api(env({ board__database__Host: 'x', _X: '', lower: '$HOME' }))).toBe(false);
+    expect(api(env({ '1X': 'x' }))).toBe(true);
+    expect(api(env({ 'A-B': 'x' }))).toBe(true);
+    expect(api(env({ BOARD_CLIENT_SECRET: '' }))).toBe(false);
+    for (const name of ['A_PASSWORD', 'A_SECRET', 'A_KEY', 'A_KEYS', 'A_TOKEN', 'A_KEY_FILE'])
+      expect(api(env({ [name]: 'x' })), name).toBe(true);
+    expect(api((service) => (service.secrets = ['lower_and__more']))).toBe(false);
+    expect(api((service) => (service.secrets = ['A B']))).toBe(true);
+  });
+
+  it('names the variables a database is given in, and no others', () => {
+    const database = (value: object) => (service: Service) => {
+      service.database = value;
+    };
+    const all = { url: 'U', host: 'H', port: 'P', name: 'N', user: 'S', password: 'W' };
+    expect(api(database(all))).toBe(false);
+    expect(api(database({}))).toBe(true);
+    expect(api(database({ dsn: 'D' }))).toBe(true);
+  });
+
+  it.each([
+    ['7400/udp', false],
+    ['8443:443/tcp', false],
+    ['7400', true],
+    ['0/tcp', true],
+    ['7400/sctp', true],
+    ['127.0.0.1:7400:7400/tcp', true],
+  ])('publishes %s', (publish, bad) => {
+    expect(api((service) => (service.publish = [publish]))).toBe(bad);
+  });
+
+  it('mounts a file from inside files/<app>/ at an absolute path', () => {
+    const files = (value: Record<string, string>) => (service: Service) => {
+      service.files = value;
+    };
+    expect(api(files({ '/etc/board/a.toml': 'conf.d/a.toml' }))).toBe(false);
+    for (const [target, source] of [
+      ['etc/a', 'a'],
+      ['/etc/../a', 'a'],
+      ['/', 'a'],
+      ['/etc/a:ro', 'a'],
+      ['/etc/a', '/etc/passwd'],
+      ['/etc/a', '../secrets.age.yml'],
+      ['/etc/a', 'x/../../a'],
+      ['/etc/a', './a'],
+    ] as const)
+      expect(api(files({ [target]: source })), `${target} from ${source}`).toBe(true);
+    expect(api((service) => (service.volumes = ['data']))).toBe(true);
+    expect(api((service) => (service.volumes = ['/var/lib/..']))).toBe(true);
+  });
+
+  it('asks health of a port and a path', () => {
+    expect(api((service) => (service.health = { path: '/healthz' }))).toBe(true);
+    expect(api((service) => (service.health = { port: 8080 }))).toBe(true);
+    expect(api((service) => (service.health = { port: 70000, path: '/healthz' }))).toBe(true);
+    expect(api((service) => (service.health = { port: 8080, path: 'healthz' }))).toBe(true);
+  });
+
+  it('takes routes that say nothing the proxy’s file could read as more than a value', () => {
+    const route = (value: object) => (app: ContainerApp) => {
+      app.routes = [value as Record<string, unknown>];
+    };
+    expect(refused(route({ to: 'web:3000' }))).toBe(false);
+    expect(refused(route({ to: 'web' }))).toBe(true);
+    expect(refused(route({ to: 'web:3000', protocol: 'tcp' }))).toBe(true);
+    expect(refused(route({ to: 'web:3000', strip: true }))).toBe(true);
+    for (const path of ['api', '/a b', '/a{b}', '/a"', '/a`', '/a\\', '/a#', '/a\nimport x'])
+      expect(refused(route({ to: 'web:3000', path: [path] })), path).toBe(true);
+    for (const header of ['a b', 'a{', 'a"', 'a\nb'])
+      expect(refused(route({ to: 'web:3000', header: { 'X-A': header } })), header).toBe(true);
+    expect(refused(route({ to: 'web:3000', header: { 'X A': 'b' } }))).toBe(true);
+    expect(refused(route({ to: 'web:3000', header: {} }))).toBe(true);
+  });
+
+  it('is locked by service, each by a digest', () => {
+    const lock = parse(lockYaml) as { containers: Record<string, Record<string, unknown>> };
+    const valid = (containers: object) => validLock({ ...lock, containers });
+    expect(valid(lock.containers)).toBe(true);
+    expect(valid({ board: {} })).toBe(false);
+    expect(valid({ board: { api: { ref: 'a:1' } } })).toBe(false);
   });
 });
 

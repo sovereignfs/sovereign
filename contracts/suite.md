@@ -50,6 +50,39 @@ apps:
       - openid
       - profile
       - email
+  board:
+    container: true
+    host: board.sovereign.local
+    services:
+      api:
+        image: ghcr.io/example/board-api:2.4.1
+        env:
+          BOARD_PUBLIC_URL: https://board.sovereign.local
+        secrets:
+          - BOARD_SIGNING_KEY
+        database:
+          url: BOARD_DATABASE_URL
+        files:
+          /etc/board/config.toml: api.toml
+        volumes:
+          - /var/lib/board
+        publish:
+          - 7400/udp
+        health:
+          port: 8080
+          path: /healthz
+      web:
+        image: ghcr.io/example/board-web:2.4.1
+    routes:
+      - header:
+          Content-Type: application/grpc*
+        to: api:8080
+        protocol: h2c
+      - path:
+          - /api/*
+          - /live/*
+        to: api:8080
+      - to: web:3000
 ```
 
 ### 1.1 Top level
@@ -57,7 +90,7 @@ apps:
 | Field         | Required | Meaning                                                                                                                             |
 | ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `schema`      | yes      | This file's format version. `1` here (§4)                                                                                           |
-| `domain`      | yes      | Core's host, with no scheme. Core is `https://<domain>`, and a hosted app `https://<name>.<domain>`                                 |
+| `domain`      | yes      | Core's host, with no scheme. Core is `https://<domain>`, a hosted app `https://<name>.<domain>`, and a container app its `host`     |
 | `environment` | no       | `development`, `staging` or `production`: what the instance is for. Default `production`. §1.1.1                                    |
 | `core`        | yes      | §1.2                                                                                                                                |
 | `database`    | yes      | §1.3                                                                                                                                |
@@ -181,7 +214,8 @@ A map from an app's name to what it is. A name:
 
 - is a DNS label: lower-case letters, digits and hyphens, 2 to 32 characters, starting with a letter and ending with a letter
   or digit;
-- is a hosted app's subdomain, and core's managed key for the app in either case, so changing it makes a different app;
+- is a hosted app's subdomain, a container app's default one, and core's managed key for an app, so changing it makes a different
+  app;
 - MUST NOT be `core`, `proxy`, `database`, `mailpit`, `www`, `api` or `auth`.
 
 A **hosted app**:
@@ -227,6 +261,50 @@ signs the person out of core too, as signing out of core does.
 
 A `launcher`: `description`, `icon` and `launchUrl` are text, and `show` is true or false. An address follows
 [core-app §3.7.3](../docs/specs/core-app.md).
+
+A **container app** is images run on the server as they are, with no manifest and no sign-in
+([operator-cli §6.4.7](../docs/specs/operator-cli.md)):
+
+| Field         | Required | Meaning                                                                                                        |
+| ------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `container`   | yes      | `true`                                                                                                         |
+| `services`    | yes      | One to ten containers, each by a name of lower-case letters, digits and hyphens that does not begin with `sv-` |
+| `host`        | no       | The public name it answers at, a lower-case host name with no wildcard. Default `<name>.<domain>`              |
+| `routes`      | no       | Which requests for the host go to which service. Without it there is exactly one service, with a `port`        |
+| `connections` | no       | The pool, 2 to 100, its database role is limited by (§1.3). Used only when a service asks for a database       |
+
+A service:
+
+| Field      | Required | Meaning                                                                                                                                     |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image`    | yes      | The image, as a hosted app's: a tag or digest, never `latest`                                                                               |
+| `port`     | no       | The HTTP port the whole host goes to. Only, and required, in an app with no `routes`                                                        |
+| `env`      | no       | Variables, by any name of letters, digits and underscores that does not begin with a digit. Values are literal strings                      |
+| `secrets`  | no       | Names of variables whose values are in `secrets.age.yml` under the app (§3)                                                                 |
+| `database` | no       | The variables that receive the database's `url`, `host`, `port`, `name`, `user` and `password`; at least one                                |
+| `files`    | no       | A map from an absolute path in the container to a file under `files/<app>/` (§6), mounted read only                                         |
+| `volumes`  | no       | Absolute paths in the container kept between deployments                                                                                    |
+| `publish`  | no       | Ports of the server sent to the service: `7400/udp` (the same port in the container) or `8443:443/tcp` (the server's, then the container's) |
+| `health`   | no       | `port` and `path`: a request to the service that answers 2xx when it works. Without it, running and not restarting is enough                |
+
+A route has `to`, a `service:port`; and MAY have `path`, a list of patterns beginning with `/` where `*` stands for any text;
+`header`, a map from a header's name to the value it must have (`*` at either end); and `protocol`, `http` (the default) or `h2c`.
+Routes are tried in order, and a route with both `path` and `header` needs both. One with neither takes every request left, so it
+MUST be last. A path or a header's value holds no whitespace, double quote, backtick, brace, backslash or `#`.
+
+The rules a schema cannot express, which the toolkit MUST check:
+
+- an app with no `routes` has exactly one service, which has a `port`, and in an app with `routes` no service has one;
+- a route with neither `path` nor `header` is the last;
+- a `to` names a service of the app, and every port a route or `publish` gives is from 1 to 65535;
+- no two apps' hosts, and no app's host and core's, are the same;
+- no two containers of the instance have the same name (`sv-app-<name>` for a hosted app, `sv-app-<name>-<service>` for a service);
+- a published server port is not 80 or 443, nor `server.port` (default 22) or, on an instance that runs Mailpit, 8025, over `tcp`,
+  and no two services publish the same port over the same protocol;
+- a name in `env`, `secrets` or `database` is in one of them only, in one service; a secret listed in several services has one value;
+- a name that ends as a secret does (§1.2's rule) is in `env` only with an empty value, and no `env` value looks like a secret.
+
+A container app is no client at core and has no launcher entry. An external app beside it, with its addresses, gives it either.
 
 ### 1.8 `backup`
 
@@ -279,17 +357,26 @@ apps:
   notes:
     ref: ghcr.io/example/notes:1.2.0
     digest: sha256:5555555555555555555555555555555555555555555555555555555555555555
+containers:
+  board:
+    api:
+      ref: ghcr.io/example/board-api:2.4.1
+      digest: sha256:8888888888888888888888888888888888888888888888888888888888888888
+    web:
+      ref: ghcr.io/example/board-web:2.4.1
+      digest: sha256:9999999999999999999999999999999999999999999999999999999999999999
 ```
 
 A digest is the image's multi-architecture one, so a lockfile written on one machine runs on another. `images.mail` MUST be here when the instance runs Mailpit, and MUST NOT be otherwise; the same holds for `images.pooler` and `database.pooler`. Every hosted app in
-`suite.yml` MUST be here, and nothing else may be. An external app runs nothing, and is not.
+`suite.yml` MUST be under `apps`, every service of every container app under `containers`, and nothing else may be. An external
+app runs nothing, and is in neither.
 
 ---
 
 ## 3. `secrets.age.yml`
 
-Secrets the operator entered. It is YAML, a map from `core`, a hosted app's name or `backup` (§1.8) to a map of variable names to
-values:
+Secrets the operator entered. It is YAML, a map from `core`, a hosted or container app's name or `backup` (§1.8) to a map of
+variable names to values:
 
 ```yaml
 core:
@@ -301,6 +388,8 @@ core:
 
 - A value MUST be armored age ciphertext, encrypted to every recipient in `suite.yml`.
 - A name MUST carry the prefix of what it belongs to (`SV_BACKUP_` under `backup`). It reaches the container through the `_FILE` form.
+  A container app has no prefix: its names are those its services list in `secrets`, each MUST have a value here and no other may,
+  and each is given to the container as the variable itself.
 - It MUST NOT set what the deployment generates.
 - The names are in the open, so a name MUST NOT itself be secret.
 
@@ -318,8 +407,15 @@ core:
 
 Optional, and applied last, for what `suite.yml` does not cover:
 
-- `overrides/compose/<core|proxy|database|name>.yml` is a Compose override for that project;
+- `overrides/compose/<core|proxy|database|name>.yml` is a Compose override for that project (a container app's services have the
+  names `suite.yml` gives them);
 - `overrides/caddy/*.caddy` are extra proxy sites, for hosts that are not part of the instance.
 
 An override MUST NOT publish a port, change a network, or set anything `sv apply` refuses. Whatever else it does is the operator's
 to answer for, and an upgrade does not check that it still applies.
+
+## 6. `files/`
+
+Optional: the configuration files container apps mount (§1.7), under `files/<app>/`, committed with the rest. A name below
+`files/<app>/` is made of letters, digits, `.`, `_` and `-`, in folders of the same. They are in git in the clear, so a file MUST NOT
+hold a secret. A file named in `suite.yml` MUST be there; one that no service names is sent and not used.

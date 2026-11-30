@@ -101,6 +101,7 @@ the server and in its backups.
 | \`secrets.age.yml\`    | Secrets the operator entered, encrypted to the recipients in \`suite.yml\`  | Only by \`./sv secret …\`                                     |
 | \`package.json\`, lock | The toolkit this repository pins (\`@sovereignfs/cli\`)                     | \`./sv upgrade\`                                              |
 | \`overrides/\`         | Additions to what the toolkit renders                                     | By hand, rarely                                             |
+| \`files/\`             | Configuration files of container apps; never a secret                     | By hand                                                     |
 | \`.github/workflows/\` | The deployment workflow, when the instance deploys from GitHub            | \`./sv setup\`                                                |
 | \`sv\`                 | The launcher: runs the pinned toolkit and nothing else                    | Never                                                       |
 

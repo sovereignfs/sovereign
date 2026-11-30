@@ -1026,7 +1026,7 @@ Alpine needs libsql's musl build in the lockfile: a pnpm app now gets a `pnpm-wo
 - Every rule a schema cannot express is listed for the toolkit to check
 - An instance with no container app means what it did
 
-#### 📋 13.38 — Container apps in `suite.yml` and the commands
+#### ✅ 13.38 — Container apps in `suite.yml` and the commands
 
 **Goal:** The toolkit reads, checks, locks and changes a container app.
 
@@ -1046,7 +1046,12 @@ Alpine needs libsql's musl build in the lockfile: a pnpm app now gets a `pnpm-wo
 - Every rule of contracts/suite.md §1.7 is refused, with a test
 - A repository with no container app passes and locks as it did
 
-#### 📋 13.39 — Deploying a container app
+**Done as:** `tools/cli/src/suite/container.ts` holds the model's rules; wherever a manifest is read the toolkit now asks whether an
+app is hosted, not whether it is not external. Two rules were added to the contract: a service's container name is at most 63
+characters, since the proxy looks it up by it, and a variable is given from one place. A file under `files/` that git ignores, or
+whose name the server would refuse, stops `sv push`.
+
+#### ⏳ 13.39 — Deploying a container app
 
 **Goal:** `sv apply` runs a container app, keeps it, and removes it.
 
@@ -1066,3 +1071,8 @@ Alpine needs libsql's musl build in the lockfile: a pnpm app now gets a `pnpm-wo
 - A second deployment changes nothing, and a changed file recreates its service
 - No secret is in a release
 - Removing or purging one app touches no other
+
+**So far:** built (`tools/cli/src/apply/containers.ts`), with apps now found by their Compose project, and held by tests with a
+pretended Docker; Compose itself was seen to read back the rendered files' values as written. `sv restore --app` refuses a container
+app too. **Not done:** the test against real Docker is written and has not run to the end, so nothing of the proxy's routes, `h2c`, the health waits or
+a published port has been seen against a real engine, and the toolkit's version is not set.

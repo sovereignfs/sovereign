@@ -17,11 +17,11 @@ needs, and a database on the instance's server.
 
 ## Definition of done
 
-- [ ] `suite.yml` describes a container app, and the schema, the prose and their tests agree
-- [ ] `sv apply` deploys, updates, removes and purges one, without changing how any other app is deployed
-- [ ] The commands know it: add, update, list, show, secrets, logs, doctor, status, backup
+- [x] `suite.yml` describes a container app, and the schema, the prose and their tests agree
+- [x] `sv apply` deploys, updates, removes and purges one, without changing how any other app is deployed (seen with a pretended Docker)
+- [x] The commands know it: add, update, list, show, secrets, logs, doctor, status, backup
 - [ ] A container app of two services runs against real Docker: routes, `h2c`, a file, a published port, a database
-- [ ] The operator's guide says how, and what is not backed up
+- [x] The operator's guide says how, and what is not backed up
 - [ ] Epic 13's 13.37 to 13.39 are ✅
 
 ## Decisions locked
@@ -90,6 +90,7 @@ operator's own Compose file wired to the proxy is the next design.
 
 ## Changelog
 
-| Version | Date       | Change        |
-| ------- | ---------- | ------------- |
-| 0.1     | 2026-11-30 | Initial draft |
+| Version | Date       | Change                                                                                                                                                          |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1     | 2026-11-30 | Initial draft                                                                                                                                                   |
+| 0.2     | 2026-11-30 | Leg 1 committed. Leg 2 built; its test against real Docker did not finish (the machine’s disk filled during the image build), so 13.39 and the version are open |

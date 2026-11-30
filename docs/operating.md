@@ -99,7 +99,8 @@ already true is left alone.
 To start a new hosted app, `npm create @sovereignfs app my-notes` makes one that signs in through your instance, keeps its data in its
 own database and builds into an image the instance can host as it stands; its README says how.
 
-An app is **hosted** (it runs on your machine, from an image) or **external** (it runs somewhere else and signs in through core).
+An app is **hosted** (it runs on your machine, from an image built for the suite) or **external** (it runs somewhere else and signs
+in through core). Other software runs beside them as a [container app](#hosting-another-app).
 
 ```bash
 # A hosted app, from an image that carries a manifest:
@@ -129,6 +130,97 @@ An external app is configured by you with core's address and its **client secret
 
 That is the only command that prints a secret. Once both apps are up, sign in to one, open the other, and you are not asked again; sign
 out of core and you are signed out of both.
+
+## Hosting another app
+
+Software that was not built for the suite can run beside core too, from ordinary Docker images: a **container app**. It answers on a
+host you choose, gets the variables, files, ports and database you list, and nothing else. It has no sign-in and no launcher entry
+of its own (see below), and **no backup holds its volumes**.
+
+An app of one container that listens for HTTP on one port needs one command:
+
+```bash
+./sv app add board --container --image ghcr.io/example/board:2.4.1 --port 8080 --host board.example.net --volume /var/lib/board
+```
+
+Anything more is written in `suite.yml`, which `./sv push` checks. Here an app of two services answers on one host: gRPC goes to its
+server over HTTP/2 without TLS (`h2c`), `/api/` and `/live/` go to the same server, and the rest to its web page. It takes a database,
+a secret, a configuration file and a UDP port of its own:
+
+```yaml
+apps:
+  board:
+    container: true
+    host: board.example.net # optional; board.<your domain> without it
+    services:
+      api:
+        image: ghcr.io/example/board-api:2.4.1
+        env:
+          BOARD_PUBLIC_URL: https://board.example.net
+        secrets:
+          - BOARD_SIGNING_KEY
+        database:
+          url: BOARD_DATABASE_URL # also: host, port, name, user, password
+        files:
+          /etc/board/config.toml: api.toml # from files/board/api.toml
+        volumes:
+          - /var/lib/board
+        publish:
+          - 7400/udp
+        health:
+          port: 8080
+          path: /healthz
+      web:
+        image: ghcr.io/example/board-web:2.4.1
+    routes:
+      - header:
+          Content-Type: application/grpc*
+        to: api:8080
+        protocol: h2c
+      - path:
+          - /api/*
+          - /live/*
+        to: api:8080
+      - to: web:3000
+```
+
+```bash
+./sv secret set BOARD_SIGNING_KEY --app board     # a hidden prompt, or standard input
+./sv doctor                                       # the host's DNS, and the ports to open
+./sv push && ./sv deploy
+```
+
+- **Host.** Give it a DNS record pointing at the machine, like core's. It may be on any domain, but not a name core or another app
+  has. For software you trust less, a domain other than yours keeps browsers treating it as a separate site.
+- **Images** have a version tag or a digest, never `latest`; `suite.lock` pins what you deploy.
+- **Routes** are tried in order, and the first that matches takes the request. A route with neither `path` nor `header` takes
+  everything left, so it is last; with no such route, what matches none is answered 404. Services reach each other by their names.
+- **Variables** are whatever the software reads. A value in `env` is taken as written (`$` is a dollar sign). A secret is listed
+  under `secrets` and set with `./sv secret set`; it reaches the container as an ordinary variable, so **whoever can use Docker on
+  the machine can read it** with `docker inspect`. A database's variables get the same treatment.
+- **Files** live in `files/board/` in your repository, are committed with the rest and mounted read only; a changed file restarts
+  the service that mounts it. They are in git in the clear: **put no secret in one.**
+- **Volumes** keep paths between deployments. A volume is known by its place in the list, so add new paths at the end and do not
+  reorder or remove earlier ones.
+- **Published ports** (`7400/udp`, or `8443:443/tcp` for the machine's port and then the container's) go straight to the service:
+  no TLS but the app's, and not 80, 443 or SSH's. Open them in the machine's firewall and your provider's; Docker publishes past some
+  host firewalls, `ufw` among them.
+- **Health.** With `health`, the deployment waits for that path to answer 2xx. Without it, the service has only to stay up (and pass
+  its image's own health check, if it has one).
+- **Anything else an image needs**, such as a command, a user, a capability or a device, goes in `overrides/compose/board.yml`,
+  under the same service names. An override may not publish a port or change a network.
+- **`tls.mode: internal`**: a container app does not trust the machine's own certificate authority, so it cannot call core by name
+  on such an instance.
+
+To let people sign in to it through core, or to show it in the launcher, add an **external app** beside it with its addresses, and
+give the software the client ID and secret (`./sv app show board-signin --secret`):
+
+```bash
+./sv app add board-signin --external --name "Board" --redirect https://board.example.net/oauth2/callback
+```
+
+`./sv app update board --service api --image …` moves one service. `./sv logs board` shows every service. `./sv app remove board` stops
+it and keeps its volumes, database and secrets; `--purge` deletes them, **and no backup holds the volumes it deletes**.
 
 ## Every day
 
@@ -245,6 +337,10 @@ A backup is every database, each hosted app's files, and the machine's generated
 cannot read a backup it made, so a machine that is lost or taken over gives nothing away. Keep it where you keep your key. A backup taken
 by a deployment stays on the machine in `/var/lib/sovereign/backups`; copy it down with `scp` to use it.
 
+**A [container app](#hosting-another-app)'s volumes are in no backup.** Its database is in a backup of the whole instance; `--app` refuses
+it, for a backup and for a restore. A restore leaves its volumes as they are, so its database may then be older than they are. Back up
+what its volumes hold yourself, in the way its software describes.
+
 To restore, on the same machine or a new one:
 
 1. On a new machine: change `server.host` in `suite.yml`, point DNS at it, `./sv server bootstrap`, `./sv push`.
@@ -342,11 +438,12 @@ the toolkit wrote it can take the file from a new one (`npm create @sovereignfs 
 ```text
 Your computer
   ~/.config/sovereign/age.key   your key: opens your secrets and your backups
-  my-instance/                   suite.yml, suite.lock, secrets.age.yml, overrides/, package.json
+  my-instance/                   suite.yml, suite.lock, secrets.age.yml, overrides/, files/, package.json
 
 The machine, in /var/lib/sovereign
   releases/       the files of each deployment (the last five)
   secrets/        what it generated for itself, one file each
+  files/          the configuration files container apps mount
   backups/        backups that deployments took
   state.json      what was applied
   age.key         the machine's own key

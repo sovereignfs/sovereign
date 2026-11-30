@@ -6,6 +6,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { diffSequences } from '../text/diff';
 import { splitLines, type LineEnding } from '../text/lines';
 import { parseMarkdown, type UnsupportedReason } from './parse';
+import { schema } from './schema';
 import { serializeMarkdown } from './serialize';
 
 /**
@@ -47,8 +48,24 @@ export interface OpenedMarkdown extends MarkdownRoundTrip {
 const BOM = '\uFEFF';
 const MOST_ISSUES = 20;
 
-/** Reads a text for the editor, and says whether it may be edited there. */
+/**
+ * Reads a text for the editor, and says whether it may be edited there. It does not throw: a text that reading fails on, such as
+ * one nested deeper than it can follow, is one the rich view cannot hold, shown as it is.
+ */
 export function openMarkdown(text: string): OpenedMarkdown {
+  try {
+    return readAndCheck(text);
+  } catch {
+    return {
+      doc: schema.node('doc', null, schema.node('code_block', null, text ? schema.text(text) : [])),
+      format: { mark: false, ending: '\n' },
+      editable: false,
+      issues: [{ reason: 'unsupported', line: 1 }],
+    };
+  }
+}
+
+function readAndCheck(text: string): OpenedMarkdown {
   const mark = text.startsWith(BOM);
   const body = mark ? text.slice(1) : text;
   const lines = splitLines(body);

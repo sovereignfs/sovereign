@@ -49,6 +49,10 @@
       "./markdown": {
         "types": "./dist/markdown.d.ts",
         "default": "./dist/markdown.js"
+      },
+      "./markdown-editor": {
+        "types": "./dist/markdown-editor.d.ts",
+        "default": "./dist/markdown-editor.js"
       }
     }
   },
@@ -60,7 +64,8 @@
     "./tokens/theme-presets.css": "./src/tokens/theme-presets.css",
     "./map": "./src/map.ts",
     "./text": "./src/text.ts",
-    "./markdown": "./src/markdown.ts"
+    "./markdown": "./src/markdown.ts",
+    "./markdown-editor": "./src/markdown-editor.ts"
   },
   "files": [
     "dist",

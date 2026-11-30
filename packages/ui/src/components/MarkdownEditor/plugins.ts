@@ -1,0 +1,175 @@
+/**
+ * How the rich view answers typing: the keys, the Markdown typed that makes its block, and the shape tables must keep.
+ */
+import { baseKeymap, chainCommands } from 'prosemirror-commands';
+import { gapCursor } from 'prosemirror-gapcursor';
+import { history, redo, undo } from 'prosemirror-history';
+import {
+  inputRules,
+  InputRule,
+  textblockTypeInputRule,
+  undoInputRule,
+  wrappingInputRule,
+} from 'prosemirror-inputrules';
+import { keymap } from 'prosemirror-keymap';
+import { Plugin, TextSelection, type Command } from 'prosemirror-state';
+import { tableEditing } from 'prosemirror-tables';
+import { schema } from '../../markdown/schema';
+import {
+  cellBelow,
+  hardBreak,
+  indentItem,
+  nextCell,
+  outdentItem,
+  previousCell,
+  setStyle,
+  splitItem,
+  toggle,
+  toggleList,
+  toggleQuote,
+  toggleTick,
+} from './commands';
+
+const { nodes } = schema;
+
+/** Markdown typed at the start of a line makes what it says. */
+const typing = inputRules({
+  rules: [
+    textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, (match) => ({
+      level: match[1]?.length ?? 1,
+    })),
+    wrappingInputRule(/^([-*+])\s$/, nodes.bullet_list, (match) => ({ marker: match[1] })),
+    wrappingInputRule(
+      /^(\d{1,9})([.)])\s$/,
+      nodes.ordered_list,
+      (match) => ({ start: Number(match[1]), delimiter: match[2] }),
+      (match, node) => node.childCount + Number(node.attrs.start) === Number(match[1]),
+    ),
+    wrappingInputRule(/^>\s$/, nodes.blockquote),
+    textblockTypeInputRule(/^```$/, nodes.code_block),
+    // A box, typed at the start of a list's item.
+    new InputRule(/^\[([ xX])\]\s$/, (state, match, start, end) => {
+      const { $from } = state.selection;
+      const item = $from.node(-1);
+      if (item?.type !== nodes.list_item || $from.index(-1) !== 0) return null;
+      const tr = state.tr.delete(start, end);
+      return tr.setNodeMarkup($from.before(-1), undefined, {
+        ...item.attrs,
+        checked: match[1] !== ' ',
+      });
+    }),
+    // Three dashes alone make a rule, with a paragraph to go on in.
+    new InputRule(/^(?:---|\*\*\*)$/, (state, _match, start, end) => {
+      const { $from } = state.selection;
+      if ($from.parent.type !== nodes.paragraph || $from.depth !== 1 || end !== $from.end()) {
+        return null;
+      }
+      const from = start - 1;
+      const tr = state.tr.replaceWith(from, $from.after(), [
+        nodes.horizontal_rule.create(),
+        nodes.paragraph.create(),
+      ]);
+      return tr.setSelection(TextSelection.create(tr.doc, from + 2));
+    }),
+  ],
+});
+
+/**
+ * Escape, then Tab, leaves the editor from inside a list or a table, where Tab has work of its own. Any other key takes that
+ * back.
+ */
+function leaving(): { plugin: Plugin; keys: (command: Command) => Command } {
+  let leave = false;
+  return {
+    plugin: new Plugin({
+      props: {
+        handleKeyDown: (_view, event) => {
+          if (event.key === 'Escape') leave = true;
+          else if (event.key !== 'Tab' && event.key !== 'Shift') leave = false;
+          return false;
+        },
+      },
+    }),
+    keys: (command) => (state, dispatch, view) => {
+      if (leave) {
+        leave = false;
+        return false;
+      }
+      return command(state, dispatch, view);
+    },
+  };
+}
+
+export interface PluginActions {
+  /** Ctrl or Cmd with K: the app's dialog for a link. */
+  readonly link: () => void;
+}
+
+export function plugins({ link }: PluginActions): Plugin[] {
+  const way = leaving();
+  const keys: Record<string, Command> = {
+    'Mod-z': undo,
+    'Shift-Mod-z': redo,
+    'Mod-y': redo,
+    Backspace: chainCommands(undoInputRule, baseKeymap.Backspace as Command),
+    'Mod-b': toggle('strong'),
+    'Mod-i': toggle('em'),
+    'Mod-e': toggle('code'),
+    'Shift-Mod-x': toggle('strike'),
+    'Mod-k': () => {
+      link();
+      return true;
+    },
+    'Mod-Alt-0': setStyle('paragraph'),
+    'Shift-Mod-7': toggleList('ordered'),
+    'Shift-Mod-8': toggleList('bullet'),
+    'Shift-Mod-9': toggleList('task'),
+    'Mod->': toggleQuote,
+    'Shift-Enter': hardBreak,
+    'Mod-Enter': chainCommands(toggleTick, hardBreak),
+    Enter: chainCommands(splitItem, cellBelow, baseKeymap.Enter as Command),
+    Tab: way.keys(chainCommands(nextCell, indentItem)),
+    'Shift-Tab': way.keys(chainCommands(previousCell, outdentItem)),
+  };
+  for (let level = 1; level <= 6; level++) keys[`Mod-Alt-${level}`] = setStyle(level);
+  return [
+    typing,
+    way.plugin,
+    keymap(keys),
+    keymap(baseKeymap),
+    history(),
+    gapCursor(),
+    shape(),
+    tableEditing(),
+  ];
+}
+
+/**
+ * Markdown's tables have a header row, one kind of cell below it, and one alignment for a column: rows and columns added or
+ * removed are made so.
+ */
+function shape(): Plugin {
+  return new Plugin({
+    appendTransaction(transactions, _before, state) {
+      if (!transactions.some((tr) => tr.docChanged)) return null;
+      const tr = state.tr;
+      state.doc.descendants((table, tablePos) => {
+        if (table.type !== nodes.table) return !table.inlineContent;
+        table.forEach((row, rowOffset, rowIndex) => {
+          row.forEach((cell, cellOffset, column) => {
+            const type = rowIndex === 0 ? nodes.table_header : nodes.table_cell;
+            const align = table.firstChild?.maybeChild(column)?.attrs.align ?? null;
+            if (cell.type !== type || cell.attrs.align !== align) {
+              tr.setNodeMarkup(tablePos + 1 + rowOffset + 1 + cellOffset, type, {
+                ...cell.attrs,
+                align,
+              });
+            }
+          });
+        });
+        return false;
+      });
+      return tr.docChanged ? tr : null;
+    },
+  });
+}

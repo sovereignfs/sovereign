@@ -248,6 +248,18 @@ describe('what a person makes', () => {
     expect(write(p('a', marked(' b ', 'strong'), 'c'))).toBe('a **b** c\n');
   });
 
+  it('keeps a quoted list tight when another kind of list is made after it', () => {
+    const doc = schema.node('doc', null, [
+      schema.node('blockquote', null, [
+        schema.node('bullet_list', null, [item(null, p('a')), item(null, p('b'))]),
+        schema.node('ordered_list', null, [item(null, p('c'))]),
+      ]),
+    ]);
+    const text = serializeMarkdown(doc);
+    expect(text).toBe('> - a\n> - b\n> 1. c\n');
+    expect(meaning(parseMarkdown(text).doc)).toEqual(meaning(doc));
+  });
+
   it('keeps two lists of a kind apart', () => {
     const list = () => schema.node('bullet_list', null, [item(null, p('a'))]);
     expect(write(list(), list(), list())).toBe('- a\n\n* a\n\n- a\n');

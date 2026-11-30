@@ -7,6 +7,18 @@ import {
 } from '../check';
 import { isSafeAddress } from '../schema';
 
+describe('a text that cannot be read', () => {
+  it('is refused, and shown as it is, without failing the page', () => {
+    // Quotes in quotes, deeper than reading them can go.
+    const text = `${'>'.repeat(6000)} x\n`;
+    expect(checkMarkdownRoundTrip(text)).toEqual({
+      editable: false,
+      issues: [{ reason: 'unsupported', line: 1 }],
+    });
+    expect(openMarkdown(text).doc.textContent).toBe(text);
+  });
+});
+
 /** Ways of writing things that real files have, each to be given back byte for byte. */
 const AS_WRITTEN: [string, string][] = [
   [

@@ -749,7 +749,10 @@ const options = {
       const gap = right.sv?.gap;
       if (typeof gap === 'number' && gap > 1) return gap - 1;
       if (runTogether(KINDS[left.type] ?? 'other', KINDS[right.type] ?? 'other')) return 1;
-      return typeof gap === 'number' ? 0 : undefined;
+      if (typeof gap === 'number') return 0;
+      // A new list of another marker begins by itself; an empty line there can make a quoted list before it read as loose.
+      const begins = !right.ordered || right.start === 1;
+      return left.type === 'list' && right.type === 'list' && begins ? 0 : undefined;
     },
   ],
 } as unknown as Parameters<typeof toMarkdown>[1];
@@ -911,7 +914,10 @@ export function serializeMarkdown(doc: PMNode): string {
     before = { node, text: value };
     list = marker ? { node, marker } : undefined;
   });
-  return `${String(doc.attrs.lead)}${out}${String(doc.attrs.tail)}`;
+  // With nothing said there is nothing to end: only what lay before it is left.
+  return blocks.length === 0
+    ? String(doc.attrs.lead)
+    : `${String(doc.attrs.lead)}${out}${String(doc.attrs.tail)}`;
 }
 
 /** One block on its own, as the serialiser would write it: for saying where a text differs. */

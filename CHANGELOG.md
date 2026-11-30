@@ -11,8 +11,9 @@ This version carries 0.144.0 to 0.145.1, which were set on `develop` and never r
 
 ### Added
 
-- The design system can say whether a Markdown text can be edited without changing it, from a server too
-  (`@sovereignfs/ui/markdown`, `@sovereignfs/ui` 0.110.0).
+- The design system edits Markdown: `MarkdownEditor`, a rich view and a Markdown view of one text, which keeps the bytes a
+  person did not change (`@sovereignfs/ui/markdown-editor`, `@sovereignfs/ui` 0.110.0).
+- It can say whether a Markdown text can be edited without changing it, from a server too (`@sovereignfs/ui/markdown`).
 
 ## [0.145.1] - 2026-11-29
 

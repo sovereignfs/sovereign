@@ -544,6 +544,7 @@ export function parseMarkdown(source: string): ParsedMarkdown {
   const doc =
     built.length > 0
       ? schema.node('doc', { lead, tail: source.slice(end) }, built)
-      : schema.node('doc', { lead: source, tail: '' }, [schema.node('paragraph')]);
+      : // A text with nothing in it: what is written into it ends with a line break.
+        schema.node('doc', { lead: source, tail: '\n' }, [schema.node('paragraph')]);
   return { doc, unsupported: context.unsupported };
 }

@@ -11,6 +11,12 @@ This version carries 0.108.0 to 0.109.1, which were set on `develop` and never p
 
 ### Added
 
+- `MarkdownEditor`, from the entry `@sovereignfs/ui/markdown-editor`: a rich view and a Markdown view of one text, switched at
+  any time, with a toolbar, keys, Markdown typed as formatting, lists with boxes to tick, tables, links and images. The text is
+  written only when a person changes it, and what they did not change keeps its bytes. A text the rich view would change is
+  shown there read only, with the reason. Nothing of a text runs or is fetched: raw HTML is shown as text, a link is not
+  followed, and an image shows only the address the app's `imageSrc` gives for it. It adds no `<style>` element.
+- Icons `strikethrough`, `text-quote`, `image`, `undo-2` and `redo-2`.
 - `@sovereignfs/ui/markdown`, an entry with no React and no `'use client'`: `checkMarkdownRoundTrip(text)` says whether the
   rich Markdown editor can hold a text without changing a byte of it, and if not, why, naming lines (raw HTML, footnotes,
   reference-style links, mixed line breaks, formatting that would be rewritten). `describeMarkdownIssue` puts a reason in words.

@@ -32,6 +32,7 @@ import { CodeTextarea } from '../components/CodeTextarea/CodeTextarea';
 import { SourceEditor } from '../components/SourceEditor/SourceEditor';
 import { CompareView } from '../components/CompareView/CompareView';
 import { MergeView } from '../components/MergeView/MergeView';
+import { MarkdownEditor } from '../components/MarkdownEditor/MarkdownEditor';
 import { Textarea } from '../components/Textarea/Textarea';
 import { StatusBadge } from '../components/StatusBadge/StatusBadge';
 import { SplitPane } from '../components/SplitPane/SplitPane';
@@ -1929,7 +1930,7 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
         <section style={{ marginBottom: 'var(--sv-space-12)' }}>
           <SectionHeader
             title="Component gallery"
-            subtitle="All 82 components — click each story in the sidebar for the full API, variants, and controls."
+            subtitle="All 83 components — click each story in the sidebar for the full API, variants, and controls."
           />
 
           <div style={{ marginBottom: 'var(--sv-space-6)' }}>
@@ -2602,6 +2603,18 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                 ours="We open at eight."
                 theirs="We open at ten."
                 labels={{ ours: 'your draft', theirs: 'the branch' }}
+              />
+            </ComponentCard>
+
+            {/* MarkdownEditor */}
+            <ComponentCard
+              name="MarkdownEditor"
+              importLine="import { MarkdownEditor } from '@sovereignfs/ui/markdown-editor';"
+              usage="A rich view and a Markdown view of one text, switched at any time. What a person did not touch keeps its bytes; a text the rich view would change is read only there, with the reason. Image previews are the app's to give."
+            >
+              <MarkdownEditor
+                aria-label="A short page"
+                defaultValue={'## Hours\n\nOpen from **nine** to five.\n\n- Monday\n- Friday\n'}
               />
             </ComponentCard>
 

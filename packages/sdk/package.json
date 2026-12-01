@@ -76,8 +76,8 @@
   },
   "dependencies": {
     "@sovereignfs/export": "workspace:*",
-    "jose": "^6.2.13",
-    "openid-client": "^6.8.8"
+    "jose": "^6.2.18",
+    "openid-client": "^6.9.1"
   },
   "peerDependencies": {
     "next": ">=15"

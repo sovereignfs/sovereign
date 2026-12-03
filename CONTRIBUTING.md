@@ -170,12 +170,16 @@ token cannot read is said and not checked. Apps keep theirs the same way (`npm c
 digits` or `fix: end sessions after a password reset` — and keep it under 72
 characters. Body lines wrap at 100 characters. Say what you verified.
 
-If you used an AI assistant to help write the code, include the co-author
-trailer in your commit:
+If you used an AI assistant to help write the code, include your agent's
+co-author trailer in your commit (each model-agnostic, never naming a model):
 
 ```
 Co-Authored-By: Claude Code <noreply@anthropic.com>
+Co-Authored-By: Codex <noreply@openai.com>
+Co-Authored-By: pi <noreply@pi.dev>
 ```
+
+Use the one for the agent you ran, one per commit — not all of them.
 
 ---
 

@@ -75,9 +75,10 @@ Commit trailers identify which agent authored the work:
 
 - **Claude Code**: `Co-Authored-By: Claude Code <noreply@anthropic.com>`
 - **Codex**: `Co-Authored-By: Codex <noreply@openai.com>`
+- **Pi**: `Co-Authored-By: pi <noreply@pi.dev>`
 
-The Claude trailer is deliberately model-agnostic. Some Claude Code harnesses
-suggest a model-specific trailer; use the model-agnostic form regardless. PR
+Every agent's trailer is deliberately model-agnostic. Some harnesses suggest a
+model-specific trailer; use the model-agnostic form regardless. PR
 footers follow the same split:
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)` or
 `🤖 Generated with [Codex](https://developers.openai.com/codex)`.

@@ -440,7 +440,8 @@ The ones every repository of the suite shares (each repository's `AGENTS.md` is 
   reach what is released, not on every commit. The app template ships this (`.github/workflows/ci.yml`, `.githooks/pre-push`), and a
   test in `sovereign` holds the template to it.
 - **Commits**: `type(scope): summary` under 72 characters, a body that says why, wrapped at 100, a `Verified:` line naming what was run,
-  one logical change each. An agent's commits end with `Co-Authored-By: Claude Code <noreply@anthropic.com>`.
+  one logical change each. An agent's commits end with its own model-agnostic trailer: `Co-Authored-By: Claude Code <noreply@anthropic.com>`,
+  `Co-Authored-By: Codex <noreply@openai.com>` or `Co-Authored-By: pi <noreply@pi.dev>`.
 - **Docs are part of the change**: a statement made false is fixed in the same PR, and a change of behaviour adds a changelog line.
 - **Planning**: `DESIGN.md` says what, `ROADMAP.md` the order, the epic the detail; task IDs are permanent and never in branch names,
   commits or PR titles. A finished task is marked in its row and written up in its epic in the same change.

@@ -24,8 +24,8 @@ this app's own; the shared one is written by `npm create @sovereignfs app sync` 
   automatically.**
 - **Commits explain why, not just what:** `type(scope): summary` (`feat`, `fix`, `docs`, `chore`) under 72 characters, a body wrapped at
   100, a `Verified:` line naming what was run, one logical change each. An agent's commits end with its own model-agnostic trailer:
-  `Co-Authored-By: Claude Code <noreply@anthropic.com>` or `Co-Authored-By: Codex <noreply@openai.com>`, never one naming a model (the
-  promotion check refuses it).
+  `Co-Authored-By: Claude Code <noreply@anthropic.com>`, `Co-Authored-By: Codex <noreply@openai.com>` or `Co-Authored-By: pi <noreply@pi.dev>`,
+  never one naming a model (the promotion check refuses it).
 - **Pull requests into `develop` are drafts,** marked ready only on instruction; the body says what changed and why and ends with the
   agent's footer.
 - **A version is set with its changelog section,** in the same change: `version` in `package.json` (or, in a repository of several

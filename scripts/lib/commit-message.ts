@@ -5,9 +5,10 @@
 export const AGENT_TRAILERS = [
   'Co-Authored-By: Claude Code <noreply@anthropic.com>',
   'Co-Authored-By: Codex <noreply@openai.com>',
+  'Co-Authored-By: pi <noreply@pi.dev>',
 ] as const;
 
-const AGENT_ADDRESSES = ['noreply@anthropic.com', 'noreply@openai.com'];
+const AGENT_ADDRESSES = ['noreply@anthropic.com', 'noreply@openai.com', 'noreply@pi.dev'];
 
 /** What is wrong with a commit message's agent trailers; empty when nothing is. */
 export function checkCommitMessage(message: string): string[] {

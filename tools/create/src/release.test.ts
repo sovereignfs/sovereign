@@ -63,6 +63,7 @@ describe('agent trailers', () => {
     expect(
       trailerProblems('x\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>'),
     ).toHaveLength(1);
+    expect(trailerProblems('x\n\nCo-Authored-By: pi (GLM 5) <noreply@pi.dev>')).toHaveLength(1);
     expect(trailerProblems('x\n\nCo-Authored-By: A Person <a@example.org>')).toEqual([]);
   });
 

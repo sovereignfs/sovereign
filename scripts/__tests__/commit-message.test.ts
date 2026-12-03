@@ -21,6 +21,7 @@ describe('commit messages', () => {
       'Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>',
       'Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>',
       'co-authored-by: GPT-6 <noreply@openai.com>',
+      'Co-Authored-By: pi (Qwen3.8-Flash-Next) <noreply@pi.dev>',
     ]) {
       expect(checkCommitMessage(body(trailer)), trailer).toHaveLength(1);
     }
@@ -42,5 +43,6 @@ describe('commit messages', () => {
     const agents = read('AGENTS.md');
     expect(agents).toContain('`Co-Authored-By: Claude Code <noreply@anthropic.com>`');
     expect(agents).toContain('`Co-Authored-By: Codex <noreply@openai.com>`');
+    expect(agents).toContain('`Co-Authored-By: pi <noreply@pi.dev>`');
   });
 });

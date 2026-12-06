@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.110.1] - 2026-12-07
+
+### Fixed
+
+- `Header` (and so `AppFrame` on a wide screen) leaves more room between the launcher, the bell and the avatar: they sat
+  close enough to read as one control. They are now spaced as `MobileHeader` spaces its bell and avatar.
+
 ## [0.110.0] - 2026-11-30
 
 This version carries 0.108.0 to 0.109.1, which were set on `develop` and never published.

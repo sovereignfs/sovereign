@@ -5,6 +5,17 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.110.2] - 2026-12-07
+
+This version carries 0.110.1, which was set on `develop` and never published.
+
+### Fixed
+
+- `Textarea` with `autoGrow` fits its height to its text again when its width changes, not only when its text does. A page
+  first laid out at another width kept the height measured there: a one-line title measured in a sliver of its width, as on a
+  phone drawn as a desktop until its viewport is known, stayed many lines tall once the sidebar folded away. Where there is no
+  `ResizeObserver` it is fitted only when its text changes, as before.
+
 ## [0.110.1] - 2026-12-07
 
 ### Fixed

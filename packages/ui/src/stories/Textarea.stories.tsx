@@ -51,6 +51,14 @@ export const Disabled: Story = {
 };
 
 export const AutoGrow: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`autoGrow` fits the height to the text as it is typed, and again whenever the field’s width changes, since the same text then wraps to a different number of lines. `rows` is the least height.',
+      },
+    },
+  },
   render: (_args) => (
     <Labeled
       label="Title (grows with content)"

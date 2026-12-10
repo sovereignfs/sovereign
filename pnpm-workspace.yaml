@@ -38,24 +38,24 @@ supportedArchitectures:
 # test in scripts/__tests__/eslint-config.test.ts that fails if they stop firing).
 catalog:
   typescript: ~6.0.3
-  '@types/node': ^24.19.2
+  '@types/node': ^24.19.4
   next: ^16.4.6
   react: ^19.3.1
   react-dom: ^19.3.1
-  '@types/react': ^19.3.0
+  '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  vitest: ^5.1.0
-  turbo: ^2.11.11
+  vitest: ^5.1.2
+  turbo: ^2.11.13
   tsx: ^4.23.15
   jiti: ^2.7.0
-  eslint: ^10.15.0
+  eslint: ^10.16.0
   '@eslint/js': ^10.0.1
-  typescript-eslint: ^8.72.2
-  eslint-config-prettier: ^10.1.8
+  typescript-eslint: ^8.74.0
+  eslint-config-prettier: ^10.1.9
   eslint-plugin-jsx-a11y: ^6.10.2
-  globals: ^17.14.0
-  prettier: ^3.10.1
-  lint-staged: ^17.6.0
+  globals: ^17.15.0
+  prettier: ^3.10.2
+  lint-staged: ^17.6.3
   simple-git-hooks: ^2.14.0
   pg: ^8.23.1
   '@types/pg': ^8.23.1
@@ -67,14 +67,14 @@ catalog:
   fake-indexeddb: ^6.2.5
   '@testing-library/react': ^16.3.3
   '@testing-library/dom': ^10.4.2
-  '@playwright/test': ^1.65.1
+  '@playwright/test': ^1.65.2
   '@dnd-kit/core': ^6.3.1
   '@dnd-kit/sortable': ^10.0.0
-  maplibre-gl: ^6.18.0
-  nodemailer: ^10.5.0
+  maplibre-gl: ^6.20.0
+  nodemailer: ^10.6.3
   '@types/nodemailer': ^8.0.2
   '@react-email/render': ^2.3.1
-  react-email: ^6.11.13
+  react-email: ^6.11.18
   libsodium-wrappers-sumo: ^0.8.4
   '@noble/hashes': ^2.4.0
   '@hpke/core': ^1.10.0

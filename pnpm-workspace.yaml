@@ -101,6 +101,13 @@ peerDependencyRules:
   allowedVersions:
     'eslint-plugin-jsx-a11y>eslint': '10'
 
+# An advisory fixed inside the range a package declares is fixed by an `overrides` entry capped to that range, never open-ended, and
+# removed when the package itself asks for the fixed release.
+# - ws: `@libsql/isomorphic-ws` asks for ^8.13.0, which the lockfile held at 8.22.0; GHSA-37g9-w4hg-h9qr (memory exhaustion by
+#   unbounded automatic pongs) is fixed in 8.23.0.
+overrides:
+  '@libsql/isomorphic-ws>ws': ^8.23.0
+
 # Advisories the audit (CI, dependency-audit.yml) passes over, each with why. Remove an entry as soon as a fixed release
 # exists: an `overrides` entry capped to the consumer's range is then the fix.
 # - GHSA-fc5q-39xc-vjpf (picomatch ReDoS on crafted extglobs, high): no release is fixed (4.0.7, the latest, is affected).

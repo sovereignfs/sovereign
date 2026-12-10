@@ -68,10 +68,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.27",
+    "@better-auth/passkey": "1.7.29",
     "@sovereignfs/config": "workspace:^",
     "@sovereignfs/sdk": "workspace:^",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.29",
     "drizzle-orm": "catalog:",
     "libsodium-wrappers-sumo": "catalog:",
     "zod": "^4.6.7"

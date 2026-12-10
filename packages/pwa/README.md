@@ -49,5 +49,40 @@ export const viewport = pwaViewport();
   the app's and the same for everyone, such as map tiles; it never stores anything of a person, and a cache it keeps is named with
   `cachePrefix` so a new version deletes it.
 - **A content security policy** needs `PWA_CSP_DIRECTIVES`: `worker-src 'self'` and `manifest-src 'self'`.
+- **A device vault**, when the app keeps a person's data on the device to work offline: `@sovereignfs/pwa/device-vault` keeps it in
+  IndexedDB **encrypted at rest**, opened by the person's passkey (Face ID, Touch ID, a fingerprint or the device's PIN) or a
+  passphrase, with no network and no server ([RFC 0012](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0012-device-vault.md)).
+  It needs no content security policy of its own, and the worker knows nothing of it.
+
+  ```tsx
+  // app/layout.tsx, in the root layout, so moving about the app keeps the vault open
+  import { DeviceVaultGate } from '@sovereignfs/pwa/client';
+  <DeviceVaultGate appId="notes" appName="Notes">
+    {children}
+  </DeviceVaultGate>;
+
+  // anywhere inside it
+  import { useDeviceVaultContext } from '@sovereignfs/pwa/client';
+  const { vault } = useDeviceVaultContext();
+  await vault.put('note:2026-12-10', { text: 'Buy bread' });
+  await vault.get('note:2026-12-10'); // locked: throws DeviceVaultError('locked')
+
+  // a settings page: passkeys, the passphrase, lock now, erase
+  import { DeviceVaultSettings } from '@sovereignfs/pwa/client';
+  <DeviceVaultSettings appName="Notes" />;
+  ```
+
+  The gate shows setup, then unlock, until the vault is open, and takes its children away when it locks: after 5 minutes idle (the
+  time is compared when the page comes back, since a suspended app runs no timer), after 30 seconds hidden, and when the page is left.
+  The key lives in the page's memory only, so **a full page load locks the vault**. A passkey opens it only from a tap (the Unlock
+  button); the passphrase always does. Each app has a vault of its own on each device, which a second device does not share.
+  Without React, `deviceVault({ appId, appName })` from `@sovereignfs/pwa/device-vault` is the same vault: `create`, `unlock`,
+  `unlockWithPassphrase`, `lock`, `put`, `get`, `delete`, `keys`, `addPasskey`, `removePasskey`, `changePassphrase`, `destroy`, and every
+  failure a `DeviceVaultError` with a `code`.
+  **What it does not protect:** code running in the app's origin while the vault is open, someone who knows the device's PIN, a weak
+  passphrase (it is guessed offline; 14 characters at least), and whatever the app keeps outside the vault (the Cache API,
+  `localStorage`, the screen). **Losing every passkey and the passphrase loses the data**: `destroy()` starts again. A browser may
+  delete a site's storage, so an app that cannot lose data keeps a copy on its server. **Not yet seen on an installed iPhone or Android
+  app: no app should turn it on before that** (RFC 0012 §9).
 
 The main entry has no React and no Node built-in, so a `proxy.ts` can import it. Licence MPL-2.0.

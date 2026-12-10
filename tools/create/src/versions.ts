@@ -14,8 +14,9 @@ export const APP_DEPENDENCIES = {
   '@libsql/client': '^0.18.0',
   '@sovereignfs/auth': '^0.6.0',
   '@sovereignfs/config': '^0.1.0',
-  // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use.
-  '@sovereignfs/pwa': '^0.3.0',
+  // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use; 0.4 adds the device vault, which the
+  // template does not turn on (RFC 0012).
+  '@sovereignfs/pwa': '^0.4.0',
   // Web Push for the app's server: the key, the store's shape, the outbox and the subscription route.
   '@sovereignfs/push': '^0.2.0',
   // 2.11 answers core's export request (`handleExportRequest`), which the template mounts; 2.10 has the typed `User` the package's
@@ -24,8 +25,9 @@ export const APP_DEPENDENCIES = {
   '@sovereignfs/storage': '^0.1.0',
   // 0.104 has `PushControl`; 0.105 writes `SessionsPanel`'s times the same on the server and in the browser; 0.106 has
   // `LinkSovereignPanel`, on the security page; 0.107 has the app frame (`AppFrame`, `AppSidebar`, `SettingsDialog`); 0.108
-  // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, and 0.110 the Markdown round-trip check.
-  '@sovereignfs/ui': '^0.110.0',
+  // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, 0.110 the Markdown round-trip check, and 0.111 the device vault's screens,
+  // which `@sovereignfs/pwa` 0.4 needs.
+  '@sovereignfs/ui': '^0.111.0',
   'better-auth': '1.7.27',
   next: '^16.4.6',
   pg: '^8.23.1',

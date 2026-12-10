@@ -94,3 +94,15 @@ export {
   usePush,
 } from './push.js';
 export type { DevicePushState, PushState, UsePush } from './push.js';
+export {
+  DeviceVaultGate,
+  DeviceVaultSettings,
+  useDeviceVault,
+  useDeviceVaultContext,
+} from './device-vault-client.js';
+export type {
+  DeviceVaultGateProps,
+  DeviceVaultSettingsProps,
+  DeviceVaultState,
+  UseDeviceVault,
+} from './device-vault-client.js';

@@ -4,6 +4,28 @@ What changed in each version of what makes an app installable, newest first, in 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is written in
 the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.4.0] - 2026-12-10
+
+### Added
+
+- `@sovereignfs/pwa/device-vault`, a new entry with no React and no dependency
+  ([RFC 0012](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0012-device-vault.md)): `deviceVault({ appId, appName })`
+  keeps an app's offline data in IndexedDB, encrypted at rest, with a random secret that is kept only encrypted, once for each passkey
+  (opened with the WebAuthn PRF extension's output) and once for a passphrase (PBKDF2, 600 000 iterations, 14 characters at least). It
+  has `create`, `unlock`, `unlockWithPassphrase`, `lock`, `addPasskey`, `removePasskey`, `changePassphrase` (each asks the person to prove
+  again), `put`, `get`, `delete`, `keys`, `settings` and `destroy`, and every failure is a `DeviceVaultError` with a code. It locks after
+  5 minutes idle and 30 seconds hidden (each settable), on `pagehide`, and by comparing times when the page comes back. Nothing is read
+  from the page when it is imported, and the worker is unchanged.
+- `@sovereignfs/pwa/client`: `useDeviceVault`, `DeviceVaultGate` (setup or unlock until the vault is open, and none of its children while
+  it is locked; once a passphrase has opened a vault with no passkey it offers one, and says why a passkey the person asked for was not
+  added), `useDeviceVaultContext` and `DeviceVaultSettings`.
+
+### Changed
+
+- The `@sovereignfs/ui` peer range starts at 0.111.0, which has the vault's screens.
+
+No app is meant to turn the vault on yet: it is to be seen on an installed iPhone app and on Android first.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added

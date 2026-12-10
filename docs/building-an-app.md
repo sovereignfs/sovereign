@@ -372,6 +372,29 @@ soon as its key exists:
   first). **Signing out turns the device off first** (`turnOffPush`), and deleting an account forgets its devices.
 - The template's "Send me a test notification" shows the whole path; replace it with the notifications your app sends.
 
+### Keeping data on the device, encrypted
+
+An app that works offline keeps a person's data in IndexedDB, in the clear, and what protects it is the phone's lock screen. The
+**device vault** (`@sovereignfs/pwa/device-vault`, [RFC 0012](rfcs/0012-device-vault.md)) keeps it encrypted at rest and opens it with the
+person's passkey (Face ID, Touch ID, a fingerprint or the device's PIN) or a passphrase, with no network and no server. Put
+`DeviceVaultGate` in the root layout, read and write through `useDeviceVaultContext().vault` (`put`, `get`, `delete`, `keys`), and give the
+settings page `DeviceVaultSettings`; the screens are `@sovereignfs/ui`'s (`DeviceVaultSetup`, `DeviceVaultUnlock`, `DeviceVaultControl`).
+
+- **It is not the account key.** RFC 0005's key keeps what _core_ holds unreadable to core, comes from core and is the same on every
+  device; the device vault's key is made for one app on one device, never leaves it, and does not need core, so it works in an app with
+  none. Nothing syncs between devices, and a second device has a vault of its own. It is not RFC 0006's lock either, which locks a session
+  at core and cannot work offline; an app may join them by calling `lock()` when its session is locked or ended.
+- **It protects** the data in it from someone who opens the app on an unlocked phone, and from reading the browser's storage files, a
+  backup or a stolen device whose biometric or PIN is not known. **It does not protect** against code running in the app's origin while
+  the vault is open (an injected script, a malicious dependency), someone who knows the device's PIN, a weak passphrase (guessed offline;
+  14 characters at least), or what the app keeps outside it: the Cache API, `localStorage`, an unencrypted IndexedDB store, the screen.
+  The worker never stores anything of a person, and records are written from the page.
+- **It locks** after 5 minutes idle, after 30 seconds hidden and when the page is left, and a full page load locks it, since the key is in
+  memory only: the gate belongs in the root layout. A passkey is asked for only from a tap.
+- **Losing every passkey and the passphrase loses the data** (`destroy()` starts again), and a browser may delete a site's storage: an app
+  that cannot lose a person's data keeps a copy on its server. The vault is never that copy.
+- **Not yet seen on an installed app on a phone.** The template does not offer it and no app turns it on before RFC 0012 §9's device check.
+
 ## 11. Repository and image
 
 **A new repository** takes Tusk's shape:
@@ -440,7 +463,8 @@ The ones every repository of the suite shares (each repository's `AGENTS.md` is 
   reach what is released, not on every commit. The app template ships this (`.github/workflows/ci.yml`, `.githooks/pre-push`), and a
   test in `sovereign` holds the template to it.
 - **Commits**: `type(scope): summary` under 72 characters, a body that says why, wrapped at 100, a `Verified:` line naming what was run,
-  one logical change each. An agent's commits end with `Co-Authored-By: Claude Code <noreply@anthropic.com>`.
+  one logical change each. An agent's commits end with its own model-agnostic trailer: `Co-Authored-By: Claude Code <noreply@anthropic.com>`,
+  `Co-Authored-By: Codex <noreply@openai.com>` or `Co-Authored-By: pi <noreply@pi.dev>`.
 - **Docs are part of the change**: a statement made false is fixed in the same PR, and a change of behaviour adds a changelog line.
 - **Planning**: `DESIGN.md` says what, `ROADMAP.md` the order, the epic the detail; task IDs are permanent and never in branch names,
   commits or PR titles. A finished task is marked in its row and written up in its epic in the same change.

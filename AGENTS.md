@@ -86,7 +86,8 @@ recorded as an ADR in `docs/adrs/`. A documented "not now" is a valid outcome.
   e.g. `feat(ui):`), body wrapped at 100 characters, a `Verified:` line naming
   what was run. They end with your agent's trailer — for Claude Code
   `Co-Authored-By: Claude Code <noreply@anthropic.com>` (model-agnostic — never a
-  specific model name), for Codex `Co-Authored-By: Codex <noreply@openai.com>`.
+  specific model name), for Codex `Co-Authored-By: Codex <noreply@openai.com>`,
+  for Pi `Co-Authored-By: pi <noreply@pi.dev>`.
   The `commit-msg` hook refuses any other trailer at those addresses.
   One logical change per commit.
 - **PRs** target `develop`, are created with `gh pr create --draft --base develop`, and are marked

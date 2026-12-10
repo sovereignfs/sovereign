@@ -71,9 +71,10 @@ export function changelogSection(text: string, version: string): string | undefi
 export const AGENT_TRAILERS = [
   'Co-Authored-By: Claude Code <noreply@anthropic.com>',
   'Co-Authored-By: Codex <noreply@openai.com>',
+  'Co-Authored-By: pi <noreply@pi.dev>',
 ] as const;
 
-const AGENT_ADDRESSES = ['noreply@anthropic.com', 'noreply@openai.com'];
+const AGENT_ADDRESSES = ['noreply@anthropic.com', 'noreply@openai.com', 'noreply@pi.dev'];
 
 /** What is wrong with a commit message's agent trailers: a trailer at an agent's address that is not that agent's own. */
 export function trailerProblems(message: string): string[] {

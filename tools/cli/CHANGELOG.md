@@ -5,6 +5,18 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.30.0] - 2026-12-03
+
+### Added
+
+- **Pi's commit trailer:** the checks accept `Co-Authored-By: pi <noreply@pi.dev>` beside Claude Code's and Codex's, and a new
+  app's shared rules name the three together, so a Pi session signs its work with its own honest trailer.
+
+### Changed
+
+- An app made by `npm create @sovereignfs app` depends on `@sovereignfs/pwa` 0.4 and `@sovereignfs/ui` 0.111, which have the device vault
+  and its screens. The template does not turn the vault on.
+
 ## [0.29.0] - 2026-11-30
 
 ### Added

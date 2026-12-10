@@ -10,8 +10,18 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
    *  editable title that should read as a heading, not a fixed-size form
    *  field. Disables manual resize (`resize: none`) since a height driven by
    *  content and a user-draggable height would fight each other. `rows` is
-   *  still honoured as the starting/minimum height. */
+   *  still honoured as the starting/minimum height. The height is fitted
+   *  again whenever the field's width changes too (a layout that settles
+   *  after the first paint, a sidebar folding away, a rotated phone), since
+   *  the same text wraps to a different number of lines; where there is no
+   *  `ResizeObserver` it is fitted only when the value changes. */
   autoGrow?: boolean;
+}
+
+/** Sets the field's height to what its text needs at its current width. */
+function fitHeight(el: HTMLTextAreaElement) {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
 }
 
 /**
@@ -27,9 +37,30 @@ export function Textarea({ className, rows = 4, autoGrow = false, ...rest }: Tex
   useLayoutEffect(() => {
     const el = ref.current;
     if (!autoGrow || !el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    fitHeight(el);
   }, [autoGrow, rest.value, rest.defaultValue]);
+
+  // A height measured at one width is wrong at another: a page first laid out
+  // at another width (a phone drawn as a desktop until its viewport is known)
+  // would keep the height of a sliver. So the height is fitted again whenever
+  // the width changes. Only the width: fitting sets the height, which the
+  // observer reports too, at the same width, so it cannot loop. The first
+  // report is always acted on, since the width may have changed between the
+  // measurement above and the observer's first look.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!autoGrow || !el || typeof ResizeObserver === 'undefined') return;
+    let lastWidth: number | undefined;
+    const observer = new ResizeObserver((entries) => {
+      for (const { contentRect } of entries) {
+        if (contentRect.width === lastWidth) continue;
+        lastWidth = contentRect.width;
+        fitHeight(el);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [autoGrow]);
 
   const classes = [styles.textarea, autoGrow ? styles.textareaAutoGrow : '', className]
     .filter(Boolean)

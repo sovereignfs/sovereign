@@ -5,6 +5,35 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.111.0] - 2026-12-10
+
+This version carries 0.110.1 and 0.110.2, which were set on `develop` and never published.
+
+### Added
+
+- `DeviceVaultSetup`, `DeviceVaultUnlock`, `DeviceVaultOffer` and `DeviceVaultControl`: the screens of an app's device vault (setup with a
+  passphrase and an optional passkey, "{app} is locked" with Unlock and Use your passphrase, an offer of a passkey once the passphrase has
+  opened a vault that has none, and a control for passkeys, the passphrase, locking now and erasing). They take props and call callbacks, and know nothing of WebAuthn; the vault is `@sovereignfs/pwa`'s
+  (`useDeviceVault`, `DeviceVaultGate`).
+
+## [0.110.2] - 2026-12-07
+
+This version carries 0.110.1, which was set on `develop` and never published.
+
+### Fixed
+
+- `Textarea` with `autoGrow` fits its height to its text again when its width changes, not only when its text does. A page
+  first laid out at another width kept the height measured there: a one-line title measured in a sliver of its width, as on a
+  phone drawn as a desktop until its viewport is known, stayed many lines tall once the sidebar folded away. Where there is no
+  `ResizeObserver` it is fitted only when its text changes, as before.
+
+## [0.110.1] - 2026-12-07
+
+### Fixed
+
+- `Header` (and so `AppFrame` on a wide screen) leaves more room between the launcher, the bell and the avatar: they sat
+  close enough to read as one control. They are now spaced as `MobileHeader` spaces its bell and avatar.
+
 ## [0.110.0] - 2026-11-30
 
 This version carries 0.108.0 to 0.109.1, which were set on `develop` and never published.

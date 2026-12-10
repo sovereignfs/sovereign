@@ -70,6 +70,12 @@ export default defineConfig({
       },
       source('pwa', './packages/pwa/src/index.ts'),
       {
+        find: /^@sovereignfs\/pwa\/device-vault$/,
+        replacement: fileURLToPath(
+          new URL('./packages/pwa/src/device-vault/index.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^@sovereignfs\/pwa\/client$/,
         replacement: fileURLToPath(new URL('./packages/pwa/src/client.tsx', import.meta.url)),
       },

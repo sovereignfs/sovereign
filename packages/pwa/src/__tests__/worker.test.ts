@@ -212,6 +212,15 @@ describe('the worker’s life', () => {
     expect([...boot().handlers.keys()].sort()).toEqual(['activate', 'fetch', 'install', 'message']);
   });
 
+  it('knows nothing of the device vault: its records are written from the page and never pass through the worker (RFC 0012 §7)', () => {
+    const source = serviceWorkerSource({
+      version: '1',
+      push: { name: 'Notes', icon: '/icons/icon-192.png' },
+      sync: { tags: ['a'] },
+    });
+    expect(source).not.toMatch(/device-?vault|DeviceVault|sovereign-device-vault/i);
+  });
+
   it('reaches no other site', () => {
     const source = serviceWorkerSource({ version: '1' });
     expect(source).not.toMatch(/https?:\/\//);

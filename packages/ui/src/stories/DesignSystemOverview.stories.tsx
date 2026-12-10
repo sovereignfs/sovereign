@@ -68,6 +68,10 @@ import { Spinner } from '../components/Spinner/Spinner';
 import { SystemBanner } from '../components/SystemBanner/SystemBanner';
 import { InstallHint } from '../components/InstallPrompt/InstallPrompt';
 import { UpdateNotice } from '../components/UpdateNotice/UpdateNotice';
+import { DeviceVaultControl } from '../components/DeviceVaultControl/DeviceVaultControl';
+import { DeviceVaultOffer } from '../components/DeviceVaultOffer/DeviceVaultOffer';
+import { DeviceVaultSetup } from '../components/DeviceVaultSetup/DeviceVaultSetup';
+import { DeviceVaultUnlock } from '../components/DeviceVaultUnlock/DeviceVaultUnlock';
 import { PushControl } from '../components/PushControl/PushControl';
 import { SettingsDialog } from '../components/SettingsDialog/SettingsDialog';
 import { AppSidebar } from '../components/AppSidebar/AppSidebar';
@@ -2368,6 +2372,61 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                   state="install-first"
                   onTurnOn={() => undefined}
                   onTurnOff={() => undefined}
+                />
+              </div>
+            </ComponentCard>
+
+            {/* DeviceVaultSetup, DeviceVaultUnlock, DeviceVaultControl */}
+            <ComponentCard
+              name="DeviceVaultSetup"
+              importLine="import { DeviceVaultSetup } from '@sovereignfs/ui';"
+              usage="Lock an app on this device: the passphrase that is the way back in, and whether to also open with the device's passkey. Takes the input and calls onCreate; the vault is useDeviceVault in @sovereignfs/pwa/client."
+            >
+              <div style={{ width: '100%', maxWidth: 420 }}>
+                <DeviceVaultSetup appName="Notes" onCreate={() => undefined} />
+              </div>
+            </ComponentCard>
+            <ComponentCard
+              name="DeviceVaultUnlock"
+              importLine="import { DeviceVaultUnlock } from '@sovereignfs/ui';"
+              usage="A locked app: an Unlock button for the passkey (a browser asks for one only after a tap) and Use your passphrase."
+            >
+              <div style={{ width: '100%', maxWidth: 420 }}>
+                <DeviceVaultUnlock
+                  appName="Notes"
+                  passkeyAvailable
+                  onUnlockWithPasskey={() => undefined}
+                  onUnlockWithPassphrase={() => undefined}
+                />
+              </div>
+            </ComponentCard>
+            <ComponentCard
+              name="DeviceVaultOffer"
+              importLine="import { DeviceVaultOffer } from '@sovereignfs/ui';"
+              usage="Offered once the vault is open with only a passphrase: open with this device's passkey next time. Asks for the passphrase once more; says why a passkey was not added."
+            >
+              <div style={{ width: '100%', maxWidth: 420 }}>
+                <DeviceVaultOffer
+                  appName="Notes"
+                  onAdd={() => undefined}
+                  onSkip={() => undefined}
+                />
+              </div>
+            </ComponentCard>
+            <ComponentCard
+              name="DeviceVaultControl"
+              importLine="import { DeviceVaultControl } from '@sovereignfs/ui';"
+              usage="Lock on this device, for an app's settings: the passkeys that open it, add a passkey, change the passphrase, lock now, erase. Each change asks the person to prove it again."
+            >
+              <div style={{ width: '100%', maxWidth: 420 }}>
+                <DeviceVaultControl
+                  appName="Notes"
+                  passkeys={[{ id: 'a', name: 'iPhone', addedAt: Date.UTC(2026, 10, 20) }]}
+                  onAddPasskey={() => undefined}
+                  onRemovePasskey={() => undefined}
+                  onChangePassphrase={() => undefined}
+                  onLockNow={() => undefined}
+                  onErase={() => undefined}
                 />
               </div>
             </ComponentCard>

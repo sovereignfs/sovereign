@@ -190,6 +190,18 @@ export { UpdateNotice } from './components/UpdateNotice/UpdateNotice';
 export type { UpdateNoticeProps } from './components/UpdateNotice/UpdateNotice';
 export { PushControl } from './components/PushControl/PushControl';
 export type { PushControlProps, PushControlState } from './components/PushControl/PushControl';
+export { DeviceVaultSetup } from './components/DeviceVaultSetup/DeviceVaultSetup';
+export type { DeviceVaultSetupProps } from './components/DeviceVaultSetup/DeviceVaultSetup';
+export { DeviceVaultUnlock } from './components/DeviceVaultUnlock/DeviceVaultUnlock';
+export type { DeviceVaultUnlockProps } from './components/DeviceVaultUnlock/DeviceVaultUnlock';
+export { DeviceVaultOffer } from './components/DeviceVaultOffer/DeviceVaultOffer';
+export type { DeviceVaultOfferProps } from './components/DeviceVaultOffer/DeviceVaultOffer';
+export { DeviceVaultControl } from './components/DeviceVaultControl/DeviceVaultControl';
+export type {
+  DeviceVaultControlProps,
+  DeviceVaultPasskey,
+  DeviceVaultProof,
+} from './components/DeviceVaultControl/DeviceVaultControl';
 export { Barcode } from './components/Barcode/Barcode';
 export type { BarcodeProps } from './components/Barcode/Barcode';
 export { encodeBarcode, gs1CheckDigit } from './components/Barcode/encode';

@@ -5,6 +5,17 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.111.0] - 2026-12-10
+
+This version carries 0.110.1 and 0.110.2, which were set on `develop` and never published.
+
+### Added
+
+- `DeviceVaultSetup`, `DeviceVaultUnlock`, `DeviceVaultOffer` and `DeviceVaultControl`: the screens of an app's device vault (setup with a
+  passphrase and an optional passkey, "{app} is locked" with Unlock and Use your passphrase, an offer of a passkey once the passphrase has
+  opened a vault that has none, and a control for passkeys, the passphrase, locking now and erasing). They take props and call callbacks, and know nothing of WebAuthn; the vault is `@sovereignfs/pwa`'s
+  (`useDeviceVault`, `DeviceVaultGate`).
+
 ## [0.110.2] - 2026-12-07
 
 This version carries 0.110.1, which was set on `develop` and never published.

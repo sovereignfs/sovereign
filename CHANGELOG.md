@@ -5,6 +5,16 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.148.0] - 2026-12-10
+
+### Added
+
+- A device vault for an installed app's offline data: `@sovereignfs/pwa/device-vault` keeps it in IndexedDB encrypted at rest, opened by
+  the person's passkey (the WebAuthn PRF extension) or a passphrase, with no network and no server, and locks itself when it is left idle
+  or hidden. `useDeviceVault` and `DeviceVaultGate` are in `@sovereignfs/pwa/client`, and its screens are in the design system
+  (`@sovereignfs/pwa` 0.4.0, `@sovereignfs/ui` 0.111.0; [RFC 0012](docs/rfcs/0012-device-vault.md)). No app turns it on yet: it waits for
+  a check on real devices, and nothing in core changes.
+
 ## [0.147.0] - 2026-11-30
 
 This version carries 0.144.0 to 0.146.0, which were set on `develop` and never released.

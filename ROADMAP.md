@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.147.0 · **Last updated:** 2026-11-30
+**Version:** 0.148.0 · **Last updated:** 2026-12-10
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -447,3 +447,19 @@ Asked for by Plainwrite (its epic 13, 13.1 and 13.2), its first consumer.
 | —       | 1        | Hosting other apps: the specification          | ✅     | [13.37](docs/epics/operator-cli.md) |
 | 0.147.0 | 2        | Container apps in `suite.yml` and the commands | ✅     | [13.38](docs/epics/operator-cli.md) |
 | 0.147.0 | 3        | Deploying a container app                      | ✅     | [13.39](docs/epics/operator-cli.md) |
+
+### M24 — An installed app's offline data is encrypted
+
+[RFC 0012](docs/rfcs/0012-device-vault.md) (Partially implemented) · epic [22](docs/epics/device-vault.md)
+
+Asked for by `kasunben`'s concept, "Passkey-Protected Offline Storage for PWAs"; no app uses it before the device check (22.6).
+
+| Version | Priority | Task                                                         | Status | Epic task                          |
+| ------- | -------- | ------------------------------------------------------------ | ------ | ---------------------------------- |
+| 0.148.0 | 1        | The device vault's cryptography and the passphrase path      | ✅     | [22.1](docs/epics/device-vault.md) |
+| 0.148.0 | 2        | Passkeys                                                     | ✅     | [22.2](docs/epics/device-vault.md) |
+| 0.148.0 | 3        | The lock                                                     | ✅     | [22.3](docs/epics/device-vault.md) |
+| 0.148.0 | 4        | The device vault's screens in `@sovereignfs/ui` `[parallel]` | ✅     | [22.4](docs/epics/device-vault.md) |
+| 0.148.0 | 5        | `useDeviceVault` and `DeviceVaultGate`                       | ✅     | [22.5](docs/epics/device-vault.md) |
+| —       | 6        | The device vault, seen on devices                            | 📋     | [22.6](docs/epics/device-vault.md) |
+| —       | 7        | Release, the guide and the template's option                 | 📋     | [22.7](docs/epics/device-vault.md) |

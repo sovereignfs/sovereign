@@ -5,6 +5,17 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.111.1] - 2026-12-15
+
+### Fixed
+
+- `AppFrame` draws a phone's frame from the first paint. The server cannot know the screen's width, and the frame drew the wide
+  screen's header and sidebar until the page's script had read it, so on a phone the sidebar covered most of the screen until then
+  (over two seconds on a full load). Until the width is known it now sends both the wide screen's chrome and the phone's header
+  and footer, and a media query at the same 768px breakpoint hides the one that does not fit; once it is known only that one is
+  drawn, as before. A header or footer that is hidden this way no longer publishes its height (`--sv-shell-header-height`,
+  `--sv-shell-footer-height`) or takes back the one the drawn one published.
+
 ## [0.111.0] - 2026-12-10
 
 This version carries 0.110.1 and 0.110.2, which were set on `develop` and never published.

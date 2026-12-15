@@ -11,12 +11,13 @@ import { useEffect, useState } from 'react';
 export const MOBILE_BREAKPOINT_PX = 768;
 
 /**
- * useIsMobile — whether the viewport is at or below the platform's mobile
- * breakpoint. SSR-safe: defaults to `false` (desktop) until the client mounts
- * and reads the real viewport, avoiding a hydration mismatch on first paint.
+ * Whether the viewport is at or below the breakpoint, or `null` while it is not known: on the server, and in the client's first
+ * render, which must match the server's. Internal (not re-exported from `hooks/index.ts`): a component that draws something
+ * different on a phone uses it to send both forms while the width is unknown, one of them hidden by a media query at the same
+ * breakpoint, so that the first paint is right before any script runs (`AppFrame`).
  */
-export function useIsMobile(breakpointPx: number = MOBILE_BREAKPOINT_PX): boolean {
-  const [isMobile, setIsMobile] = useState(false);
+export function useViewportIsMobile(breakpointPx: number = MOBILE_BREAKPOINT_PX): boolean | null {
+  const [isMobile, setIsMobile] = useState<boolean | null>(null);
 
   useEffect(() => {
     const mql = window.matchMedia(`(max-width: ${breakpointPx}px)`);
@@ -29,4 +30,13 @@ export function useIsMobile(breakpointPx: number = MOBILE_BREAKPOINT_PX): boolea
   }, [breakpointPx]);
 
   return isMobile;
+}
+
+/**
+ * useIsMobile — whether the viewport is at or below the platform's mobile
+ * breakpoint. SSR-safe: defaults to `false` (desktop) until the client mounts
+ * and reads the real viewport, avoiding a hydration mismatch on first paint.
+ */
+export function useIsMobile(breakpointPx: number = MOBILE_BREAKPOINT_PX): boolean {
+  return useViewportIsMobile(breakpointPx) ?? false;
 }

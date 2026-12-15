@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useRef, useState } from 'react';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { useViewportIsMobile } from '../../hooks/useIsMobile';
 import { usePublishShellChromeHeight } from '../../hooks/usePublishShellChromeHeight';
 import { AppSidebar, type AppSidebarBlock, type AppSidebarProps } from '../AppSidebar/AppSidebar';
 import { useAppSidebar } from '../AppSidebar/useAppSidebar';
@@ -93,7 +93,14 @@ export function AppFrame({
   children,
 }: AppFrameProps) {
   const words = { ...LABELS, ...labels };
-  const mobile = useIsMobile();
+  // Null until the client has read the viewport: the server and the first render then send both the wide screen's chrome and the
+  // phone's, each hidden by the stylesheet at the other width, so that the first paint is right with no script. Once the width is
+  // known only that width's chrome is drawn, and it follows the viewport from then on.
+  const mobile = useViewportIsMobile();
+  const phone = mobile !== false;
+  const wide = mobile !== true;
+  const wideOnly = mobile === null ? styles.wideOnly : undefined;
+  const phoneOnly = mobile === null ? styles.phoneOnly : undefined;
   const sidebar = useAppSidebar(appId, pageKind, defaultSidebar);
   const [navOpen, setNavOpen] = useState(false);
 
@@ -124,9 +131,9 @@ export function AppFrame({
 
   return (
     <div id="sv-app-shell" className={styles.shell}>
-      {mobile ? (
+      {phone ? (
         <MobileHeader
-          className={styles.mobileHeader}
+          className={[styles.mobileHeader, phoneOnly].filter(Boolean).join(' ')}
           logo={
             <span className={styles.lead}>
               {menuButton}
@@ -136,8 +143,9 @@ export function AppFrame({
           bell={notifications ?? null}
           avatarMenu={avatarMenu ?? null}
         />
-      ) : (
-        <HeaderRow>
+      ) : null}
+      {wide ? (
+        <HeaderRow className={wideOnly}>
           <Header
             instanceName={name}
             homeHref={homeHref}
@@ -148,13 +156,14 @@ export function AppFrame({
             avatarMenu={avatarMenu}
           />
         </HeaderRow>
-      )}
+      ) : null}
       <div className={styles.main}>
-        {!mobile && (
+        {wide && (
           <AppSidebar
             aria-label={name}
             blocks={blocks}
             state={sidebar.state}
+            {...(wideOnly ? { className: wideOnly } : {})}
             onToggleRail={sidebar.toggleRail}
             footer={sidebarFooter}
             {...(renderLink ? { renderLink } : {})}
@@ -165,14 +174,17 @@ export function AppFrame({
         </div>
         {detail ? <aside className={styles.detail}>{detail}</aside> : null}
       </div>
-      {mobile && footer ? (
+      {phone && footer ? (
         <MobileFooter
           {...footer}
+          {...(phoneOnly
+            ? { className: [phoneOnly, footer.className].filter(Boolean).join(' ') }
+            : {})}
           onOpenApps={footer.onOpenApps ?? (() => setNavOpen(true))}
           launcherOpen={footer.onOpenApps ? footer.launcherOpen : navOpen}
         />
       ) : null}
-      {mobile ? (
+      {mobile === true ? (
         <Drawer
           open={navOpen}
           onClose={() => setNavOpen(false)}
@@ -195,11 +207,17 @@ export function AppFrame({
 }
 
 /** The wide screen's header row, publishing its height while it is drawn and taking it back when the phone's header replaces it. */
-function HeaderRow({ children }: { children: ReactNode }) {
+function HeaderRow({
+  className,
+  children,
+}: {
+  className?: string | undefined;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   usePublishShellChromeHeight(ref, '--sv-shell-header-height');
   return (
-    <div ref={ref} className={styles.headerRow}>
+    <div ref={ref} className={[styles.headerRow, className].filter(Boolean).join(' ')}>
       {children}
     </div>
   );

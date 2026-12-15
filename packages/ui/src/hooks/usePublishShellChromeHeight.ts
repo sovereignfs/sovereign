@@ -63,7 +63,13 @@ import type { RefObject } from 'react';
  * self-rendered header measures 69px, so its card-detail `Dialog` opened
  * with a real, reproducible ~9px misalignment against that header's own
  * bottom edge — confirmed via `getBoundingClientRect()` on both elements,
- * not just visually. */
+ * not just visually.
+ *
+ * An element its stylesheet hides (`display: none`) publishes nothing and so
+ * takes nothing back on unmount: `AppFrame` sends both the wide screen's
+ * header and the phone's until the client knows the width, one of them
+ * hidden, and the hidden one must neither publish `0px` nor, when it is
+ * dropped, remove the height the drawn one published. */
 export function usePublishShellChromeHeight(
   ref: RefObject<HTMLElement | null>,
   cssVariable: '--sv-shell-header-height' | '--sv-shell-footer-height',
@@ -71,10 +77,13 @@ export function usePublishShellChromeHeight(
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let published = false;
 
     function publish() {
       const shell = document.getElementById('sv-app-shell');
       if (!shell || !el) return;
+      if (window.getComputedStyle(el).display === 'none') return;
+      published = true;
       const height = `${el.getBoundingClientRect().height}px`;
       shell.style.setProperty(cssVariable, height);
       if (cssVariable === '--sv-shell-header-height') {
@@ -86,6 +95,7 @@ export function usePublishShellChromeHeight(
     window.addEventListener('resize', publish);
     return () => {
       window.removeEventListener('resize', publish);
+      if (!published) return;
       document.getElementById('sv-app-shell')?.style.removeProperty(cssVariable);
       if (cssVariable === '--sv-shell-header-height') {
         document.documentElement.style.removeProperty('--sv-dialog-inset-top');

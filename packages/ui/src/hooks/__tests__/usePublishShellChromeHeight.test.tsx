@@ -16,6 +16,12 @@ function HeaderHarness() {
   return <div ref={ref} />;
 }
 
+function HiddenHeaderHarness() {
+  const ref = useRef<HTMLDivElement>(null);
+  usePublishShellChromeHeight(ref, '--sv-shell-header-height');
+  return <div ref={ref} style={{ display: 'none' }} />;
+}
+
 function stubHeight(height: number) {
   return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
     height,
@@ -114,5 +120,22 @@ describe('usePublishShellChromeHeight', () => {
     render(<Harness />);
 
     expect(document.documentElement.style.getPropertyValue('--sv-dialog-inset-top')).toBe('');
+  });
+
+  it('publishes nothing for a hidden element, and takes back nothing another one published', () => {
+    const shell = document.createElement('div');
+    shell.id = 'sv-app-shell';
+    document.body.appendChild(shell);
+    stubHeight(69);
+
+    // The phone's header drawn, the wide screen's sent hidden beside it, as AppFrame does until it knows the width.
+    const drawn = render(<HeaderHarness />);
+    const hidden = render(<HiddenHeaderHarness />);
+    expect(shell.style.getPropertyValue('--sv-shell-header-height')).toBe('69px');
+
+    hidden.unmount();
+    expect(shell.style.getPropertyValue('--sv-shell-header-height')).toBe('69px');
+    expect(document.documentElement.style.getPropertyValue('--sv-dialog-inset-top')).toBe('69px');
+    drawn.unmount();
   });
 });

@@ -91,3 +91,19 @@
     border-left: 0;
   }
 }
+
+/* Until the client has read the viewport (on the server and in the first render) both the wide screen's chrome and the phone's are
+ * sent, and this hides the one that does not fit, so that the first paint is right with no script. The breakpoint is
+ * `MOBILE_BREAKPOINT_PX`'s, which the script reads afterwards; the two queries are each other's exact complement. Under `.shell`
+ * to outweigh the components' own `display`. */
+@media (max-width: 768px) {
+  .shell .wideOnly {
+    display: none;
+  }
+}
+
+@media not all and (max-width: 768px) {
+  .shell .phoneOnly {
+    display: none;
+  }
+}

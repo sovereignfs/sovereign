@@ -868,6 +868,15 @@ pointing here.
   one shape used (`types/`) keeps a second ESLint out of the tree.
 - **Tests await every async operation they start,** and a long timeout is scoped
   to the one slow test, not set globally.
+- **A test's `git` signs nothing.** `vitest.setup.ts` drops the variables a git
+  hook sets and gives every spawned `git` `commit.gpgsign=false` and
+  `tag.gpgsign=false` as `GIT_CONFIG_COUNT` entries (`scripts/lib/test-env.ts`),
+  which sit above every config file. A machine whose global config signs every
+  commit, with the key in a conditionally included file, otherwise failed 50
+  tests that make a repository in a temporary folder. The setup is the fix, not a
+  `git config` in each helper: `sv push` and `npm create` commit in code under
+  test. `scripts/__tests__/test-env.test.ts` makes its own signing config, so it
+  fails on any machine without the setup.
 - **A generator formats its own output,** so a regeneration changes only what the
   source changed. `generate:icons` and `generate:theme-presets` run Prettier on
   what they write, and the `lucide` pin is exact: a generator's output follows its

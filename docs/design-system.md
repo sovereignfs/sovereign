@@ -1486,7 +1486,9 @@ right column (`detail`). On a phone: `MobileHeader` (a menu button and the brand
 `detail` over it, the content kept mounted), `MobileFooter` and a `Drawer` holding the sidebar's blocks.
 The header's button and the footer's middle button open the drawer unless the app gives the footer its
 own `onOpenApps`. Only what is drawn differs by the screen: the routes, the blocks and what each row
-opens are the same.
+opens are the same. The server cannot know the width, so until the client has read it the frame sends
+both the wide screen's chrome and the phone's, and a media query at 768px hides the one that does not
+fit: the first paint is right on either screen before any script runs.
 
 ```tsx
 <AppFrame

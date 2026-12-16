@@ -721,7 +721,7 @@ The claims of the granted scopes appear both in the **ID token** and at the
 userinfo endpoint, so an ordinary relying party can read them from either.
 `locale` and `zoneinfo` are the person's saved preferences (§3.11).
 
-**How the person signed in.** Not built, and parked (task 6.6): better-auth's provider (1.7.18) owns `acr` and `amr`, sends `acr` as
+**How the person signed in.** Not built, and parked (task 6.6): better-auth's provider (still so in 1.7.30) owns `acr` and `amr`, sends `acr` as
 `"0"` in every ID token and removes both from any claims core adds; core could set them only by signing its tokens itself, which the
 provider allows only with keys kept elsewhere. What follows is the design, for when that changes. ID tokens and userinfo carry `amr`, the ways the session was opened (RFC 8176):
 `pwd` for the password, `otp` added for the second step's code or a backup code, `hwk` and `user` for a passkey, which is always

@@ -60,7 +60,7 @@ export const CREATE_VERSION: string = pkg.version;
  * The commit of sovereignfs/sovereign whose shared workflows (`app-promotion.yml`, `app-release.yml`) an app calls. Moved here, by a
  * commit of its own, when they change; an app takes it with its next `npm create @sovereignfs sync`.
  */
-export const SHARED_WORKFLOWS_REF = 'ef1ddb5f623ba702fc34c8769b4b2f98c6f61ed8';
+export const SHARED_WORKFLOWS_REF = 'ca67af3c6bfe15b9a8d29c51fe0120f3312dea61';
 
 /**
  * The managers an app made with pnpm or Yarn pins in its `packageManager` field, which corepack reads in the image and in CI. pnpm is the one

@@ -5,6 +5,15 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.31.0] - 2026-12-16
+
+### Changed
+
+- An app made by `npm create @sovereignfs app` depends on better-auth 1.7.30 and `@sovereignfs/auth` 0.8, which names it, and on
+  Next.js 16.5.2.
+- The shared workflows an app calls (`app-promotion.yml`, `app-release.yml`) run `actions/setup-node` 7.2.0; an app takes them with its
+  next `npm create @sovereignfs sync`.
+
 ## [0.30.0] - 2026-12-03
 
 ### Added

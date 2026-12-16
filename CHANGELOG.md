@@ -5,6 +5,15 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.148.1] - 2026-12-16
+
+### Changed
+
+- better-auth 1.7.30 in core, `@sovereignfs/auth` (0.8.0) and the app template; checked against the stores 1.7.13, 1.7.18 and 1.7.27
+  wrote, and the store 1.7.30 writes, the same shape, kept beside them. Its fixes include a rotated refresh token bound to a DPoP key no
+  longer revoking the person's other refresh tokens when it comes without a valid proof.
+- Next.js 16.5.2, and the routine minor and patch updates of the tools and test dependencies.
+
 ## [0.148.0] - 2026-12-10
 
 ### Added

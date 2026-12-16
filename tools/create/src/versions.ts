@@ -12,7 +12,7 @@ export const APP_DEPENDENCIES = {
   // The sign-in: the package's preset, pages' flows and core as a way in, on better-auth at the one version the package names.
   // The database driver for a SQLite file and sqld (`@sovereignfs/auth/database`); pg is PostgreSQL's.
   '@libsql/client': '^0.18.0',
-  '@sovereignfs/auth': '^0.6.0',
+  '@sovereignfs/auth': '^0.8.0',
   '@sovereignfs/config': '^0.1.0',
   // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use; 0.4 adds the device vault, which the
   // template does not turn on (RFC 0012).
@@ -28,8 +28,8 @@ export const APP_DEPENDENCIES = {
   // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, 0.110 the Markdown round-trip check, and 0.111 the device vault's screens,
   // which `@sovereignfs/pwa` 0.4 needs.
   '@sovereignfs/ui': '^0.111.0',
-  'better-auth': '1.7.27',
-  next: '^16.4.6',
+  'better-auth': '1.7.30',
+  next: '^16.5.2',
   pg: '^8.23.1',
   react: '^19.3.1',
   'react-dom': '^19.3.1',

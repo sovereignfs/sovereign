@@ -4,6 +4,13 @@ What changed in each version of the sign-in core and every Sovereign app share, 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is
 written in the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.8.0] - 2026-12-16
+
+### Changed
+
+- better-auth and `@better-auth/passkey` 1.7.30, named exactly. An app on the package names the same better-auth version, so moving to
+  0.8.0 means moving the app's better-auth to 1.7.30 with it.
+
 ## [0.7.0] - 2026-11-23
 
 ### Added

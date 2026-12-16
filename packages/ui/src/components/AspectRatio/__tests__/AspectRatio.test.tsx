@@ -13,7 +13,9 @@ describe('AspectRatio', () => {
       </AspectRatio>,
     );
     const root = screen.getByRole('img').parentElement;
-    expect(root?.style.aspectRatio).toContain(String(16 / 9));
+    // Serialised as a browser does, rounded and as a ratio (`1.77778 / 1`), so compare the value.
+    const [width, height = '1'] = (root?.style.aspectRatio ?? '').split('/');
+    expect(Number(width) / Number(height)).toBeCloseTo(16 / 9, 4);
   });
 
   it('renders children', () => {

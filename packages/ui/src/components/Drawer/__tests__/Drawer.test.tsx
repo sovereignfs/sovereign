@@ -161,6 +161,15 @@ describe('Drawer', () => {
   });
 
   describe('swipe-down-to-dismiss (grab handle)', () => {
+    // jsdom refuses to capture a pointer that is not pressed, and a synthetic pointerdown presses
+    // none; a browser's always is, so the capture is stubbed here.
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     // The handle is the panel's first child, aria-hidden and unlabeled —
     // same "select via DOM position" approach the scrim-click test above
     // already uses for a similarly unlabeled element.

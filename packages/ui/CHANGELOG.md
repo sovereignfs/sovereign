@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.111.2] - 2026-12-16
+
+### Changed
+
+- 27 icons are drawn as Lucide 1.88 draws them (among them `apple`, `credit-card`, `database`, `eye-off`, `inbox`, `link`, `send`,
+  `smartphone`, `undo-2` and `redo-2`): small changes to their paths, the same names and sizes.
+
 ## [0.111.1] - 2026-12-15
 
 ### Fixed

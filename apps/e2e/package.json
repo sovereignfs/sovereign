@@ -17,7 +17,7 @@
     "@sovereignfs/sdk": "workspace:*",
     "@sovereignfs/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "jose": "^6.3.0",
+    "jose": "^6.3.1",
     "openid-client": "^6.9.1",
     "typescript": "catalog:"
   }

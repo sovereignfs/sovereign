@@ -549,7 +549,9 @@ Every namespace of the legacy `sdk` object:
 
 - it answers the contract's operations, and its answers MUST be checked against the contract;
 - it can act as a person, sign someone in, and send a logout notice (signing in and the notice arrive with §9; a person's tokens are there now);
-- it can be told to fail in each way §6 lists, so an app can test what happens when core is down.
+- it can be told to fail in each way §6 lists, so an app can test what happens when core is down;
+- it releases an app key as core does (`release`, core-app §5.7), making the person's keys on their first release and serving them from
+  the key calls, and can make them anew (`resetKeys`), so an app can test §9.3's unlock and §9.4's changed keys with no core.
 
 ## 12. Packaging, stability and versioning
 
@@ -608,3 +610,4 @@ of its own; an app catalogue.
 | 2026-11-20 | §9.1: `handleExportRequest`, an app's part of a person's export; §9.5: an app with no core offers the owner's and a person's export itself (RFC 0008). Not built.                                                                                         |
 | 2026-11-22 | §9.3: the key secret is also served by `@sovereignfs/auth`'s `keySecrets` (RFC 0007 amendment 1 A4, task 20.6).                                                                                                                                           |
 | 2026-11-26 | §9.3: `unlock()` keeps the request's private key wrapped by a browser key, not as an X25519 WebCrypto key, which Safari and every iOS browser silently do not keep in IndexedDB.                                                                          |
+| 2026-12-18 | §11: the fake core releases an app key (`release`) and makes a person's keys anew (`resetKeys`).                                                                                                                                                          |

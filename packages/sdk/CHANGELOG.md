@@ -5,6 +5,17 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 2.1.0; earlier versions are in the repository's
 history and tags.
 
+## [2.13.0] - 2026-12-18
+
+### Added
+
+- The fake core releases an app key as core does: `core.release(releaseUrl, sub)` takes the address `appKeys().unlock()` sent the
+  browser to and returns the address core sends it back to, with the key sealed to the request and signed by the account. On a
+  person's first release it makes their app key and key pairs, signed by an account signing key of theirs, and serves them from
+  `keys.me()` and `keys.person()`, so an app can test its whole unlock, and opening its own keys and checking others', with no core.
+  `core.resetKeys(sub)` makes new ones at the person's next release, which an app's page sees as changed keys. Keys given with
+  `setKeys` cannot be released, since the fake has no private half of them.
+
 ## [2.12.1] - 2026-11-26
 
 ### Fixed

@@ -242,6 +242,10 @@ const notice = await core.logoutToken({ sub: 'u1' }); // what core sends when a 
 The fake rotates a refresh token on every use and ends a person's tokens when one is used twice, as core does, so a test finds the
 mistake that would sign people out.
 
+It releases an app key too: `await core.release(addressUnlockWentTo, 'u1')` is the address core sends the browser back to, with the
+key in its fragment for `appKeys().receive()`. The person's keys are made on their first release and served from the key calls, and
+`core.resetKeys('u1')` makes new ones at the next, which a page that knew the old ones sees as changed.
+
 ## Which core
 
 Each release states the core versions it supports in its README and `package.json`. A core too old to say what it serves is

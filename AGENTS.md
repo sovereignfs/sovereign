@@ -138,7 +138,7 @@ recorded as an ADR in `docs/adrs/`. A documented "not now" is a valid outcome.
     minor; patches are hotfixes between tasks; a single jump to `1.0.0` marks
     public release.
   - **Internal packages and `apps/core`** follow normal semver independently.
-  - **The published packages, `@sovereignfs/ui`, `@sovereignfs/sdk`, `@sovereignfs/manifest`, `@sovereignfs/config`, `@sovereignfs/storage`, `@sovereignfs/export`, `@sovereignfs/push` and `@sovereignfs/pwa`**,
+  - **The published packages, `@sovereignfs/ui`, `@sovereignfs/sdk`, `@sovereignfs/manifest`, `@sovereignfs/config`, `@sovereignfs/storage`, `@sovereignfs/export`, `@sovereignfs/push`, `@sovereignfs/pwa` and `@sovereignfs/auth`**,
     and the release-ready `@sovereignfs/bridge`, are contracts (`docs/releasing.md`; the rest
     are `private`): a patch never contains a breaking change; breaking
     needs at least a minor bump plus a migration note (`docs/upgrade.md`), and
@@ -403,7 +403,7 @@ promises: `docs/specs/design-system.md`. How to use it: `docs/design-system.md`.
 
 ## Tech stack
 
-Next.js — latest stable, 16.4.6 at the time of writing (App Router) ·
+Next.js — latest stable, 16.5.2 at the time of writing (App Router) ·
 TypeScript 6 · Turborepo + pnpm workspaces ·
 better-auth 1.7 + `@better-auth/oauth-provider` · Drizzle ORM (sqld, PostgreSQL,
 SQLite file) · nodemailer SMTP (`packages/mailer`) · CSS Modules + CSS custom
@@ -420,6 +420,8 @@ tools/              things that are run, never imported (AGPL; published, but no
   create/           npm create @sovereignfs — makes an instance repository, or an app
 packages/
   ui/               design system — published
+  auth/             the sign-in core and every app share, on better-auth (RFC 0007) — published
+  manifest/         the app manifest: schemas, validator, the image's label and port — published
   bridge/           device bridge — release-ready, not published yet
   config/           env convention and start-up validation
   storage/          people's files: a folder and a quota per person — published
@@ -432,7 +434,7 @@ packages/
   api-client/       typed Core API client
   sdk/              how an app's server calls core — tokens, failure, version support
   tsconfig/         shared TS configs — extend these
-contracts/          core-api/ (OpenAPI), env.md, suite.md, app-manifest.md, schemas/
+contracts/          core-api/ (OpenAPI), env.md, suite.md, app-manifest.md, export.md, schemas/
 docs/
   specs/            core-app.md, operator-cli.md, design-system.md, sdk.md, auth.md — source of truth for each
   epics/            task detail;  rfcs/  research/  adrs/
@@ -452,6 +454,7 @@ pnpm lint / lint:fix             # ESLint
 pnpm typecheck                   # turbo typecheck in every package, then tsc for the repo's scripts
 pnpm test / test:watch           # turbo test in every package, then the repo-level unit tests
 pnpm test:db                     # the *.db.test.ts tests, against the dialect named by SV_DB_DIALECT
+pnpm test:docker                 # the *.docker.test.ts tests: pull images, take minutes (needs Docker)
 pnpm dev                         # core on :3000 (needs SV_URL and SV_AUTH_SECRET, see apps/core/.env.example); starts sqld first when .env chooses it
 pnpm seed                        # local accounts: owner, admin, user @sovereign.local (development only; refuses a non-local SV_URL)
 pnpm e2e                         # Phase 1 acceptance: the Playwright suite against a built core (build core first; SV_DB_DIALECT picks the database)
@@ -467,12 +470,14 @@ pnpm docs:check-links            # every relative Markdown link resolves
 pnpm promotion:draft             # the title and body of the develop → main pull request (--release <ids>|all)
 pnpm release:check --title "…"   # hold a promotion title to the code (what the Promotion title check runs)
 pnpm release:notes <tag>         # a version's changelog section, the GitHub release's notes
+pnpm commits:check <base>..<head>  # every commit in a range carries an allowed agent trailer (the commit-msg hook's rule)
+pnpm template:check-published    # every package the app template names is on npm in its range (before releasing create)
 pnpm github:apply / github:check  # make GitHub's settings and rulesets match .github/repository.json, or say what differs
 pnpm verify:push                 # format:check, lint, typecheck, design:tokens:check, docs:check-links, test (the pre-push hook)
 ```
 
-The database scripts and the Docker commands arrive with the tasks that create
-them (0.5, 1.2).
+Running `pnpm test:db` and `pnpm e2e` locally (the database servers, Playwright's browser):
+`CONTRIBUTING.md`, "Development setup".
 
 ## Environment notes
 
@@ -497,6 +502,9 @@ them (0.5, 1.2).
 - **pnpm refuses releases less than a day old** (`minimumReleaseAge`, strict). A
   catalog range whose floor is a brand-new release fails to install — name a
   release at least a day old. Never accept pnpm's offer to add an exclusion.
+- **Dependency updates, Dependabot's included, follow `CONTRIBUTING.md`, "Taking
+  dependency updates"**: some carry steps a lockfile does not show (the shared
+  workflows' pin, regenerated icons, a better-auth capture, package releases).
 - **Tests** await every async operation they start, and scope long timeouts to
   the one slow test.
 

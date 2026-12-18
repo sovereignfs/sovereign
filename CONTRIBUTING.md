@@ -8,6 +8,7 @@ follow the same rules, written for them in [AGENTS.md](AGENTS.md).
 - [Development setup](#development-setup)
 - [Branching and commits](#branching-and-commits)
 - [Pull requests](#pull-requests)
+- [Taking dependency updates](#taking-dependency-updates)
 - [Proposing a feature (RFCs)](#proposing-a-feature-rfcs)
 - [Contributor Licence Agreement](#contributor-licence-agreement)
 
@@ -17,7 +18,7 @@ follow the same rules, written for them in [AGENTS.md](AGENTS.md).
 
 You need Node 24.15 or later (the exact version is in `.node-version`), pnpm 11
 (`packageManager` in `package.json` pins the version; pnpm fetches it for you),
-and Docker (for the development sqld database, from task 0.5).
+and Docker (for the sqld and PostgreSQL databases; a SQLite file needs none).
 
 ```bash
 git clone git@github.com:sovereignfs/sovereign.git
@@ -38,9 +39,10 @@ cp apps/core/.env.example apps/core/.env.local
 pnpm dev                         # http://localhost:3000, and /api/health
 ```
 
-Without them core exits at start-up and says which are missing. Core runs without a
-database for now; set `SV_DB_DIALECT` and its address (see `.env.example`) to give it one,
-and `/api/health` reports it up or down.
+Without them core exits at start-up and says which are missing. Core also needs a database,
+since accounts live in it: set `SV_DB_DIALECT` and its address (see `.env.example`). The
+simplest is a SQLite file (`SV_DB_DIALECT=sqlite`, `SV_SQLITE_URL=file:./data/core.db`).
+`/api/health` reports it up or down, and `pnpm seed` makes local accounts in it.
 
 Core's tables are written twice, once per dialect (`apps/core/src/db/schema/sqlite.ts` and
 `postgres.ts`), and a test fails if the two stop being a pair. After changing both, generate
@@ -57,7 +59,7 @@ The tests that need a real database (`*.db.test.ts`, run with `pnpm test:db`) us
 dialect named by `SV_DB_DIALECT`, once per dialect in CI. To run a leg locally, start the
 server CI starts and set the variables it sets:
 
-````bash
+```bash
 # sqld (it needs the --enable-namespaces flag, which has no environment equivalent)
 docker run -d --name sqld-ci -p 8080:8080 -p 8081:8081 \
   -e SQLD_NODE=primary -e SQLD_HTTP_LISTEN_ADDR=0.0.0.0:8080 -e SQLD_ADMIN_LISTEN_ADDR=0.0.0.0:8081 \
@@ -71,9 +73,17 @@ SV_DB_DIALECT=postgres SV_POSTGRES_URL=postgres://sovereign:sovereign@localhost:
 
 # a SQLite file needs no server
 SV_DB_DIALECT=sqlite SV_SQLITE_URL=file:/tmp/sovereign-test.db pnpm test:db
-``` The database
-scripts and seed data arrive with tasks 0.5 and 1.2; this section grows as they
-land.
+```
+
+The Phase 1 acceptance suite (`apps/e2e`, `pnpm e2e`) drives a built core in Playwright's
+Chromium. Install the browser once, and again after each Playwright update (every test fails
+with "Executable doesn't exist" until you do):
+
+```bash
+pnpm --filter @sovereignfs/e2e exec playwright install chromium
+pnpm --filter @sovereignfs/core build
+SV_DB_DIALECT=sqlite pnpm e2e    # or sqld / postgres, with the servers above
+```
 
 ---
 
@@ -81,10 +91,10 @@ land.
 
 ### Branches
 
-| Branch    | What it is                                                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Branch    | What it is                                                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `develop` | The working branch. Every change lands here first. It can never be deleted or force-pushed, not even by an administrator, so merging a promotion (which would otherwise delete its head branch) leaves it in place. |
-| `main`    | What is released. It is **protected**: a change reaches it only through a promotion pull request from `develop`, never by a push (an administrator may bypass this in an emergency, and says so). |
+| `main`    | What is released. It is **protected**: a change reaches it only through a promotion pull request from `develop`, never by a push (an administrator may bypass this in an emergency, and says so).                   |
 
 There are two ways to get a change into `develop`; pick per change:
 
@@ -273,6 +283,41 @@ The same file gives any other repository of the organisation the same labels.
 
 ---
 
+## Taking dependency updates
+
+Dependabot opens its pull requests into `develop` weekly; CI does not run on them, so they are
+checked locally. Take them together, in one change on `develop` (or one branch): each npm update
+rewrites `pnpm-lock.yaml`, so merging them one by one conflicts. Apply each one's manifest
+changes, run `pnpm install` to write the lockfile once, run `pnpm verify:push`, then close the
+pull requests with a pointer to the commits. Some updates need more than the lockfile:
+
+- **A release less than a day old** is refused by pnpm (`minimumReleaseAge`): name the newest
+  release that is at least a day old, even when npm's `latest` is newer.
+- **Next.js** also moves the app template's range (`tools/create/src/versions.ts`) and the
+  version in AGENTS.md's tech stack. A new major is a roadmap task of its own.
+- **better-auth** is named at one exact version in core, `@sovereignfs/auth` and the template,
+  all three moved together. Capture the store the new version writes
+  (`SV_CAPTURE_AUTH_STORE=1 pnpm vitest run auth-store.capture` in `apps/core`) and keep it beside
+  the older captures; run `pnpm test:db` on every dialect and `pnpm e2e`. `@sovereignfs/auth`
+  takes a minor (an app moves its better-auth with it), and the toolkit a minor for the template.
+- **lucide** changes the icons `@sovereignfs/ui` ships: run `pnpm generate:icons`, review the
+  whole diff and release `ui` if a drawing changed.
+- **A published package's dependency ranges** (the SDK's `jose` and `openid-client`, say) are
+  left as they are unless the package needs the newer release; the lockfile installs it within
+  the range.
+- **An action used by `app-promotion.yml` or `app-release.yml`**, the workflows every app calls,
+  needs its pin moved: commit the workflows, then set `SHARED_WORKFLOWS_REF` in
+  `tools/create/src/versions.ts` to that commit in a commit of its own, and release the toolkit.
+  The pinned commit must reach `develop` unchanged, so commit these directly on `develop`; a
+  rebase merge would give it another hash.
+- **A test environment's major** (jsdom, say) can change what a test sees without a change in
+  the code: fix the test to what a browser does, not the component to the test.
+
+Every published package whose shipped output or pinned dependency changed gets its version and
+changelog section in the same change (AGENTS.md, "Version bumps are part of the PR").
+
+---
+
 ## Proposing a feature (RFCs)
 
 Have a feature request or an idea to improve Sovereign? Three paths,
@@ -306,4 +351,3 @@ its current and future licences (including commercial use).
 **How to sign:** Read this document in full, then tick the CLA checkbox in the
 PR template when you open your pull request. That checkbox is your agreement —
 no separate form or signature is required at this stage.
-````

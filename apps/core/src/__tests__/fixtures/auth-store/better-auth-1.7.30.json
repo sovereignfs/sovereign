@@ -1,0 +1,57 @@
+{
+  "betterAuth": "1.7.30",
+  "secret": "a-secret-that-is-long-enough-to-pass-validation",
+  "email": "captured@sovereign.local",
+  "password": "svp1.kCjqDRXeyqNbLaIcApCvOxpboKMKWRkG-JtQdOIJ6nI",
+  "cookie": "better-auth.session_token=J9y4F5ekMCuVyGngcYgoMZ1RWApspUWk.3RU9cnnoe8JIohysAUFVHZkgmKB1YsmLPVXxHPaiX3o%3D",
+  "tables": {
+    "users": [
+      {
+        "id": "DoHmx726ETbk0ajiqQOnIlbQncUimOOu",
+        "name": "Captured Person",
+        "email": "captured@sovereign.local",
+        "email_verified": false,
+        "image": null,
+        "created_at": 1797504665475,
+        "updated_at": 1797504665475,
+        "role": "platform:owner",
+        "timezone": null,
+        "agreed_to_terms": 1,
+        "terms_accepted_at": 1797504665475,
+        "terms_version": "0864d4362d07166e2c2323f6078297b7ef437619f0ce68639e0a4d64134d3d87",
+        "two_factor_enabled": 0,
+        "deactivated_at": null,
+        "locale": null
+      }
+    ],
+    "accounts": [
+      {
+        "id": "dAMOkeJupxOhf5qlgvYxGvkLe4LZdWF5",
+        "account_id": "DoHmx726ETbk0ajiqQOnIlbQncUimOOu",
+        "provider_id": "credential",
+        "user_id": "DoHmx726ETbk0ajiqQOnIlbQncUimOOu",
+        "access_token": null,
+        "refresh_token": null,
+        "id_token": null,
+        "access_token_expires_at": null,
+        "refresh_token_expires_at": null,
+        "scope": null,
+        "password": "8669c75d9b74a02c4e03c83dad39d902:5be7fa896d7b1452357fd7af9a6d7dfabc30010b8df784b23c1fc0753caf4939619e49be2da54e1ad46d02e60e3d967eb0995e96d74e2a17576d6f2d086e1890",
+        "created_at": 1797504665476,
+        "updated_at": 1797504665476
+      }
+    ],
+    "sessions": [
+      {
+        "id": "eWIjgiW6lglVaxOmk9lRp5rfUESCTKoO",
+        "expires_at": 4102444800000,
+        "token": "J9y4F5ekMCuVyGngcYgoMZ1RWApspUWk",
+        "created_at": 1797504665476,
+        "updated_at": 1797504665476,
+        "ip_address": "198.51.100.1",
+        "user_agent": "",
+        "user_id": "DoHmx726ETbk0ajiqQOnIlbQncUimOOu"
+      }
+    ]
+  }
+}

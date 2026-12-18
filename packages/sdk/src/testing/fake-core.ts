@@ -1,4 +1,15 @@
 import type { DirectoryUser, DirectoryUserStatus, InstanceBranding } from '@sovereignfs/api-client';
+import {
+  createAppIdentity,
+  importWrappingKey,
+  isReleaseState,
+  newKey,
+  publicKeyBytes,
+  publicKeyFrom,
+  sealRelease,
+  signAppKeys,
+  toBase64Url,
+} from '@sovereignfs/crypto/web';
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import type { SessionStore, StoredRecord } from '../session';
 
@@ -142,6 +153,19 @@ export type FakeCore = {
    * then the key calls answer `404` for them, as core does.
    */
   setKeys(sub: string, keys: FakeKeys): void;
+  /**
+   * The person agrees at core's key release page (core-app §5.7): given the address `appKeys().unlock()` sent the browser to, this is
+   * the address core sends it back to, with the app key sealed to the request and signed by the account in the fragment. It checks the
+   * request as core does (this app, a `state`, a request key, a return address) and, on the person's first release, makes their app key
+   * and key pairs, signed by an account signing key of theirs, and serves them from the key calls, as core does. Keys given by `setKeys`
+   * cannot be released: the fake has no private half of them. Core shows the person a page first; the fake does not.
+   */
+  release(releaseUrl: string, sub: string): Promise<string>;
+  /**
+   * Replaces the keys the fake made for a person with new ones under a new account signing key at their next release, as when a
+   * person's keys are made again at core: what an app's page sees as changed keys (sdk §9.4). Until then the old ones are still served.
+   */
+  resetKeys(sub: string): void;
   /** Sets the apps the launcher lists, which the Core API's `listMyApps` answers to every person (none until set). */
   setApps(apps: readonly FakeApp[]): void;
   /** Signs a person in, and returns the refresh token an app would have stored for them. */
@@ -258,6 +282,48 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
 
   const people = new Map<string, Person>();
   const keysOf = new Map<string, FakeKeys>();
+  /** What the fake keeps of the keys it made, to release them: the app key and the account's signing key. */
+  const madeKeys = new Map<
+    string,
+    { appKey: Uint8Array; signing: CryptoKey; signingPublic: string; fresh: boolean }
+  >();
+  const keysFor = async (sub: string) => {
+    const found = madeKeys.get(sub);
+    if (found?.fresh) return found;
+    if (!found && keysOf.has(sub)) {
+      throw new Error(
+        `the fake core cannot release ${sub}'s key: their keys were given by setKeys, so it has no private half of them`,
+      );
+    }
+    const account = (await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
+      'sign',
+      'verify',
+    ])) as CryptoKeyPair;
+    const signingPublic = toBase64Url(await publicKeyBytes(account.publicKey));
+    const appKey = newKey();
+    const identity = await createAppIdentity(
+      await importWrappingKey(appKey),
+      sub,
+      credentials.clientId,
+    );
+    const signature = await signAppKeys(account.privateKey, sub, credentials.clientId, {
+      receive: publicKeyFrom(identity.receive.publicKey),
+      sign: publicKeyFrom(identity.sign.publicKey),
+    });
+    keysOf.set(sub, {
+      receivingKey: identity.receive.publicKey,
+      signingKey: identity.sign.publicKey,
+      signature,
+      accountSigningKey: signingPublic,
+      wrapped: {
+        receive: { ...identity.receive.privateKey },
+        sign: { ...identity.sign.privateKey },
+      },
+    });
+    const kept = { appKey, signing: account.privateKey, signingPublic, fresh: true };
+    madeKeys.set(sub, kept);
+    return kept;
+  };
   let launcherApps: readonly FakeApp[] = [];
   /** Codes core has given for a sign-in, and the core sessions those made. */
   const codes = new Map<
@@ -869,6 +935,48 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     setKeys(sub, keys) {
       if (!people.has(sub)) people.set(sub, { sub, name: sub, picture: null, active: true });
       keysOf.set(sub, keys);
+      madeKeys.delete(sub);
+    },
+    async release(releaseUrl, sub) {
+      const request = new URL(releaseUrl);
+      const given = request.searchParams;
+      const returnTo = given.get('return_to') ?? '';
+      const state = given.get('state') ?? '';
+      const key = given.get('request') ?? '';
+      let requestKey = true;
+      try {
+        publicKeyFrom(key);
+      } catch {
+        requestKey = false;
+      }
+      const problems = [
+        request.origin + request.pathname !== `${url}/keys/release` && 'wrong address',
+        given.get('client_id') !== credentials.clientId && 'unknown client_id',
+        !/^https?:\/\//.test(returnTo) && 'a return_to address is required',
+        !isReleaseState(state) && 'a state as appKeys makes them is required',
+        !requestKey && 'a request key (32 bytes, base64url) is required',
+        people.get(sub)?.active === false && 'the account is deactivated',
+      ].filter(Boolean);
+      if (problems.length > 0) {
+        throw new Error(`the fake core refuses this key release: ${problems.join(', ')}`);
+      }
+      if (!people.has(sub)) people.set(sub, { sub, name: sub, picture: null, active: true });
+      const made = await keysFor(sub);
+      const answer = await sealRelease({
+        target: { clientId: credentials.clientId, returnTo, state },
+        request: key,
+        appKey: made.appKey,
+        sub,
+        signingKey: made.signing,
+        signingPublic: made.signingPublic,
+        now: now(),
+      });
+      const fragment = new URLSearchParams({ sv_key: answer.key, sv_sig: answer.sig, state });
+      return `${returnTo.split('#')[0]}#${fragment.toString()}`;
+    },
+    resetKeys(sub) {
+      const found = madeKeys.get(sub);
+      if (found) found.fresh = false;
     },
     signIn(sub) {
       if (!people.has(sub)) people.set(sub, { sub, name: sub, picture: null, active: true });

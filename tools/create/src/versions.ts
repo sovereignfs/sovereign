@@ -12,7 +12,7 @@ export const APP_DEPENDENCIES = {
   // The sign-in: the package's preset, pages' flows and core as a way in, on better-auth at the one version the package names.
   // The database driver for a SQLite file and sqld (`@sovereignfs/auth/database`); pg is PostgreSQL's.
   '@libsql/client': '^0.18.0',
-  '@sovereignfs/auth': '^0.6.0',
+  '@sovereignfs/auth': '^0.8.0',
   '@sovereignfs/config': '^0.1.0',
   // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use; 0.4 adds the device vault, which the
   // template does not turn on (RFC 0012).
@@ -28,8 +28,8 @@ export const APP_DEPENDENCIES = {
   // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, 0.110 the Markdown round-trip check, and 0.111 the device vault's screens,
   // which `@sovereignfs/pwa` 0.4 needs.
   '@sovereignfs/ui': '^0.111.0',
-  'better-auth': '1.7.27',
-  next: '^16.4.6',
+  'better-auth': '1.7.30',
+  next: '^16.5.2',
   pg: '^8.23.1',
   react: '^19.3.1',
   'react-dom': '^19.3.1',
@@ -60,7 +60,7 @@ export const CREATE_VERSION: string = pkg.version;
  * The commit of sovereignfs/sovereign whose shared workflows (`app-promotion.yml`, `app-release.yml`) an app calls. Moved here, by a
  * commit of its own, when they change; an app takes it with its next `npm create @sovereignfs sync`.
  */
-export const SHARED_WORKFLOWS_REF = 'ef1ddb5f623ba702fc34c8769b4b2f98c6f61ed8';
+export const SHARED_WORKFLOWS_REF = 'ca67af3c6bfe15b9a8d29c51fe0120f3312dea61';
 
 /**
  * The managers an app made with pnpm or Yarn pins in its `packageManager` field, which corepack reads in the image and in CI. pnpm is the one

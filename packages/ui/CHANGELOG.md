@@ -14,6 +14,19 @@ history and tags.
   `FormLayout` (a form's fields, its buttons, then what came of it) and `List` with `ListRow` (a framed list, each row with its
   actions). The gaps are five names, `xs` to `xl` (`LayoutGap`), over `--sv-space-1` to `--sv-space-5`. The guide has a settings page
   and a list written whole with them.
+- `Wordmark`: an app's name as its mark and its link home, for the `brand` of `AppFrame` and `Header`. It is the block each app kept a copy
+  of, so an app can delete its own.
+- `AppFrame` takes a second column of navigation (`secondary`), beside the sidebar on a wide screen and in the drawer on a phone.
+- `AppSidebar`: a row may have a `dot` of a colour in place of an icon.
+- `MobileFooter`, and so `AppFrame`'s `footer`: `renderLink`, for a router's own link. Without it a footer link loads the whole page.
+- `PageHeader`: `onClose` (and `closeLabel`), a cross on a wide screen and the back button on a phone.
+- `HeaderFooterLayout`: `headerHeight` and `footerHeight` may be `'auto'`, the height of what is in them.
+
+### Changed
+
+- `AppSidebar` tells `onNavigate` of its _+ New …_ row also when it calls `onClick`, so `AppFrame`'s drawer closes on it. An app that gave the
+  row a false address to have that can take it away.
+- A `PageHeader` that is a part of a `Stack` has the stack's gap under it, and not its own margin as well.
 
 ## [0.111.2] - 2026-12-16
 

@@ -97,7 +97,7 @@ describe('AppSidebar', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('calls the action, tells the app a row was followed, and uses its links', () => {
+  it('calls the action, tells the app a row or the action was followed, and uses its links', () => {
     const onNavigate = vi.fn();
     render(
       <AppSidebar
@@ -114,10 +114,25 @@ describe('AppSidebar', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'New list' }));
     expect(newList).toHaveBeenCalled();
+    // It opens something over the page: a phone's drawer must not stay under it.
+    expect(onNavigate).toHaveBeenCalledTimes(1);
     const cards = screen.getByRole('link', { name: 'Cards' });
     expect(cards.hasAttribute('data-app-link')).toBe(true);
     fireEvent.click(cards);
-    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws a dot in its colour in place of an icon, on a rail too', () => {
+    const trips = [{ id: 't', items: [{ id: 'a', label: 'Porto', dot: '#059669', href: '/t/a' }] }];
+    for (const state of ['full', 'rail'] as const) {
+      const { container, unmount } = render(
+        <AppSidebar blocks={trips} state={state} aria-label="Waymark" />,
+      );
+      expect(container.querySelector<HTMLElement>('.dot')?.style.color).toBe('rgb(5, 150, 105)');
+      expect(container.querySelector('.initial')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Porto' })).toBeTruthy();
+      unmount();
+    }
   });
 
   it('has the rail button only when given, named for what it does', () => {

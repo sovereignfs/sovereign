@@ -100,4 +100,33 @@ describe('PageHeader', () => {
 
     expect(screen.getByRole('button', { name: 'Invite user' })).toBeDefined();
   });
+
+  it('web: closes with a cross after the action, named as asked', () => {
+    const onClose = vi.fn();
+    render(
+      <PageHeader
+        title="Milk"
+        action={<button type="button">Share</button>}
+        onClose={onClose}
+        closeLabel="Close the item"
+      />,
+    );
+    expect(screen.getAllByRole('button').map((each) => each.getAttribute('aria-label'))).toEqual([
+      null,
+      'Close the item',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Close the item' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+
+  it('mobile: closes with the back button and no cross', () => {
+    matches = true;
+    installMatchMedia();
+    const onClose = vi.fn();
+    render(<PageHeader title="Milk" onClose={onClose} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

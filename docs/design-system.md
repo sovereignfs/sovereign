@@ -1470,7 +1470,7 @@ A row that is itself one button is `Item`, one that is ticked is `CheckableListR
 The web top bar: on the left, an optional `leading` control (an app's sidebar button), then the brand,
 then an optional active plugin; on the right, in this order, `launcher`, `notifications` and
 `avatarMenu`, each drawn only when given. The brand is core's badge (an instance's logo or its initial,
-linking to `homeHref`) unless an app gives its own wordmark as `brand`, already built and with its own
+linking to `homeHref`) unless an app gives its own wordmark (`Wordmark`) as `brand`, already built and with its own
 link home:
 
 ```tsx
@@ -1478,7 +1478,7 @@ link home:
   instanceName="Shopper"
   homeHref="/"
   leading={<SidebarButton />}
-  brand={<Link href="/">Shopper</Link>}
+  brand={<Wordmark name="Shopper" renderLink={(props) => <Link {...props} />} />}
   avatarMenu={<AccountMenu placement="header" {...userProps} />}
 />
 ```
@@ -1520,7 +1520,8 @@ const sidebar = useAppSidebar('shopper', pathname === '/' ? 'home' : 'page');
 
 Blocks have an optional heading and an optional trailing _+ New …_ row; a row has an optional icon
 (on a rail a row with none shows its first letter), drawn in `iconColor` when given (the icon only,
-never a background or the text), a `count` and a `description` under its label. On a rail each row is
+never a background or the text) or a `dot` of a colour in its place, a `count` and a `description` under
+its label. A phone's drawer closes when a row or the _+ New …_ row is followed, also when it opens a dialog. On a rail each row is
 named by its label, which the pointer shows as the browser's own tooltip. Every word is the app's.
 
 ### `Barcode`
@@ -1552,7 +1553,7 @@ fit: the first paint is right on either screen before any script runs.
 <AppFrame
   appId="shopper"
   name="Shopper"
-  brand={<Link href="/">shopper.</Link>}
+  brand={<Wordmark name="Shopper" renderLink={(props) => <Link {...props} />} />}
   pageKind={pathname === '/' ? 'home' : 'page'}
   blocks={blocks}
   renderLink={(item, props) => <Link {...props} />}
@@ -1562,6 +1563,7 @@ fit: the first paint is right on either screen before any script runs.
     rightIcons: [cards],
     launcherLabel: 'Lists',
     launcherIcon: <Icon name="list" aria-hidden />,
+    renderLink: (_item, props) => <Link {...props} />,
   }}
   detail={item ? <ItemColumn item={item} /> : undefined}
 >
@@ -1573,6 +1575,21 @@ It is the shell root (`#sv-app-shell`) overlays portal into, and it publishes th
 footer's heights (`--sv-shell-header-height`, `--sv-dialog-inset-top`, `--sv-shell-footer-height`) so
 that dialogs, drawers, toasts and a floating button clear them. Its own words (`labels`) are English by
 default.
+
+A second column of navigation, such as the lists of the place a person is in, is `secondary`: beside the
+sidebar on a wide screen, and in the drawer under the blocks on a phone. Its content may be a function,
+given a `close` to call when something in it is chosen:
+
+```tsx
+<AppFrame
+  secondary={{ label: 'Lists', content: (close) => <DeskLists onChoose={close} /> }}
+  // …
+/>
+```
+
+The right column's own title is a `PageHeader` with `onClose`: a cross on a wide screen, the back button on
+a phone, where the column covers the page. A page that is one area to the edges (a map, an editor) is a
+`HeaderFooterLayout` as the content, with `headerHeight="auto"` when its title may take two lines.
 
 ### `SourceEditor`
 
@@ -1730,7 +1747,8 @@ by `SwipableMobileCarousel`'s non-`Slide`-children check.
 
 The centered button opens the apps by default. An app whose middle button opens something of its own
 (Shopper's opens its lists) names it with `launcherLabel`, its accessible name, and draws it with
-`launcherIcon`; `onOpenApps` is still what it calls.
+`launcherIcon`; `onOpenApps` is still what it calls. Give `renderLink` the router's own link, or each icon
+with an `href` loads the whole page again.
 
 Both components own their own chrome — background, border, safe-area-aware
 padding, sticky positioning, and a 768px max-width (so neither stretches
@@ -2277,7 +2295,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `QrCode.stories.tsx`               | A module matrix drawn black on white in both themes; labelled for a screen reader                                                                                                                                                   |
 | `SettingsDialog.stories.tsx`       | Sections in groups; with search; capped (`fixed`); at phone width, the sections then one with a back arrow                                                                                                                          |
 | `AppSidebar.stories.tsx`           | Full; a rail; remembered on the device, hidden and shown again                                                                                                                                                                      |
-| `AppFrame.stories.tsx`             | A wide screen; with a right column; at phone width, the drawer from the footer                                                                                                                                                      |
+| `AppFrame.stories.tsx`             | A wide screen; with a right column; with a second column; at phone width, the drawer from the footer                                                                                                                                |
 | `Barcode.stories.tsx`              | Each of EAN-13, EAN-8, UPC-A, Code 128 and Code 39; a value that cannot be drawn                                                                                                                                                    |
 | `TokenGallery.stories.tsx`         | Live gallery of every `--sv-*` token tier — colours, space, typography, radius, icon sizes, shadows — read from computed styles                                                                                                     |
 | `MobilePatterns.stories.tsx`       | Mobile layout reference: breakpoints (640/768 px), constrained column, auto-adapting components, shell chrome anatomy (header/footer/drawer/search overlay), touch targets, safe-area insets, typography scale, readiness checklist |
@@ -2291,6 +2309,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `Grid.stories.tsx`                 | Two columns; as many as fit; on a phone                                                                                                                                                                                                                                                                 |
 | `Section.stories.tsx`              | Default; with a description and an action; divided on a page                                                                                                                                                                                                                                            |
 | `FormLayout.stories.tsx`           | One field; fields side by side with a message                                                                                                                                                                                                                                                           |
+| `Wordmark.stories.tsx`             | Default; letters that are not the name                                                                                                                                                                                                                                                                  |
 | `ListRow.stories.tsx`              | Default; with icons and long text, cut and wrapped; narrow                                                                                                                                                                                                                                              |
 | `Avatar.stories.tsx`               | Initials fallback; image src; sm/md/lg sizes                                                                                                                                                                                                                                                            |
 | `AppTile.stories.tsx`              | A link with tags; a grid with a wrapping name and no tags                                                                                                                                                                                                                                               |
@@ -2319,7 +2338,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `MemberMultiSelect.stories.tsx`    | Default checked/unchecked rows; with a per-row trailing `CurrencyInput`                                                                                                                                                                                                                                 |
 | `NavList.stories.tsx`              | `static` with an active item; `drilldown` mobile viewport; ungrouped; custom `renderLink`                                                                                                                                                                                                               |
 | `NavTabs.stories.tsx`              | Default; active tab; mobile horizontal-scroll viewport                                                                                                                                                                                                                                                  |
-| `PageHeader.stories.tsx`           | Title only; with description; with action slot                                                                                                                                                                                                                                                          |
+| `PageHeader.stories.tsx`           | Title only; with description; with action slot; closable                                                                                                                                                                                                                                                |
 | `Popover.stories.tsx`              | Four placements; trigger + content                                                                                                                                                                                                                                                                      |
 | `QuantityStepper.stories.tsx`      | Default; with unit; fractional step (0.5 kg); at minimum; with max; disabled                                                                                                                                                                                                                            |
 | `SegmentedControl.stories.tsx`     | Two and three options; controlled selection                                                                                                                                                                                                                                                             |

@@ -163,12 +163,18 @@ export { FormLayout } from './components/FormLayout/FormLayout';
 export type { FormLayoutProps } from './components/FormLayout/FormLayout';
 export { List, ListRow } from './components/ListRow/ListRow';
 export type { ListProps, ListRowProps } from './components/ListRow/ListRow';
+export { Wordmark } from './components/Wordmark/Wordmark';
+export type { WordmarkLinkProps, WordmarkProps } from './components/Wordmark/Wordmark';
 export { Header } from './components/Header/Header';
 export type { HeaderProps, HeaderPlugin } from './components/Header/Header';
 export { MobileHeader } from './components/MobileHeader/MobileHeader';
 export type { MobileHeaderProps } from './components/MobileHeader/MobileHeader';
 export { MobileFooter } from './components/MobileFooter/MobileFooter';
-export type { MobileFooterProps, FooterIcon } from './components/MobileFooter/MobileFooter';
+export type {
+  MobileFooterProps,
+  FooterIcon,
+  FooterLinkProps,
+} from './components/MobileFooter/MobileFooter';
 export { MobileAppsDrawer } from './components/MobileAppsDrawer/MobileAppsDrawer';
 export type {
   MobileAppsDrawerProps,
@@ -219,7 +225,12 @@ export type { BarcodeProps } from './components/Barcode/Barcode';
 export { encodeBarcode, gs1CheckDigit } from './components/Barcode/encode';
 export type { BarcodeFormat, EncodedBarcode } from './components/Barcode/encode';
 export { AppFrame } from './components/AppFrame/AppFrame';
-export type { AppFrameFooter, AppFrameLabels, AppFrameProps } from './components/AppFrame/AppFrame';
+export type {
+  AppFrameFooter,
+  AppFrameLabels,
+  AppFrameProps,
+  AppFrameSecondary,
+} from './components/AppFrame/AppFrame';
 export { AppSidebar } from './components/AppSidebar/AppSidebar';
 export type {
   AppSidebarAction,

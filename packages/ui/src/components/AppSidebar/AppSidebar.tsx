@@ -14,6 +14,8 @@ export interface AppSidebarItem {
   icon?: IconName;
   /** The icon's colour (an app's or a person's `#rrggbb`), drawn on the ordinary surface: never a background or the text's. */
   iconColor?: string;
+  /** A dot in this colour in place of an icon, for a thing whose colour is its mark (a trip, a calendar). It stands on a rail too. */
+  dot?: string;
   /** A count after the label, such as what is still open. */
   count?: ReactNode;
   /** A second line under the label, such as whose it is. */
@@ -62,7 +64,7 @@ export interface AppSidebarProps {
   railLabels?: readonly [string, string];
   /** Anything under the blocks, before the rail button. */
   footer?: ReactNode;
-  /** Told when a row or an action is followed: a drawer closes on it. */
+  /** Told when a row or an action is followed, whether it goes somewhere or opens something: a drawer closes on it. */
   onNavigate?: () => void;
   renderLink?: (
     item: AppSidebarItem | AppSidebarAction,
@@ -174,6 +176,8 @@ function Row({
         >
           <Icon name={item.icon} size="sm" aria-hidden />
         </span>
+      ) : item.dot ? (
+        <span className={styles.dot} style={{ color: item.dot }} aria-hidden />
       ) : (
         <span className={styles.initial} aria-hidden>
           {initialOf(item.label)}
@@ -262,7 +266,7 @@ function ActionRow({
   );
   const onClick = () => {
     action.onClick?.();
-    if (action.href !== undefined) onNavigate?.();
+    onNavigate?.();
   };
   const name = rail ? action.label : undefined;
   let row: ReactElement;

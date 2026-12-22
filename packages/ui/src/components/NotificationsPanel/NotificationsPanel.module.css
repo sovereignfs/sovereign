@@ -20,19 +20,23 @@
   }
 }
 
+/* On the bell's shoulder, measured from the middle of the button: the button is larger under a finger and the bell is not. A long count
+   grows away from the bell. The ring keeps the two apart. */
 .badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
+  top: calc(50% - 16px);
+  left: calc(50% + 1px);
+  box-shadow: 0 0 0 1.5px var(--sv-color-surface);
+  box-sizing: border-box;
+  min-width: 14px;
+  height: 14px;
   padding: 0 3px;
   background: var(--sv-color-error-text);
   color: var(--sv-color-surface);
   border-radius: var(--sv-radius-full);
   font-size: var(--sv-font-size-2xs);
   font-weight: var(--sv-font-weight-bold);
-  line-height: 16px;
+  line-height: 14px;
   text-align: center;
   pointer-events: none;
 }

@@ -74,3 +74,13 @@
   margin-left: auto;
   flex-shrink: 0;
 }
+
+/* An icon's button has room around the icon and the picture has none, so it needs more beside it to look as far from the bell as the bell
+   is from the launcher. */
+.avatar {
+  display: flex;
+}
+
+.avatar:not(:first-child) {
+  margin-inline-start: var(--sv-space-2);
+}

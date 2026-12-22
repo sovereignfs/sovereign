@@ -108,7 +108,7 @@ export function Header({
       <div className={styles.right}>
         {launcher}
         {notifications}
-        {avatarMenu}
+        {avatarMenu && <div className={styles.avatar}>{avatarMenu}</div>}
       </div>
     </header>
   );

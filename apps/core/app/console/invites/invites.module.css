@@ -63,11 +63,24 @@
   color: var(--sv-color-text-muted);
 }
 
+/* One line each: the table scrolls to the side where they do not all fit. */
+.line {
+  white-space: nowrap;
+}
+
+/* Who sent it, under whom it is for. */
+.by {
+  display: block;
+  color: var(--sv-color-text-muted);
+  font-size: var(--sv-font-size-caption);
+}
+
 .rowActions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sv-space-2);
-  flex-wrap: wrap;
+  white-space: nowrap;
 }
 
 .hidden {

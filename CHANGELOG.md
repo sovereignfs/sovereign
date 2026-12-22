@@ -16,6 +16,12 @@ history and tags.
 
 ### Fixed
 
+- On a phone, the Console's Invites page was wider than the screen once an invitation was waiting.
+- Spacing and alignment across the account pages, the Console, consent and the recovery kit; dates and buttons in the Console's tables keep
+  to one line; files, and the apps that may send notifications or email, are framed lists like the others.
+- Asking to cancel an invitation offers "Keep it" and "Cancel invitation", not two buttons that say cancel.
+- In the dark theme warnings, errors and other notices are quiet tints, not strong blocks of colour.
+- Core no longer logs an error each time someone signs out.
 - In the dark theme the scrollbars, and what else the browser draws itself, are dark too.
 
 ## [0.150.0] - 2026-12-22

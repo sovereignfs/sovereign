@@ -54,7 +54,6 @@ export default async function InvitesPage() {
             <TableRow>
               <TableHeaderCell>Email address</TableHeaderCell>
               <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell>Invited by</TableHeaderCell>
               <TableHeaderCell>Sent</TableHeaderCell>
               <TableHeaderCell>
                 <span className={styles.hidden}>Actions</span>
@@ -66,7 +65,14 @@ export default async function InvitesPage() {
               const expired = invite.expiresAt !== undefined && invite.expiresAt <= now;
               return (
                 <TableRow key={invite.id}>
-                  <TableCell>{invite.email}</TableCell>
+                  <TableCell>
+                    {invite.email}
+                    <span className={styles.by}>
+                      {invite.invitedBy === undefined
+                        ? 'By an account since removed'
+                        : `By ${invite.invitedBy}`}
+                    </span>
+                  </TableCell>
                   <TableCell>
                     {expired ? (
                       <StatusBadge status="warning">
@@ -81,10 +87,9 @@ export default async function InvitesPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <span className={styles.muted}>{invite.invitedBy ?? 'Account removed'}</span>
-                  </TableCell>
-                  <TableCell>
-                    <span className={styles.muted}>{formatTime(invite.createdAt)}</span>
+                    <span className={`${styles.muted} ${styles.line}`}>
+                      {formatTime(invite.createdAt)}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <span className={styles.rowActions}>

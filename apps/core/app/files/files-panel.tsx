@@ -2,7 +2,17 @@
 
 import { useRouter } from 'next/navigation';
 import { startTransition, useActionState, useState } from 'react';
-import { Alert, Button, ConfirmDialog, EmptyState, FileDropzone, Progress } from '@sovereignfs/ui';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  FileDropzone,
+  List,
+  ListRow,
+  Progress,
+  Stack,
+} from '@sovereignfs/ui';
 import { deleteFileAction, type DeleteFileResult } from './actions';
 import styles from '../security/security.module.css';
 import listStyles from './files.module.css';
@@ -85,13 +95,13 @@ export function FilesPanel({
 
   return (
     <>
-      <div>
+      <Stack gap="sm">
         <Progress value={full} label="How much of your space is used" />
         <p className={styles.footer}>
           {usage.files} of {usage.quota.files} files, {sizeOf(usage.bytes)} of{' '}
           {sizeOf(usage.quota.bytes)} used.
         </p>
-      </div>
+      </Stack>
       <FileDropzone
         ariaLabel="A file to keep in your account"
         label={sending ? `Sending ${sending}…` : 'Choose a file'}
@@ -107,11 +117,11 @@ export function FilesPanel({
           description="Files you add are kept here, and nobody else can open them."
         />
       ) : (
-        <ul className={listStyles.list}>
+        <List aria-label="Your files">
           {files.map((file) => (
             <FileItem key={file.id} file={file} timeZone={timeZone} />
           ))}
-        </ul>
+        </List>
       )}
     </>
   );
@@ -125,9 +135,9 @@ function FileItem({ file, timeZone }: { file: FileRow; timeZone: string | null |
   );
 
   return (
-    <li className={listStyles.item}>
-      <div className={listStyles.about}>
-        <p className={listStyles.name}>
+    <>
+      <ListRow
+        title={
           <a
             className={listStyles.link}
             href={`/api/files/${file.id}`}
@@ -135,16 +145,14 @@ function FileItem({ file, timeZone }: { file: FileRow; timeZone: string | null |
           >
             {file.name}
           </a>
-        </p>
-        <p className={styles.footer}>
-          {sizeOf(file.size)}, added {writtenDate(file.createdAt, timeZone)}.
-        </p>
-      </div>
-      <div className={listStyles.actions}>
-        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-          Delete
-        </Button>
-      </div>
+        }
+        description={`${sizeOf(file.size)}, added ${writtenDate(file.createdAt, timeZone)}`}
+        actions={
+          <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>
+            Delete
+          </Button>
+        }
+      />
       <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}
@@ -161,6 +169,6 @@ function FileItem({ file, timeZone }: { file: FileRow; timeZone: string | null |
           })
         }
       />
-    </li>
+    </>
   );
 }

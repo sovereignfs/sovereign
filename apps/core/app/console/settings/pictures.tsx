@@ -82,7 +82,7 @@ export function Pictures({ images, canEdit }: { images: Shown; canEdit: boolean 
   }
 
   return (
-    <Stack>
+    <Stack gap="xl">
       {PICTURES.map(({ kind, label, hint, dark, png }) => {
         const image = current[kind];
         const id = `picture-${kind}`;

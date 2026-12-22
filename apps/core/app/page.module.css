@@ -25,7 +25,15 @@
   margin-top: var(--sv-space-8);
 }
 
-/* The way back to the launcher from a page beneath it. */
+/* The way back to the launcher from a page beneath it: clear of the header, and close to the title it is for. */
+.backRow {
+  margin-top: var(--sv-space-4);
+}
+
+.backRow + .title {
+  margin-top: 0;
+}
+
 .back {
   display: inline-flex;
   align-items: center;

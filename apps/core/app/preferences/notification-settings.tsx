@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Alert, Button, Toggle } from '@sovereignfs/ui';
+import { Alert, Button, List, ListRow, Toggle } from '@sovereignfs/ui';
 import styles from '../security/security.module.css';
 import { clearNotificationsAction, setAppNotificationsAction } from './notification-actions';
 
@@ -47,23 +47,28 @@ export function NotificationSettings({ apps }: { apps: App[] }) {
         Notifications
       </h2>
       {apps.length === 0 ? (
-        <p>No app you use can send you notifications.</p>
+        <p className={styles.text}>No app you use can send you notifications.</p>
       ) : (
         <>
-          <p>These apps can send you notifications. Switch one off to stop them.</p>
-          <ul aria-label="Apps that can send you notifications" className={styles.passkeys}>
+          <p className={styles.text}>
+            These apps can send you notifications. Switch one off to stop them.
+          </p>
+          <List aria-label="Apps that can send you notifications">
             {apps.map((app) => (
-              <li key={app.clientId} className={styles.row}>
-                <span className={styles.key}>{app.name}</span>
-                <Toggle
-                  aria-label={`Notifications from ${app.name}`}
-                  checked={enabled.get(app.clientId) ?? true}
-                  disabled={pending}
-                  onChange={(on) => toggle(app.clientId, on)}
-                />
-              </li>
+              <ListRow
+                key={app.clientId}
+                title={app.name}
+                actions={
+                  <Toggle
+                    aria-label={`Notifications from ${app.name}`}
+                    checked={enabled.get(app.clientId) ?? true}
+                    disabled={pending}
+                    onChange={(on) => toggle(app.clientId, on)}
+                  />
+                }
+              />
             ))}
-          </ul>
+          </List>
         </>
       )}
       <div>

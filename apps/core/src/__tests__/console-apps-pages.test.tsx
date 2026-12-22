@@ -153,7 +153,7 @@ describe('the list of apps', () => {
     list.mockResolvedValue([app('c1'), app('c2')]);
     managedClientIds.mockResolvedValue(new Set(['c2']));
     const text = visible(renderToStaticMarkup(await AppsPage()));
-    expect(text.match(/managed from the command line/g)).toHaveLength(1);
+    expect(text.match(/Managed from the command line/g)).toHaveLength(1);
     expect(text).not.toMatch(/client/i);
   });
 

@@ -86,7 +86,7 @@ export default async function AppsPage() {
                     {app.name}
                   </Link>
                   {managed.has(app.clientId) ? (
-                    <span className={styles.muted}> · managed from the command line</span>
+                    <span className={styles.managed}>Managed from the command line</span>
                   ) : null}
                 </TableCell>
                 <TableCell>
@@ -102,7 +102,7 @@ export default async function AppsPage() {
                   </span>
                 </TableCell>
                 <TableCell>
-                  <span className={styles.muted}>
+                  <span className={`${styles.muted} ${styles.line}`}>
                     {app.createdAt ? formatTime(app.createdAt.getTime()) : ''}
                   </span>
                 </TableCell>
@@ -118,7 +118,7 @@ export default async function AppsPage() {
         also add shortcuts of their own, which only they see.
       </p>
       {shortcuts.length === 0 ? (
-        <p className={styles.muted}>No shortcuts for everyone yet.</p>
+        <p className={styles.lead}>No shortcuts for everyone yet.</p>
       ) : (
         <Table>
           <TableHead>

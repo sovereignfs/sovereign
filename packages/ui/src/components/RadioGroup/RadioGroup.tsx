@@ -1,7 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import styles from './RadioGroup.module.css';
+import { cn } from '../../lib/cn';
+import { choiceBox, choiceInput } from '../../lib/choice';
 
 export interface RadioGroupItem {
   label: string;
@@ -28,7 +29,7 @@ export interface RadioGroupProps {
 }
 
 /**
- * RadioGroup — single-select list of options.
+ * RadioGroup — single-select list of options. From shadcn/ui's `radio-group`.
  *
  * Renders real `<input type="radio">` elements sharing one `name`, visually
  * hidden behind a custom circle (same technique as `Checkbox`). Keyboard
@@ -61,7 +62,8 @@ export function RadioGroup({
       aria-describedby={ariaDescribedBy}
       aria-invalid={ariaInvalid}
       aria-required={required}
-      className={[styles.root, className].filter(Boolean).join(' ')}
+      data-slot="radio-group"
+      className={cn('ui:flex ui:flex-col ui:gap-2', className)}
     >
       {items.map((item) => {
         const checked = item.value === value;
@@ -72,11 +74,12 @@ export function RadioGroup({
           <label
             key={item.value}
             htmlFor={inputId}
-            className={[styles.option, itemDisabled ? styles.disabled : '']
-              .filter(Boolean)
-              .join(' ')}
+            className={cn(
+              'ui:inline-flex ui:items-center ui:gap-2',
+              itemDisabled ? 'ui:opacity-50 ui:cursor-not-allowed' : 'ui:cursor-pointer',
+            )}
           >
-            <span className={[styles.circle, checked ? styles.checked : ''].join(' ')}>
+            <span className={cn(choiceBox(checked, ariaInvalid), 'ui:rounded-full')}>
               <input
                 id={inputId}
                 type="radio"
@@ -85,12 +88,14 @@ export function RadioGroup({
                 checked={checked}
                 disabled={itemDisabled}
                 required={required}
-                className={styles.input}
+                className={choiceInput}
                 onChange={() => onChange(item.value)}
               />
-              {checked && <span className={styles.dot} />}
+              {checked && (
+                <span className="ui:pointer-events-none ui:size-2 ui:rounded-full ui:bg-current" />
+              )}
             </span>
-            <span className={styles.optionLabel}>{item.label}</span>
+            <span className="ui:text-sm ui:text-foreground ui:select-none">{item.label}</span>
           </label>
         );
       })}

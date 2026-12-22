@@ -27,6 +27,6 @@ describe('Label', () => {
         I agree
       </Label>,
     );
-    expect(screen.getByText('I agree').className).toContain('disabled');
+    expect(screen.getByText('I agree').dataset.disabled).toBe('true');
   });
 });

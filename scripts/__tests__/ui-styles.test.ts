@@ -69,6 +69,7 @@ describe('the classes of the design system', () => {
     expect(classProblems('"ui:bg-red-500"', css)).toHaveLength(1);
     expect(classProblems('"ui:bg-[#fff]"', css)).toHaveLength(1);
     expect(classProblems('"ui:h-9"', css)).toHaveLength(1);
+    expect(classProblems('"ui:h-[36px]"', css)[0]).toContain("a control's height");
     expect(classProblems('"dark:bg-muted"', css)).toHaveLength(1);
   });
 });

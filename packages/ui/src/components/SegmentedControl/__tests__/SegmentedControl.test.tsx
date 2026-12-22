@@ -58,6 +58,29 @@ describe('SegmentedControl', () => {
         aria-label="Role"
       />,
     );
-    expect((container.firstChild as HTMLElement).className).toContain('sm');
+    expect((container.firstChild as HTMLElement).dataset.size).toBe('sm');
+  });
+
+  it('is one stop for Tab, and the arrow keys choose, going round at the ends', () => {
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl value="user" onChange={onChange} options={options} aria-label="Role" />,
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios.filter((radio) => radio.tabIndex === 0)).toEqual([
+      screen.getByRole('radio', { checked: true }),
+    ]);
+    const at = options.findIndex((option) => option.value === 'user');
+    fireEvent.keyDown(radios[at] as HTMLElement, { key: 'ArrowRight' });
+    const next = (at + 1) % options.length;
+    expect(onChange).toHaveBeenLastCalledWith(options[next]?.value);
+    expect(document.activeElement).toBe(radios[next]);
+    fireEvent.keyDown(radios[0] as HTMLElement, { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith(options.at(-1)?.value);
+  });
+
+  it('can be reached with Tab when nothing is chosen', () => {
+    render(<SegmentedControl value="" onChange={() => {}} options={options} aria-label="Role" />);
+    expect(screen.getAllByRole('radio').map((radio) => radio.tabIndex)[0]).toBe(0);
   });
 });

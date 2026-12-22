@@ -830,21 +830,9 @@ hover guard, and active state so the two stay visually identical.
 - **Hit-area expansion, not box growth.** <a id="gap-checkbox-hit-area"></a>
   The visible box stays 18px (task rows align it to the pixel against header
   icons — growing the box would shift layout). The invisible native
-  `<input type="checkbox">`, which already covers the box via `position:
-absolute; inset: 0`, expands past the box's edges under `@media (pointer:
-coarse)`:
-
-  ```css
-  .box {
-    --checkbox-box-size: 18px;
-  }
-
-  @media (pointer: coarse) {
-    .input {
-      inset: calc((var(--checkbox-box-size) - var(--sv-touch-target-min, 44px)) / 2);
-    }
-  }
-  ```
+  `<input type="checkbox">` lies over the box, centred on it, and is as large as
+  a touch target under `@media (pointer: coarse)` (`src/lib/choice.ts`, which
+  `RadioGroup` shares).
 
 Both expansions gate on `(pointer: coarse)` — the **primary** pointer, not
 `(any-pointer: coarse)`. A touchscreen laptop with a mouse/trackpad as its

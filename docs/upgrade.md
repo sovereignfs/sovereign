@@ -17,6 +17,7 @@ Components are drawn from shadcn/ui's source, on Base UI. Names and props are th
   did. A button says what it is in `data-variant` and `data-size`, a dialog in `data-size`.
 - **A menu is no longer drawn where it stands in the page** but in the shell's root, as dialogs are. A stylesheet that reached it through
   an ancestor does not any more.
+- **A `Checkbox` given no `id` has one made for it,** and no longer `checkbox-` with its label. Give it an `id` if something looks for it.
 - **Two packages install with it:** `@base-ui/react` and `class-variance-authority`.
 
 ### 0.89.0

@@ -1,7 +1,31 @@
 {
   "style": "base-nova",
   "components": {
+    "alert": {
+      "taken": "2026-12-22"
+    },
+    "aspect-ratio": {
+      "taken": "2026-12-22"
+    },
+    "avatar": {
+      "taken": "2026-12-22"
+    },
+    "badge": {
+      "taken": "2026-12-22"
+    },
+    "breadcrumb": {
+      "taken": "2026-12-22"
+    },
     "button": {
+      "taken": "2026-12-22"
+    },
+    "button-group": {
+      "taken": "2026-12-22"
+    },
+    "card": {
+      "taken": "2026-12-22"
+    },
+    "checkbox": {
       "taken": "2026-12-22"
     },
     "dialog": {
@@ -10,16 +34,55 @@
     "dropdown-menu": {
       "taken": "2026-12-22"
     },
+    "empty": {
+      "taken": "2026-12-22"
+    },
     "field": {
       "taken": "2026-12-22"
     },
     "input": {
       "taken": "2026-12-22"
     },
+    "item": {
+      "taken": "2026-12-22"
+    },
+    "kbd": {
+      "taken": "2026-12-22"
+    },
     "label": {
       "taken": "2026-12-22"
     },
+    "native-select": {
+      "taken": "2026-12-22"
+    },
+    "pagination": {
+      "taken": "2026-12-22"
+    },
+    "progress": {
+      "taken": "2026-12-22"
+    },
+    "radio-group": {
+      "taken": "2026-12-22"
+    },
     "separator": {
+      "taken": "2026-12-22"
+    },
+    "slider": {
+      "taken": "2026-12-22"
+    },
+    "spinner": {
+      "taken": "2026-12-22"
+    },
+    "switch": {
+      "taken": "2026-12-22"
+    },
+    "table": {
+      "taken": "2026-12-22"
+    },
+    "textarea": {
+      "taken": "2026-12-22"
+    },
+    "toggle-group": {
       "taken": "2026-12-22"
     }
   }

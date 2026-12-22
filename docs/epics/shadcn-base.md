@@ -106,7 +106,7 @@ the same 64.3 KB. The four choices of the look stay as they were, so there is no
 has a red border, and a label stands 6px from its field, not 4. The browser run found what the unit tests had not: focus going back to the trigger of a
 menu opened from the keyboard, and an endless loop on closing a dialog in Safari's engine; both have a rule in `overlay-shell.ts` now.
 
-#### 📋 23.6 — Controls
+#### ✅ 23.6 — Controls
 
 **Goal:** Everything a person fills in is on the new base.
 
@@ -114,7 +114,7 @@ menu opened from the keyboard, and an endless loop on closing a dialog in Safari
 
 **Dependencies:** 23.5
 
-#### 📋 23.7 — Display `[parallel]`
+#### ✅ 23.7 — Display `[parallel]`
 
 **Goal:** What only shows something is on the new base, and still needs no script.
 

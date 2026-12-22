@@ -16,11 +16,15 @@ reaches into a component's markup should look at.
 - `Menu` stays inside the window: where it would not fit under its trigger it opens above it, and it is no longer cut off by a
   container that scrolls.
 - `OverlayHeader` has a `variant` for the header of a dialog.
+- `SegmentedControl` answers the keyboard as native radios do: one stop for Tab, and the arrow keys, Home and End choose.
 
 ### Changed
 
 - `Button`, `ButtonLink`, `Input`, `FormField`, `Menu`, `Dialog`: rebuilt. A field with `aria-invalid` has a red border, and a label
   stands 6px from its field, not 4.
+- Rebuilt too: `Textarea`, `Label`, `Select`, `Checkbox`, `RadioGroup`, `Toggle`, `SegmentedControl`, `Slider`, `ButtonGroup`, `Alert`,
+  `Badge`, `Avatar`, `Card`, `EmptyState`, `Item`, `Kbd`, `Progress`, `Spinner`, `Table`, `Pagination`, `Breadcrumb`, `Typography`,
+  `AspectRatio`. A chosen radio is filled, as a ticked checkbox is, and the icon of an `EmptyState` stands on a tile.
 - A floating `Menu` is a `menu` and no longer a `dialog` with a `menu` in it, for a screen reader and for a test that looks for it.
 - The package has two dependencies, `@base-ui/react` and `class-variance-authority`, which install with it.
 
@@ -28,6 +32,9 @@ reaches into a component's markup should look at.
 
 - Closing an overlay whose own content took focus first did not end, in Safari above all.
 - One press of Escape could close two overlays, one over the other.
+- Under a finger, the part of a `Checkbox` that can be pressed stood beside the box and not over it: pressing the box itself did nothing.
+  It is now a full touch target, centred on the box, and a `RadioGroup`'s is too.
+- Two `Checkbox`es with the same label on a page: pressing the second's label ticked the first. Each has an `id` of its own now.
 
 ## [0.113.0] - 2026-12-22
 

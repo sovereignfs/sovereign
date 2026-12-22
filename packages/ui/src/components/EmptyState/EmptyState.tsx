@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../Icon/Icon';
 import type { IconName } from '../Icon/Icon';
-import styles from './EmptyState.module.css';
+import { cn } from '../../lib/cn';
 
 export interface EmptyStateProps {
   icon?: IconName;
@@ -11,16 +11,25 @@ export interface EmptyStateProps {
   className?: string;
 }
 
+/** EmptyState — what a list or a page shows when it has nothing yet. From shadcn/ui's `empty`. */
 export function EmptyState({ icon, heading, description, action, className }: EmptyStateProps) {
   return (
-    <div className={[styles.root, className].filter(Boolean).join(' ')}>
+    <div
+      data-slot="empty-state"
+      className={cn(
+        'ui:flex ui:flex-col ui:items-center ui:justify-center ui:gap-3 ui:px-6 ui:py-12 ui:text-center',
+        className,
+      )}
+    >
       {icon && (
-        <span className={styles.icon}>
-          <Icon name={icon} size="lg" aria-hidden={true} />
+        <span className="ui:flex ui:items-center ui:justify-center ui:size-10 ui:rounded-lg ui:bg-muted ui:text-muted-foreground">
+          <Icon name={icon} size="md" aria-hidden={true} />
         </span>
       )}
-      <h2 className={styles.heading}>{heading}</h2>
-      {description && <p className={styles.description}>{description}</p>}
+      <h2 className="ui:m-0 ui:text-base ui:font-semibold ui:text-foreground">{heading}</h2>
+      {description && (
+        <p className="ui:m-0 ui:max-w-[36ch] ui:text-sm ui:text-muted-foreground">{description}</p>
+      )}
       {action}
     </div>
   );

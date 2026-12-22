@@ -21,7 +21,7 @@
   border-radius: var(--sv-radius-sm);
 }
 
-/* Visual box — matches Checkbox.module.css's .box/.checked/.tick. */
+/* Visual box — matches Checkbox's (lib/choice.ts). */
 .box {
   --checkbox-box-size: 18px;
   flex-shrink: 0;

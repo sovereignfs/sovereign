@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import type { TextareaHTMLAttributes } from 'react';
-import styles from './Textarea.module.css';
+import { cn } from '../../lib/cn';
+import { fieldBase, fieldBox, fieldText, fieldTouchText } from '../../lib/field';
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   /** Grows the field's own height to fit its content as it's typed, instead
@@ -30,8 +31,7 @@ function fitHeight(el: HTMLTextAreaElement) {
  * Textarea — the primitive multi-line text field. Presentational and
  * RSC-safe unless `autoGrow` is used (client-only, needs a layout
  * measurement). Forwards all native textarea props to the underlying
- * `<textarea>`. Styling references `--sv-*` tokens via CSS Modules; there
- * are no hardcoded values.
+ * `<textarea>`. From shadcn/ui's `textarea`.
  */
 export function Textarea({
   className,
@@ -70,13 +70,26 @@ export function Textarea({
     return () => observer.disconnect();
   }, [autoGrow]);
 
-  const classes = [
-    styles.textarea,
-    bare && styles.bare,
-    autoGrow && styles.textareaAutoGrow,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return <textarea ref={ref} rows={rows} className={classes} {...rest} />;
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      data-slot="textarea"
+      data-auto-grow={autoGrow || undefined}
+      data-bare={bare || undefined}
+      className={cn(
+        fieldBase,
+        fieldTouchText,
+        fieldText,
+        'ui:leading-[1.5]',
+        // Bare, the area is the field: it starts where `PageContainer`'s `sm` gutter does, under a bar that has it.
+        bare ? 'ui:h-full ui:p-4 ui:phone:p-3' : cn(fieldBox, 'ui:px-3 ui:py-2 ui:rounded-md'),
+        bare || autoGrow ? 'ui:resize-none' : 'ui:resize-y ui:disabled:resize-none',
+        // The height follows the text, so a scrollbar would only flash between the old height and the new.
+        autoGrow && 'ui:overflow-hidden',
+        className,
+      )}
+      {...rest}
+    />
+  );
 }

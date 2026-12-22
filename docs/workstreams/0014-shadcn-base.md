@@ -105,7 +105,8 @@ components from shadcn's source, which is research 0019's option B; the five go 
 
 ## Changelog
 
-| Version | Date       | Change                               |
-| ------- | ---------- | ------------------------------------ |
-| 0.1     | 2026-12-22 | Initial draft; accepted with Base UI |
-| 0.2     | 2026-12-22 | Leg 1 done                           |
+| Version | Date       | Change                                                                                                                                                     |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1     | 2026-12-22 | Initial draft; accepted with Base UI                                                                                                                       |
+| 0.2     | 2026-12-22 | Leg 1 done                                                                                                                                                 |
+| 0.3     | 2026-12-22 | Legs 2 to 5 done; leg 6 checked as far as it can be without a phone, a screen reader and a release. The prerelease in Tally waits for the owner to publish |

@@ -2,7 +2,7 @@
 
 |              |                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**   | Partially implemented (accepted 2026-12-22 with Base UI; the ground is done)                                                                      |
+| **Status**   | Partially implemented (accepted 2026-12-22 with Base UI; the components are done, not released, and no app has moved)                             |
 | **Date**     | December 2026                                                                                                                                     |
 | **Author**   | Claude Code (with `kasunben`)                                                                                                                     |
 | **Scope**    | `@sovereignfs/ui`: how its components are built, styled, packaged and kept up to date                                                             |

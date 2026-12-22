@@ -1,6 +1,6 @@
 'use server';
 
-import { requireCapability } from '../../src/auth/authorize';
+import { AuthorizationError, requireCapability } from '../../src/auth/authorize';
 import { getDatabase } from '../../src/database';
 import { getSettings, SETTINGS } from '../../src/settings';
 import {
@@ -102,6 +102,15 @@ export async function putAppKeysAction(app: VaultApp): Promise<VaultResult> {
 
 /** This session's secret (core-app §5.4): given to this session alone, while it is live. */
 export async function sessionSecretAction(): Promise<VaultResult<string | undefined>> {
-  const session = await requireCapability('profile:manage');
+  let session;
+  try {
+    session = await requireCapability('profile:manage');
+  } catch (error) {
+    // The sign-in page asks this to learn that nobody is signed in any more (`startAfresh`): an answer, not a failure to log.
+    if (error instanceof AuthorizationError && error.code === 'unauthenticated') {
+      return { ok: false, error: error.message };
+    }
+    throw error;
+  }
   return attempt(async () => (await vault()).sessionSecret(session.session.id, session.user.id));
 }

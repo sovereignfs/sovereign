@@ -1,18 +1,25 @@
 'use client';
 
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useMountTransition, usePrefersReducedMotion } from '../../motion';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import {
-  OVERLAY_MOTION_DURATION_MS,
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { cn } from '../../lib/cn';
+import {
+  claimEscape,
   useOverlayFocusCapture,
-  useOverlayKeyboardTrap,
   useOverlayPortalTarget,
   useOverlayScrollLock,
+  useOverlayStack,
 } from '../../overlay-shell';
 import { Icon } from '../Icon/Icon';
 import { OverlayHeader } from '../OverlayHeader/OverlayHeader';
-import styles from './Dialog.module.css';
 
 // undefined (the default, outside any Provider) means "no Dialog ancestor" —
 // distinct from a real setter function, so useOverlaySecondRow can silently
@@ -69,8 +76,7 @@ export function useOverlaySecondRow(node: ReactNode | null): boolean {
 // `fixed` (added for epic task 14.5, Account's vertical nav): a true fixed
 // box like `lg` — width AND height set, content never resizes it — but
 // capped rather than filling the viewport. Named distinctly from the
-// component's own always-applied `.panel` CSS class (Dialog.module.css),
-// not from `lg`'s own fixed-ness. For a plugin that needs a stable
+// `lg`'s own fixed-ness. For a plugin that needs a stable
 // footprint (e.g. one whose route tree includes a client-side redirect
 // through a near-empty intermediate page — `auto`/`sm`/`md`'s
 // content-driven sizing would visibly shrink to fit that empty page, then
@@ -130,36 +136,48 @@ export interface DialogProps {
   children: ReactNode;
 }
 
+/** What lasts as long as the panel is in the page, its way out included: the page behind does not scroll, and focus is in here. */
+function WhileShown({ panelRef }: { panelRef: RefObject<HTMLDivElement | null> }) {
+  useOverlayScrollLock(true);
+  useOverlayFocusCapture(panelRef, true);
+  return null;
+}
+
 /**
- * Dialog — a modal surface (scrim + panel) for overlay-shell plugins and any
- * plugin that needs a dismissable layer. Router-agnostic: the caller decides
- * what `onClose` does (the runtime's `@modal` slot wires it to `router.back()`).
+ * The panel's width and height for each size on a wide screen. `sm` and `md` are as tall as their content, up to a limit, and the content
+ * then scrolls; `auto` is as wide as its content too; `lg` and `fixed` hold still whatever is in them. None is larger than the window
+ * less its margin.
+ */
+const sizes: Record<DialogSize, string> = {
+  sm: 'ui:w-[24rem] ui:max-w-full ui:max-h-[min(28rem,100%)]',
+  md: 'ui:w-[36rem] ui:max-w-full ui:max-h-[min(42rem,100%)]',
+  auto: 'ui:w-fit ui:min-w-[min(24rem,100%)] ui:max-w-[min(48rem,100%)] ui:max-h-[min(48rem,100%)]',
+  fixed: 'ui:w-[64rem] ui:max-w-full ui:h-[44rem] ui:max-h-full',
+  lg: 'ui:w-full ui:h-full',
+};
+
+const FADE =
+  'ui:transition-opacity ui:duration-[var(--sv-motion-duration-base)] ui:ease-[var(--sv-motion-ease-out)]';
+const MOVE =
+  'ui:transition-[opacity,transform] ui:duration-[var(--sv-motion-duration-base)] ui:ease-[var(--sv-motion-ease-out)]';
+const CARD =
+  'ui:rounded-2xl ui:border ui:border-input ui:bg-card ui:[box-shadow:var(--sv-shadow-dialog)] ' +
+  'ui:data-starting-style:opacity-0 ui:data-starting-style:[transform:scale(0.96)] ui:data-ending-style:opacity-0 ui:data-ending-style:[transform:scale(0.96)]';
+/** On a phone the whole of the screen the frame leaves, which slides up as a page does. */
+const PHONE_PAGE =
+  'ui:phone:h-full ui:phone:w-full ui:phone:min-w-0 ui:phone:max-w-none ui:phone:max-h-none ui:phone:rounded-none ui:phone:border-0 ui:phone:bg-background ui:phone:[box-shadow:none] ' +
+  'ui:phone:data-starting-style:opacity-100 ui:phone:data-starting-style:[transform:translateY(100%)] ui:phone:data-ending-style:opacity-100 ui:phone:data-ending-style:[transform:translateY(100%)]';
+
+/**
+ * Dialog — a box over the page, which waits until it is closed: by Escape, a press outside it or its close button, each of which calls
+ * `onClose`. What that does is the caller's: a dialog that has an address goes back.
  *
- * Behaviour: Esc and scrim-click dismiss; focus moves into the panel on open and
- * is restored to the previously-focused element on close; Tab is trapped within
- * the panel. Styling references `--sv-*` tokens only; on mobile the panel becomes
- * a full-screen sheet regardless of `size`.
+ * Focus goes into it, stays in it and returns to what opened it; the page behind does not scroll. It is drawn in the shell's root and not
+ * where it stands in the tree, so it covers the window even when opened from another overlay: context and events follow the tree, while
+ * a stylesheet that reaches into it from an ancestor does not. On a phone it is the whole screen, unless `phone` is `card`.
  *
- * Renders through a portal into the shell root (`useOverlayPortalTarget`)
- * rather than where it sits in the tree, so its scrim and panel resolve
- * `position: fixed` against the viewport even when it is opened from inside
- * another overlay. React context and event bubbling follow the React tree,
- * not the DOM, so `useOverlaySecondRow` and a consumer's own click handlers
- * are unaffected; a CSS selector that reaches *into* the overlay from one of
- * its DOM ancestors is not, and has to target the overlay's own content
- * instead.
- *
- * Animated open/close: fade + scale on desktop, slide-up on mobile (matching
- * the "feels like a page push" framing of the mobile sheet). The `open`/
- * `onClose` API is unchanged — closing still stays mounted internally for the
- * exit transition before actually unmounting; `prefers-reduced-motion: reduce`
- * collapses both to near-instant.
- *
- * Three composition shapes, chosen by which of `header`/`footer` are passed:
- * Body only (both omitted — today's default), Header + Body (`header` only),
- * Header + Body + Footer (`header` and `footer`). Whichever of header/footer
- * are present render as non-scrolling flex siblings around `.content`, which
- * stays the only scrollable region in every shape.
+ * With `header` the title row is shown everywhere, with `footer` a row of buttons; both stay while the body scrolls. Behaviour from
+ * Base UI, look from shadcn/ui's `dialog`.
  */
 export function Dialog({
   open,
@@ -176,120 +194,128 @@ export function Dialog({
   children,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
-  const { mounted, phase } = useMountTransition(
-    open,
-    reducedMotion ? 0 : OVERLAY_MOTION_DURATION_MS,
-  );
   const [secondRow, setSecondRow] = useState<ReactNode | null>(null);
   const portalTarget = useOverlayPortalTarget();
+  const overlayId = useOverlayStack(open);
+  const card = phone === 'card';
 
-  useOverlayScrollLock(mounted);
-  // Gated on `mounted` (the panel is in the DOM) and the portal target, not on `open`: the panel does not exist until the
-  // portal mounts, and when `open` flips true it is not rendered until the next commit. A capture keyed on `open` would run
-  // against a null ref, both for a Dialog that mounts already open and for one opened later, and never move focus in. Focus
-  // goes back when the panel unmounts, after its exit animation.
-  useOverlayFocusCapture(panelRef, mounted && portalTarget !== null);
-  useOverlayKeyboardTrap(panelRef, open, onClose);
-
-  if (!mounted || !portalTarget) return null;
-  const isOpenPhase = phase === 'open';
-
-  // Rendered into the shell root rather than in place — see
-  // `useOverlayPortalTarget` for the nesting bug this fixes.
-  return createPortal(
-    // role="presentation" removes the scrim from the AT (it is purely visual).
-    // e.target check lets clicks inside the panel bubble without triggering dismiss.
-    // No onKeyDown here — useOverlayKeyboardTrap above already owns Escape via a
-    // document-level listener; a second handler here used to double-fire onClose
-    // per keypress (the keydown bubbles through this element on its way to
-    // document), which is exactly the kind of bug that turns a single Escape
-    // press into two router.back() calls for @modal-driven consumers.
-    <div
-      className={[
-        styles.scrim,
-        phone === 'card' && styles.scrimCard,
-        isOpenPhase && styles.scrimOpen,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+  return (
+    <DialogPrimitive.Root
+      open={open && portalTarget !== null}
+      // Focus is kept in and the rest hidden from a screen reader; the page's scroll is locked by `WhileShown`, with every other overlay's.
+      modal="trap-focus"
+      onOpenChange={(next, details) => {
+        if (next) return;
+        if (details.reason === 'escape-key' && !claimEscape(overlayId.current, details.event)) {
+          details.cancel();
+          return;
+        }
+        onClose();
       }}
     >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={ariaLabel ?? title}
-        tabIndex={-1}
-        className={[
-          styles.panel,
-          styles[size],
-          phone === 'card' && styles.card,
-          isOpenPhase && styles.panelOpen,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      >
-        {header ? (
-          /* header supersedes the mobile-only title bar below — OverlayHeader
-             itself has no internal breakpoint gating (see its own module
-             CSS), so rendering it with no Dialog-level display-toggling
-             className, as here, is what makes it show on both desktop and
-             mobile. It carries its own close button, so the separate
-             desktop-only .close button below is skipped entirely in this
-             branch — never render both at once. */
-          <OverlayHeader
-            title={header}
-            onClose={onClose}
-            secondRow={secondRow}
-            className={[styles.header, flush && styles.headerFlush].filter(Boolean).join(' ')}
-            rowClassName={rowClassName}
-            titleClassName={titleClassName}
-          />
-        ) : (
-          <>
-            {/* Mobile: shared OverlayHeader (title + close in one row, hidden
-                on desktop via CSS — see .mobileHeader). secondRow is
-                populated by a descendant's useOverlaySecondRow call, e.g. a
-                plugin's own tab strip — see that hook's doc comment for why. */}
-            {phone === 'sheet' && (
+      <DialogPrimitive.Portal container={portalTarget}>
+        <DialogPrimitive.Backdrop
+          data-slot="dialog-overlay"
+          className={cn(
+            'ui:fixed ui:inset-0 ui:top-[var(--sv-dialog-inset-top,0)] ui:z-[100] ui:bg-scrim ui:backdrop-blur-[var(--sv-overlay-blur)]',
+            'ui:data-starting-style:opacity-0 ui:data-ending-style:opacity-0',
+            FADE,
+            !card && 'ui:phone:hidden',
+          )}
+        />
+        <DialogPrimitive.Viewport
+          data-slot="dialog-viewport"
+          className={cn(
+            // Past a fixed sidebar on the left, and under a phone's header and over its footer, where the frame says it has them.
+            'ui:fixed ui:inset-0 ui:top-[var(--sv-dialog-inset-top,0)] ui:z-[100] ui:flex ui:items-center ui:justify-center',
+            'ui:p-8 ui:pl-[calc(var(--sv-dialog-inset-left,0px)+var(--sv-space-8))]',
+            'ui:phone:bottom-[var(--sv-shell-footer-height,0)]',
+            card ? 'ui:phone:items-start ui:phone:p-4' : 'ui:phone:p-0',
+          )}
+        >
+          <DialogPrimitive.Popup
+            ref={panelRef}
+            data-slot="dialog"
+            data-size={size}
+            aria-modal="true"
+            aria-label={ariaLabel ?? title}
+            // `WhileShown` moves focus, and back.
+            initialFocus={false}
+            finalFocus={false}
+            className={cn(
+              'ui:relative ui:flex ui:flex-col ui:overflow-hidden ui:text-card-foreground ui:outline-none',
+              CARD,
+              MOVE,
+              sizes[size],
+              card ? 'ui:phone:h-auto ui:phone:max-h-full' : PHONE_PAGE,
+            )}
+          >
+            <WhileShown panelRef={panelRef} />
+            {header ? (
               <OverlayHeader
-                title={title}
+                title={header}
                 onClose={onClose}
                 secondRow={secondRow}
-                className={styles.mobileHeader}
+                variant={flush ? 'dialog-bar' : 'dialog'}
                 rowClassName={rowClassName}
                 titleClassName={titleClassName}
               />
+            ) : (
+              <>
+                {/* On a phone the title and the close button are the bar of a page; on a wide screen there is only the button, in the corner. */}
+                {!card && (
+                  <OverlayHeader
+                    title={title}
+                    onClose={onClose}
+                    secondRow={secondRow}
+                    className="ui:hidden ui:phone:block"
+                    rowClassName={rowClassName}
+                    titleClassName={titleClassName}
+                  />
+                )}
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={onClose}
+                  className={cn(
+                    // Over a header of the content's own that stays in place while it scrolls.
+                    'ui:absolute ui:top-2 ui:right-2 ui:z-[2] ui:inline-flex ui:size-control-sm ui:items-center ui:justify-center ui:rounded-md',
+                    'ui:text-foreground ui:cursor-pointer ui:hover:bg-muted',
+                    'ui:focus-visible:outline-2 ui:focus-visible:outline-offset-2 ui:focus-visible:outline-ring',
+                    !card && 'ui:phone:hidden',
+                  )}
+                >
+                  <Icon name="x" size="sm" aria-hidden={true} />
+                </button>
+              </>
             )}
-            {/* Desktop: absolute close button (hidden on mobile via CSS).
-                Plain `x`, matching the mobile OverlayHeader's own close icon
-                above it (OverlayHeader.tsx) — a single consistent close
-                affordance across breakpoints instead of desktop's own
-                separate `circle-x` glyph (the previous choice here).
-                Platform-wide: every `Dialog` consumer without a `header`
-                gets this, not just the one it was requested against —
-                `Dialog` has no per-instance override for its own close
-                button. */}
-            <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
-              <Icon name="x" size="sm" aria-hidden={true} />
-            </button>
-          </>
-        )}
-        {/* The panel is a fixed-size box; only this region scrolls, so the
-            panel never resizes with its content and the header/close button
-            and footer (if present) stay pinned. */}
-        <div className={[styles.content, flush ? styles.flush : ''].filter(Boolean).join(' ')}>
-          <OverlaySecondRowContext.Provider value={setSecondRow}>
-            {children}
-          </OverlaySecondRowContext.Provider>
-        </div>
-        {footer && <div className={styles.footer}>{footer}</div>}
-      </div>
-    </div>,
-    portalTarget,
+            <div
+              data-slot="dialog-content"
+              className={cn(
+                // The panel gives the page's gutter, so a `PageContainer` in it stands its own down.
+                'ui:flex-auto ui:[--sv-page-gutter:0px] ui:overscroll-none',
+                flush
+                  ? 'ui:flex ui:min-h-0 ui:flex-col ui:overflow-hidden'
+                  : 'ui:overflow-x-hidden ui:overflow-y-auto ui:p-4 ui:[scrollbar-width:thin] ui:[scrollbar-color:var(--sv-color-border-strong)_transparent]',
+                // Under a header that has no line, only what a first field's focus ring needs.
+                header !== undefined && !flush && 'ui:not-phone:pt-1',
+              )}
+            >
+              <OverlaySecondRowContext.Provider value={setSecondRow}>
+                {children}
+              </OverlaySecondRowContext.Provider>
+            </div>
+            {footer && (
+              <div
+                data-slot="dialog-footer"
+                className="ui:shrink-0 ui:border-t ui:border-border ui:bg-tint ui:p-4"
+              >
+                {footer}
+              </div>
+            )}
+          </DialogPrimitive.Popup>
+        </DialogPrimitive.Viewport>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

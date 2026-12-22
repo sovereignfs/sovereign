@@ -17,7 +17,6 @@
 @source not './src/**/__tests__';
 @source not './src/**/*.stories.tsx';
 @source not './src/**/*.css';
-@source not './src/lib/cn-tables.ts';
 
 /* `prefix` belongs here: given to the import alone it is not applied, and every `hidden` or `flex` in the source becomes a rule. */
 @theme inline reference prefix(ui) {
@@ -30,16 +29,21 @@
   --color-popover-foreground: var(--sv-color-text-primary);
   --color-primary: var(--sv-color-accent);
   --color-primary-hover: var(--sv-color-accent-hover);
+  --color-primary-pressed: color-mix(in srgb, var(--sv-color-accent) 80%, black);
   --color-primary-foreground: var(--sv-color-text-on-accent);
   --color-secondary: var(--sv-color-surface-sunken);
   --color-secondary-foreground: var(--sv-color-text-primary);
   --color-muted: var(--sv-color-surface-sunken);
+  --color-muted-pressed: color-mix(in srgb, var(--sv-color-surface-sunken) 85%, black);
+  /* A tint of the text's colour, since the sunken surface is a panel's own colour in the dark theme. */
+  --color-tint: color-mix(in srgb, var(--sv-color-text-primary) 3%, transparent);
   --color-muted-foreground: var(--sv-color-text-muted);
   --color-accent: var(--sv-color-surface-sunken);
   --color-accent-foreground: var(--sv-color-text-primary);
   --color-destructive: var(--sv-color-error-text);
   --color-destructive-border: var(--sv-color-error-border);
   --color-destructive-surface: var(--sv-color-error-surface);
+  --color-destructive-pressed: color-mix(in srgb, var(--sv-color-error-surface) 85%, black);
   --color-border: var(--sv-color-border);
   --color-input: var(--sv-color-border-strong);
   --color-ring: var(--sv-color-focus-ring);
@@ -69,6 +73,13 @@
   --radius-lg: var(--sv-radius-lg);
   --radius-xl: var(--sv-radius-xl);
   --radius-2xl: var(--sv-radius-2xl);
+
+  --animate-spin: ui-spin 0.7s linear infinite;
+  @keyframes ui-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 
   --default-transition-duration: var(--sv-motion-duration-fast);
   --default-transition-timing-function: var(--sv-motion-ease-in-out);

@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/ui",
-  "version": "0.113.0",
+  "version": "0.114.0",
   "type": "module",
   "description": "Sovereign Design System \u2014 design tokens and React components.",
   "keywords": [
@@ -84,6 +84,10 @@
     "test:visual:update": "playwright test --config=playwright.visual.config.ts --update-snapshots",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "class-variance-authority": "^0.7.1"
+  },
   "peerDependencies": {
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
@@ -159,6 +163,7 @@
     }
   },
   "devDependencies": {
+    "cn": "^0.5.2",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
     "@playwright/test": "catalog:",
@@ -172,7 +177,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "cn": "^0.5.2",
     "maplibre-gl": "catalog:",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm": "3.1.0",

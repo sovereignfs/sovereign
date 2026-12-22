@@ -12,7 +12,9 @@ const separator = process.argv.indexOf('--');
 const [command, ...args] = separator === -1 ? [] : process.argv.slice(separator + 1);
 
 if (command === undefined) {
-  console.log('[ui-styles] wrote packages/ui/src/tokens/components.css and src/lib/cn-tables.ts');
+  console.log(
+    '[ui-styles] wrote packages/ui/src/tokens/components.css and src/__tests__/cn-tables.ts',
+  );
 } else {
   const styles = watchStyles();
   const server = spawn(command, args, { stdio: 'inherit' });

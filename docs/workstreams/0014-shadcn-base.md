@@ -24,15 +24,16 @@ every app without their pages being rewritten.
 
 ## Decisions locked
 
-| Decision          | Choice                                                       | Rejected alternative and why                                                                        |
-| ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| How far           | All 54 components with a counterpart (the owner, 2026-12-22) | New components only: two generations for good                                                       |
-| What apps see     | The same names and props                                     | shadcn's own: about 2,600 uses rewritten                                                            |
-| Tailwind          | Compiled inside `packages/ui`                                | In every app: eight setups to keep                                                                  |
-| Behaviour library | Base UI (the owner, 2026-12-22)                              | Radix: about 25 to 40 KB lighter, but no longer shadcn's default, and each app must pass it a nonce |
-| Identity          | Hanken Grotesk, our colours, heights and focus outline       | shadcn's defaults: Sovereign would look like any other                                              |
-| Release           | Minors of `0.x`, prereleases between legs 2 and 4            | One `1.0.0`: apps wait for everything                                                               |
-| The first step    | Splitting the package                                        | Last: every page would carry the new library until then                                             |
+| Decision          | Choice                                                                                                             | Rejected alternative and why                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| How far           | All 54 components with a counterpart (the owner, 2026-12-22)                                                       | New components only: two generations for good                                                       |
+| What apps see     | The same names and props                                                                                           | shadcn's own: about 2,600 uses rewritten                                                            |
+| Tailwind          | Compiled inside `packages/ui`                                                                                      | In every app: eight setups to keep                                                                  |
+| Behaviour library | Base UI (the owner, 2026-12-22)                                                                                    | Radix: about 25 to 40 KB lighter, but no longer shadcn's default, and each app must pass it a nonce |
+| Identity          | Hanken Grotesk, our colours, heights and focus outline                                                             | shadcn's defaults: Sovereign would look like any other                                              |
+| Release           | Minors of `0.x`, prereleases between legs 2 and 4                                                                  | One `1.0.0`: apps wait for everything                                                               |
+| Branches and PRs  | Legs 2 to 6 on one branch, `feat/shadcn-base`, and one pull request, a commit at each step (the owner, 2026-12-22) | One pull request for each leg                                                                       |
+| The first step    | Splitting the package                                                                                              | Last: every page would carry the new library until then                                             |
 
 ## Prerequisites
 
@@ -66,7 +67,8 @@ every app without their pages being rewritten.
 **Technical notes:** core's Settings page was photographed and measured for research 0017, so it can be compared. Old and new overlays share
 `overlay-shell.ts`'s Escape order until leg 4.
 
-**Do not proceed if:** a limit of the RFC is passed, or the owner does not like what they see.
+**Do not proceed if:** a limit of the RFC is passed. The look is the owner's to change at any time: they review it in the playground while the
+work goes on (2026-12-22).
 
 ### Leg 3 — Controls
 

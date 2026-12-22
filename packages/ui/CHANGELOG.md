@@ -5,6 +5,30 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.114.0] - 2026-12-22
+
+Components drawn from shadcn/ui's source, on Base UI (RFC 0013). Names and props are the same. `docs/upgrade.md` says what an app that
+reaches into a component's markup should look at.
+
+### Added
+
+- The arrow keys, Home, End and an item's first letters move through a `Menu`. Opened from the keyboard, it starts on its first item.
+- `Menu` stays inside the window: where it would not fit under its trigger it opens above it, and it is no longer cut off by a
+  container that scrolls.
+- `OverlayHeader` has a `variant` for the header of a dialog.
+
+### Changed
+
+- `Button`, `ButtonLink`, `Input`, `FormField`, `Menu`, `Dialog`: rebuilt. A field with `aria-invalid` has a red border, and a label
+  stands 6px from its field, not 4.
+- A floating `Menu` is a `menu` and no longer a `dialog` with a `menu` in it, for a screen reader and for a test that looks for it.
+- The package has two dependencies, `@base-ui/react` and `class-variance-authority`, which install with it.
+
+### Fixed
+
+- Closing an overlay whose own content took focus first did not end, in Safari above all.
+- One press of Escape could close two overlays, one over the other.
+
 ## [0.113.0] - 2026-12-22
 
 The ground for components taken from shadcn/ui (RFC 0013). Nothing looks or behaves differently, and an app changes nothing.

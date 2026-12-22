@@ -105,7 +105,7 @@
   --sv-shadow-control: 0 1px 3px rgba(0, 0, 0, 0.2); /* small interactive-control shadows, e.g. Toggle thumb */
 
   /* Button press-interaction tokens (RFC 0094). Consumed unconditionally by
-     Button.module.css's :active rule — these defaults (none/0/0) make that
+     a button's :active look (Button/variants.ts) — these defaults (none/0/0) make that
      rule a no-op for today's default look. A theme preset (e.g.
      neobrutalism) sets non-zero values to get a tactile "press into shadow"
      effect. Not overridden under [data-theme='dark'] below — like the

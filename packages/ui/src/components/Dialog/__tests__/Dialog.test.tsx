@@ -92,7 +92,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('lg');
+    expect(screen.getByRole('dialog').dataset.size).toBe('lg');
   });
 
   it('supports the sm size', () => {
@@ -101,7 +101,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('sm');
+    expect(screen.getByRole('dialog').dataset.size).toBe('sm');
   });
 
   it('supports the auto size', () => {
@@ -110,7 +110,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('auto');
+    expect(screen.getByRole('dialog').dataset.size).toBe('auto');
   });
 
   it('supports the fixed size (epic task 14.5)', () => {
@@ -119,7 +119,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('fixed');
+    expect(screen.getByRole('dialog').dataset.size).toBe('fixed');
   });
 
   it('renders a descendant-supplied secondRow via useOverlaySecondRow', () => {
@@ -222,7 +222,7 @@ describe('Dialog', () => {
       expect(footerButton).toBeTruthy();
       // Footer is a sibling of .content (the scroll region), not nested
       // inside it — it must never scroll away with the body.
-      expect(bodyText.closest('[class*="content"]')?.contains(footerButton)).toBe(false);
+      expect(bodyText.closest('[data-slot="dialog-content"]')?.contains(footerButton)).toBe(false);
     });
 
     it('omits the footer row entirely when footer is not provided', () => {
@@ -359,7 +359,8 @@ describe('Dialog Escape precedence with a nested ConfirmDialog', () => {
           </Dialog>
         </Dialog>,
       );
-      const outer = screen.getByRole('dialog', { name: 'Outer' });
+      // Hidden from a screen reader while the one over it is open.
+      const outer = screen.getByRole('dialog', { name: 'Outer', hidden: true });
       const inner = screen.getByRole('dialog', { name: 'Inner' });
       expect(outer.contains(inner)).toBe(false);
     });

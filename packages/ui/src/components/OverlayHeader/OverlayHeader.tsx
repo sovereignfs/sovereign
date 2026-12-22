@@ -21,6 +21,10 @@ export interface OverlayHeaderProps {
   action?: ReactNode;
   /** A second row below the title row — e.g. a tab strip. */
   secondRow?: ReactNode;
+  /** `bar` (default): a page's bar, with a line under it. `dialog`: on a wide screen, one block with the body under it, and a close button
+   *  as near the corner as a dialog with no header has it. `dialog-bar`: the same surface as the dialog, and the line. On a phone each is
+   *  the bar. */
+  variant?: 'bar' | 'dialog' | 'dialog-bar';
   className?: string;
   /** Override the title row's own className (e.g. tighter padding to match
    *  a consumer's own compact header elsewhere in the same surface) — the
@@ -53,12 +57,22 @@ export function OverlayHeader({
   onBack,
   action,
   secondRow,
+  variant = 'bar',
   className,
   rowClassName,
   titleClassName,
 }: OverlayHeaderProps) {
   return (
-    <div className={[styles.header, className].filter(Boolean).join(' ')}>
+    <div
+      className={[
+        styles.header,
+        variant !== 'bar' && styles.onDialog,
+        variant === 'dialog' && styles.dialog,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div className={[styles.row, rowClassName].filter(Boolean).join(' ')}>
         {onBack && (
           <button type="button" className={styles.backButton} aria-label="Back" onClick={onBack}>

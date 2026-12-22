@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
-import styles from '../Button/Button.module.css';
 import type { ButtonSize, ButtonVariant } from '../Button/Button';
+import { buttonClass } from '../Button/variants';
 
 export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   /** Where it goes. */
@@ -32,21 +32,13 @@ export function ButtonLink({
   renderLink,
   ...rest
 }: ButtonLinkProps) {
-  const classes = [
-    styles.button,
-    styles[variant],
-    styles[size],
-    iconOnly && styles.iconOnly,
-    styles.link,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const props = { ...rest, className: classes, children };
+  const classes = buttonClass({ variant, size, iconOnly }, className);
+  const look = { 'data-slot': 'button', 'data-variant': variant, 'data-size': size };
+  const props = { ...rest, ...look, className: classes, children };
   return renderLink ? (
     renderLink(props)
   ) : (
-    <a {...rest} className={classes}>
+    <a {...rest} {...look} className={classes}>
       {children}
     </a>
   );

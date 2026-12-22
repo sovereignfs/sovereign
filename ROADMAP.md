@@ -483,7 +483,7 @@ workstream [0014](docs/workstreams/0014-shadcn-base.md)
 | 0.150.0 | 2        | The package is built file by file                           | ✅     | [23.2](docs/epics/shadcn-base.md)  |
 | 0.150.0 | 3        | Tailwind, compiled inside the package                       | ✅     | [23.3](docs/epics/shadcn-base.md)  |
 | 0.150.0 | 4        | Before, measured and photographed                           | ✅     | [23.4](docs/epics/shadcn-base.md)  |
-| —       | 5        | The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog` | 📋     | [23.5](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 5        | The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog` | ✅     | [23.5](docs/epics/shadcn-base.md)  |
 | —       | 6        | Controls                                                    | 📋     | [23.6](docs/epics/shadcn-base.md)  |
 | —       | 7        | Display `[parallel]`                                        | 📋     | [23.7](docs/epics/shadcn-base.md)  |
 | —       | 8        | Overlays                                                    | 📋     | [23.8](docs/epics/shadcn-base.md)  |

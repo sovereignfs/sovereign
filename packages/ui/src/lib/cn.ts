@@ -1,9 +1,7 @@
-import { createCn } from 'cn/engine';
-import tables from './cn-tables';
-
 /**
- * Joins class names, and of two of ours that set the same thing keeps the last, so a component can be given a class that
- * overrides its own. It knows only the classes this package uses: an app's `className` passes through as it is.
- * The table is written by `pnpm generate:ui-styles`.
+ * Joins class names. Two of ours that set the same thing on one element are a mistake, since the stylesheet's order would decide between
+ * them and not the string's: every test that draws a component fails on it (`src/__tests__/checked-cn.ts`), and a page downloads nothing
+ * that sorts it out.
  */
-export const cn = createCn(tables);
+export const cn = (...names: (string | false | null | undefined)[]): string =>
+  names.filter(Boolean).join(' ');

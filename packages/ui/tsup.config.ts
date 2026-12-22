@@ -56,9 +56,12 @@ function sourceOf(importer: string, specifier: string): string | null {
 
 /** The relative imports of a file, types included: a file too many in `dist/` costs nothing, and one too few breaks an app. */
 const relativeImports = (file: string): string[] =>
-  [...readFileSync(file, 'utf8').matchAll(/(?:from|import\(?)\s*['"](\.[^'"]+)['"]/g)].map(
-    ([, specifier = '']) => specifier,
-  );
+  // Not the ones a comment shows, such as the head of the generated `cn-tables.ts`.
+  [
+    ...readFileSync(file, 'utf8')
+      .replace(/^\s*(?:\/\/|\/?\*).*$/gm, '')
+      .matchAll(/(?:from|import\(?)\s*['"](\.[^'"]+)['"]/g),
+  ].map(([, specifier = '']) => specifier);
 
 /** Every source file the entries bring in, each to be written as a file of its own. */
 function reachedFrom(entries: readonly string[]): string[] {

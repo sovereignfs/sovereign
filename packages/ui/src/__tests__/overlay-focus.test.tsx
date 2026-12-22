@@ -160,3 +160,28 @@ describe('an overlay that closes as it opens another', () => {
     expect(document.activeElement).toBe(opener);
   });
 });
+
+describe('an overlay whose own content took focus first', () => {
+  it('closes, and does not look for what opened it in itself', async () => {
+    function Page() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <Drawer open={open} onClose={() => setOpen(false)} aria-label="Drawer">
+            {/* As a person's screen reader or an app's own script may do it. */}
+            <input aria-label="Name" ref={(field) => field?.focus()} />
+          </Drawer>
+        </>
+      );
+    }
+    render(<Page />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    });
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});

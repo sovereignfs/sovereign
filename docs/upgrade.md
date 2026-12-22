@@ -8,6 +8,17 @@ before that is recorded.
 
 ## `@sovereignfs/ui`
 
+### 0.114.0
+
+Components are drawn from shadcn/ui's source, on Base UI. Names and props are the same, so most apps change nothing. Look at these:
+
+- **A test that finds a menu by `role="dialog"`:** on a wide screen a `Menu` is now `role="menu"`, with its `aria-label`.
+- **A stylesheet that reaches into a component** (`[class*='panel']`, `[class*='button']`): the class names inside are ours to change, and
+  did. A button says what it is in `data-variant` and `data-size`, a dialog in `data-size`.
+- **A menu is no longer drawn where it stands in the page** but in the shell's root, as dialogs are. A stylesheet that reached it through
+  an ancestor does not any more.
+- **Two packages install with it:** `@base-ui/react` and `class-variance-authority`.
+
 ### 0.89.0
 
 - **`NavTabs` and `SplitPane` use the one breakpoint, 768px.** `NavTabs` scrolls its tabs sideways below 768px (it was 640px) and

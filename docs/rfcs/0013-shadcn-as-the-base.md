@@ -83,6 +83,8 @@ shadcn's structure and proportions, with Sovereign's identity:
 | Heights of 32, 36 and 40px, and 44px on touch             | States: hover, pressed, open, invalid    | Button weight: 500 or 600                             |
 | The focus outline                                         | Icon sizes beside text                   | Delete: outlined or tinted; tabs: underlined or pills |
 
+The pilot kept today's four: 8px, 600 (500 when small), outlined, underlined. Each can still be changed in one place.
+
 Where a value is a matter of taste, it changes in a token and not in a component.
 
 ### 4. Styles
@@ -95,7 +97,8 @@ Where a value is a matter of taste, it changes in a token and not in a component
 - **The theme maps to `--sv-*` tokens** and defines no colour of its own. Tailwind's palette is switched off.
 - **`dark:` is not used.** The tokens change with the theme, as §5 of the specification asks. shadcn's `dark:` classes are removed on the way in.
 - **One breakpoint,** `phone:`, at 768px. The others are switched off.
-- **`cn` with a table made for our classes only,** so 11 KB becomes 9. An app's `className` passes through untouched.
+- **Classes that undo each other are found by the tests,** with the `cn` package and a table made for our classes, and not sorted out in the page,
+  which would cost every page 9 KB. An app's `className` passes through untouched.
 - **Plain elements where no behaviour is needed:** `Button`, `Input`, `Textarea` and `Select` (the native one, which phones do best) load no library.
 - CSS Modules stay for the components that are ours alone. Nothing is converted for its own sake.
 

@@ -71,7 +71,7 @@ describe('what using a component needs', () => {
 
 describe('dependencies', () => {
   /** What the components from shadcn/ui stand on (§7), and nothing else. */
-  const RUNTIME = ['@base-ui/react', 'class-variance-authority', 'cn'];
+  const RUNTIME = ['@base-ui/react', 'class-variance-authority'];
 
   it('has no runtime dependency the specification does not name', () => {
     for (const name of RUNTIME) expect(spec).toContain(`\`${name}\``);

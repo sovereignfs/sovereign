@@ -15,15 +15,6 @@ const { CancelButton } = await import('../../app/console/invites/cancel-button')
 beforeEach(() => {
   invite.mockReset();
   cancel.mockReset();
-  // jsdom does not implement the dialog's showModal and close.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
 });
 afterEach(() => {
   cleanup();
@@ -98,7 +89,7 @@ describe('cancelling an invitation', () => {
   const open = () => {
     render(<CancelButton id="inv1" email="a@sovereign.local" />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    const dialog = document.querySelector('dialog[open]');
+    const dialog = document.querySelector('[role="dialog"]');
     if (!dialog) throw new Error('no dialog is open');
     return dialog as HTMLElement;
   };
@@ -106,7 +97,7 @@ describe('cancelling an invitation', () => {
   it('asks first, naming the address, and does nothing if the person backs out', async () => {
     const dialog = open();
     expect(within(dialog).getByText(/a@sovereign.local/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep it' }));
     await act(async () => undefined);
     expect(cancel).not.toHaveBeenCalled();
   });
@@ -115,7 +106,7 @@ describe('cancelling an invitation', () => {
     cancel.mockResolvedValue({ ok: true, message: 'The invitation is cancelled.' });
     const dialog = open();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel invitation' }));
-    await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
+    await waitFor(() => expect(dialog.isConnected).toBe(false));
     expect(cancel).toHaveBeenCalledWith('inv1', null);
   });
 
@@ -124,6 +115,6 @@ describe('cancelling an invitation', () => {
     const dialog = open();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel invitation' }));
     expect(await within(dialog).findByText('That invitation has already been used.')).toBeTruthy();
-    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(dialog.isConnected).toBe(true);
   });
 });

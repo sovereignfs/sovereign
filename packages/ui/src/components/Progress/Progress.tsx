@@ -1,4 +1,4 @@
-import styles from './Progress.module.css';
+import { cn } from '../../lib/cn';
 
 export interface ProgressProps {
   /** 0–100. Values outside that range are clamped. */
@@ -10,7 +10,8 @@ export interface ProgressProps {
 }
 
 /**
- * Progress — determinate bar.
+ * Progress — determinate bar. From shadcn/ui's `progress`, without its library:
+ * a bar that only shows a number needs no script.
  *
  * `role="progressbar"` with `aria-valuenow`/`aria-valuemin`/`aria-valuemax`
  * so screen readers announce the current value. Indeterminate state is out
@@ -27,9 +28,16 @@ export function Progress({ value, label, id, className }: ProgressProps) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={[styles.track, className].filter(Boolean).join(' ')}
+      data-slot="progress"
+      className={cn(
+        'ui:w-full ui:h-2 ui:overflow-hidden ui:rounded-full ui:bg-primary/10',
+        className,
+      )}
     >
-      <div className={styles.fill} style={{ width: `${clamped}%` }} />
+      <div
+        className="ui:h-full ui:rounded-full ui:bg-primary ui:transition-[width] ui:duration-[var(--sv-motion-duration-base)]"
+        style={{ width: `${clamped}%` }}
+      />
     </div>
   );
 }

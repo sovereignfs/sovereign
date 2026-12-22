@@ -23,15 +23,6 @@ const { AppActions } = await import('../../app/console/apps/[id]/app-actions');
 
 beforeEach(() => {
   for (const mock of [register, update, setEnabled, rotate, remove]) mock.mockReset();
-  // jsdom does not implement the dialog's showModal and close.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
 });
 afterEach(() => {
   cleanup();
@@ -41,7 +32,7 @@ afterEach(() => {
 const sent = (mock: ReturnType<typeof vi.fn>, call = 0) =>
   mock.mock.calls[call]?.[mock.mock.calls[call].length - 1] as FormData;
 const dialog = () => {
-  const open = document.querySelector('dialog[open]');
+  const open = document.querySelector('[role="dialog"]');
   if (!open) throw new Error('no dialog is open');
   return open as HTMLElement;
 };
@@ -364,7 +355,7 @@ describe('what can be done to one app', () => {
     expect(rotate).not.toHaveBeenCalled();
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Make a new secret' }));
     expect(await screen.findByText('fresh-secret')).toBeTruthy();
-    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    await waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
   });
 
   it('offers no new secret for an app that keeps none', () => {
@@ -379,6 +370,6 @@ describe('what can be done to one app', () => {
     expect(within(dialog()).getByText(/every token, and what people agreed to share/)).toBeTruthy();
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete the app' }));
     expect(await within(dialog()).findByText('There is no such app.')).toBeTruthy();
-    expect(dialog().hasAttribute('open')).toBe(true);
+    expect(dialog().isConnected).toBe(true);
   });
 });

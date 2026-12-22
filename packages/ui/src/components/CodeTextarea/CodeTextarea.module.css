@@ -16,8 +16,9 @@
   border: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
   border-radius: var(--sv-radius-md);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--sv-motion-duration-fast) ease,
+    box-shadow var(--sv-motion-duration-fast) ease;
+  box-sizing: border-box;
 }
 
 .textarea::placeholder {
@@ -50,6 +51,13 @@
 .invalid:focus-visible {
   border-color: var(--sv-color-error-border);
   box-shadow: 0 0 0 2px var(--sv-color-error-border);
+}
+
+/* iOS zooms the page into a field with text under 16px, as Input says. */
+@media (pointer: coarse) {
+  .textarea {
+    font-size: var(--sv-font-size-md);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -147,12 +147,20 @@ const SHADOW_TOKENS = [
   '--sv-shadow-hover',
   '--sv-shadow-popover',
   '--sv-shadow-overlay',
+  '--sv-shadow-dialog',
   '--sv-shadow-control',
 ];
 
 // RFC 0094 — theme-stable like the other scale tokens; a theme preset can
 // override it (e.g. neobrutalism's thicker outline).
 const BORDER_WIDTH_TOKENS = ['--sv-border-width-hairline'];
+
+// Every control's height: 44px each where the primary pointer is a finger.
+const CONTROL_HEIGHT_TOKENS = [
+  '--sv-control-height-sm',
+  '--sv-control-height-md',
+  '--sv-control-height-lg',
+];
 
 // Realistic duration+easing pairings, not every combination — matches how
 // Dialog/Drawer actually use these tokens (see motion.ts).
@@ -558,6 +566,23 @@ function TokenGalleryComponent() {
                   height: 28,
                   background: 'var(--sv-color-surface-raised)',
                   border: `var(${t}) solid var(--sv-color-border-strong)`,
+                  flexShrink: 0,
+                }}
+              />
+            )}
+          />
+        ))}
+        {CONTROL_HEIGHT_TOKENS.map((t) => (
+          <ScaleRow
+            key={t}
+            token={t}
+            renderPreview={(_v) => (
+              <div
+                style={{
+                  width: 48,
+                  height: `var(${t})`,
+                  background: 'var(--sv-color-surface-sunken)',
+                  border: '1px solid var(--sv-color-border-strong)',
                   flexShrink: 0,
                 }}
               />

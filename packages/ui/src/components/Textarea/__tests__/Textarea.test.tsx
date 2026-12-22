@@ -29,7 +29,7 @@ describe('Textarea', () => {
 
   it('does not apply the auto-grow class by default', () => {
     render(<Textarea aria-label="field" />);
-    expect(screen.getByLabelText('field').className).not.toMatch(/textareaAutoGrow/);
+    expect(screen.getByLabelText('field').dataset.autoGrow).toBeUndefined();
   });
 
   it('applies the auto-grow class and sizes height to scrollHeight when autoGrow is set', () => {
@@ -44,7 +44,7 @@ describe('Textarea', () => {
       .mockReturnValue(88);
     render(<Textarea aria-label="field" autoGrow defaultValue="hello" />);
     const el = screen.getByLabelText('field') as HTMLTextAreaElement;
-    expect(el.className).toMatch(/textareaAutoGrow/);
+    expect(el.dataset.autoGrow).toBe('true');
     expect(el.style.height).toBe('88px');
     scrollHeightSpy.mockRestore();
   });
@@ -151,5 +151,12 @@ describe('Textarea autoGrow, when its width changes', () => {
     stubScrollHeight(88);
     render(<Textarea aria-label="field" autoGrow defaultValue="hello" />);
     expect((screen.getByLabelText('field') as HTMLTextAreaElement).style.height).toBe('88px');
+  });
+
+  it('has no box of its own when it is the whole of an area', () => {
+    render(<Textarea bare aria-label="Page" />);
+    const field = screen.getByRole('textbox', { name: 'Page' });
+    expect(field.dataset.bare).toBe('true');
+    expect(field.hasAttribute('bare')).toBe(false);
   });
 });

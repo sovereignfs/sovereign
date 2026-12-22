@@ -125,10 +125,8 @@ export function NotificationsPanel({
           onClick={() => setOpen((v) => !v)}
           className={styles.trigger}
         >
-          {/* size="lg" (24px), not "md" (20px) — matches the real
-              NotificationBell's own inline SVG, which is literally
-              width="24" height="24", not the DS Icon scale's "md" step. */}
-          <Icon name="bell" size="lg" aria-hidden />
+          {/* The size of the launcher's icon, which it stands beside in a header. */}
+          <Icon name="bell" size="md" aria-hidden />
           {unreadCount > 0 && (
             <span className={styles.badge} aria-hidden="true">
               {unreadCount > 99 ? '99+' : unreadCount}

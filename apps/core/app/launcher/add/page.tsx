@@ -28,7 +28,7 @@ export default async function AddPage() {
     <PageContainer maxWidth="lg">
       <div className={styles.page}>
         <AccountHeader />
-        <div>
+        <div className={styles.backRow}>
           <a href="/" className={styles.back}>
             <Icon name="chevron-left" size="sm" aria-hidden={true} />
             Apps

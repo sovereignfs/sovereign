@@ -1,9 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import type { ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
+import { indexAfterKey } from '../../lib/arrows';
+import { cn } from '../../lib/cn';
+import { focusRingInside } from '../../lib/focus';
+import { OVERLAY_FOCUSABLE_SELECTOR } from '../../overlay-shell';
+import { Icon } from '../Icon/Icon';
 import { Popover } from '../Popover/Popover';
-import styles from './NavigationMenu.module.css';
 
 export interface NavigationMenuItem {
   label: string;
@@ -20,24 +23,26 @@ export interface NavigationMenuProps {
   items: NavigationMenuItem[];
   /** Renders a plain-link item's anchor. Defaults to `<a href>`, which
    * causes a full page reload — pass Next's `<Link>` (or equivalent) to
-   * keep navigation client-side. */
-  renderLink?: (href: string, children: ReactNode) => ReactNode;
+   * keep navigation client-side. Give the link the `className`, or it is
+   * not drawn as the others are. */
+  renderLink?: (href: string, children: ReactNode, className: string) => ReactNode;
   'aria-label'?: string;
 }
 
+const itemClass = cn(
+  focusRingInside,
+  'ui:inline-flex ui:min-h-control-md ui:cursor-pointer ui:items-center ui:gap-1 ui:rounded-md ui:border-0 ui:bg-transparent ui:px-3',
+  'ui:font-sans ui:text-sm ui:font-medium ui:text-foreground ui:no-underline ui:transition-colors',
+  'ui:hover:bg-accent ui:aria-expanded:bg-accent',
+);
+
 /**
- * NavigationMenu — top-level nav bar where some items open a flyout panel.
+ * NavigationMenu — a site's sections in a row, each a link or a button that opens a panel with more. For a wide screen; on a phone use
+ * `AppFrame`'s menu.
  *
- * Desktop-oriented by design — a hover-triggered flyout bar has no mobile
- * equivalent (Research 0004); it renders as-is on touch rather than
- * attempting a redesign no consumer has asked for yet.
- *
- * Each flyout is its own `Popover` instance rather than one shared
- * positioned panel, reusing its collision detection per item. Once one
- * flyout is open, moving the pointer to a sibling trigger switches directly
- * to that one — standard menu-bar behavior — and ArrowLeft/ArrowRight move
- * focus between top-level triggers (a roving-tabindex bar, per the
- * WAI-ARIA menu pattern), Escape closes.
+ * A panel opens on a press, and once one is open the pointer opens the next by passing over it. The left and right arrow keys, Home and End
+ * go along the row, the down arrow goes into the open panel (opening it first), and Escape closes it. Looks as shadcn/ui's
+ * `navigation-menu`.
  */
 export function NavigationMenu({
   items,
@@ -45,77 +50,90 @@ export function NavigationMenu({
   'aria-label': ariaLabel,
 }: NavigationMenuProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const id = useId();
 
-  function handleKeyDown(e: ReactKeyboardEvent, index: number) {
-    if (e.key === 'Escape') {
+  function onKeyDown(event: KeyboardEvent<HTMLLIElement>, index: number) {
+    // From the row alone: in a panel the keys are what is in it.
+    const own = event.currentTarget.querySelector<HTMLElement>('a, button');
+    if (!own || event.target !== own) return;
+    if (event.key === 'Escape') {
       setOpenIndex(null);
-      triggerRefs.current[index]?.focus();
+      own.focus();
       return;
     }
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const direction = e.key === 'ArrowRight' ? 1 : -1;
-      const nextIndex = (index + direction + items.length) % items.length;
-      triggerRefs.current[nextIndex]?.focus();
+    if (event.key === 'ArrowDown' && items[index]?.content) {
+      event.preventDefault();
+      setOpenIndex(index);
+      // The panel is drawn, and placed, by the frame after next.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document
+            .getElementById(`${id}-${String(index)}`)
+            ?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR)
+            ?.focus(),
+        ),
+      );
+      return;
     }
+    const next = indexAfterKey(event, index, items.length);
+    if (next === undefined) return;
+    event.preventDefault();
+    event.currentTarget.parentElement?.children[next]
+      ?.querySelector<HTMLElement>('a, button')
+      ?.focus();
   }
 
   return (
-    <nav aria-label={ariaLabel} className={styles.nav}>
-      <ul className={styles.list}>
+    <nav aria-label={ariaLabel} data-slot="navigation-menu" className="ui:min-w-0">
+      <ul className="ui:m-0 ui:flex ui:list-none ui:items-center ui:gap-1 ui:p-0">
         {items.map((item, index) => {
-          if (!item.content) {
-            const linkChildren = item.label;
-            return (
-              <li key={item.label}>
-                {item.href && renderLink ? (
-                  renderLink(item.href, linkChildren)
-                ) : (
-                  <a href={item.href} className={styles.link}>
-                    {linkChildren}
-                  </a>
-                )}
-              </li>
-            );
-          }
-
           const isOpen = openIndex === index;
           return (
-            <li key={item.label}>
-              <Popover
-                aria-label={item.label}
-                open={isOpen}
-                onClose={() => setOpenIndex((current) => (current === index ? null : current))}
-                trigger={
-                  <button
-                    ref={(el) => {
-                      triggerRefs.current[index] = el;
-                    }}
-                    type="button"
-                    className={[styles.trigger, isOpen ? styles.triggerOpen : '']
-                      .filter(Boolean)
-                      .join(' ')}
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenIndex((current) => (current === index ? null : index))}
-                    onMouseEnter={() => {
-                      // Once a sibling is already open, hovering another
-                      // trigger switches directly to it — standard menu-bar
-                      // behavior. Otherwise hovering alone does not open
-                      // one; that stays an explicit click, since a nav bar
-                      // (unlike HoverCard) isn't a "preview" surface.
-                      setOpenIndex((current) => (current !== null ? index : current));
-                    }}
-                    onKeyDown={(e) => handleKeyDown(e, index)}
-                  >
+            // The keys are those of the link or the button in it, which `renderLink` may have drawn, so they are heard here.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see above
+            <li key={item.label} onKeyDown={(event) => onKeyDown(event, index)}>
+              {!item.content ? (
+                item.href && renderLink ? (
+                  renderLink(item.href, item.label, itemClass)
+                ) : (
+                  <a href={item.href} className={itemClass}>
                     {item.label}
-                  </button>
-                }
-              >
-                {typeof item.content === 'function'
-                  ? item.content(() => setOpenIndex(null))
-                  : item.content}
-              </Popover>
+                  </a>
+                )
+              ) : (
+                <Popover
+                  aria-label={item.label}
+                  align="left"
+                  open={isOpen}
+                  onClose={() => setOpenIndex((current) => (current === index ? null : current))}
+                  trigger={
+                    <button
+                      type="button"
+                      className={itemClass}
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenIndex((current) => (current === index ? null : index))}
+                      // Only with another open already: passing over the row opens nothing by itself.
+                      onMouseEnter={() =>
+                        setOpenIndex((current) => (current !== null ? index : current))
+                      }
+                    >
+                      {item.label}
+                      <Icon
+                        name="chevron-down"
+                        size="xs"
+                        aria-hidden
+                        className="ui:text-muted-foreground"
+                      />
+                    </button>
+                  }
+                >
+                  <div id={`${id}-${String(index)}`}>
+                    {typeof item.content === 'function'
+                      ? item.content(() => setOpenIndex(null))
+                      : item.content}
+                  </div>
+                </Popover>
+              )}
             </li>
           );
         })}

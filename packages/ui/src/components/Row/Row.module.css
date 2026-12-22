@@ -1,0 +1,67 @@
+.row {
+  display: flex;
+  min-width: 0;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.alignStart {
+  align-items: flex-start;
+}
+
+.alignCenter {
+  align-items: center;
+}
+
+.alignEnd {
+  align-items: flex-end;
+}
+
+.alignBaseline {
+  align-items: baseline;
+}
+
+.justifyBetween {
+  justify-content: space-between;
+}
+
+.justifyCenter {
+  justify-content: center;
+}
+
+.justifyEnd {
+  justify-content: flex-end;
+}
+
+.gapXs {
+  gap: var(--sv-space-1);
+}
+
+.gapSm {
+  gap: var(--sv-space-2);
+}
+
+.gapMd {
+  gap: var(--sv-space-3);
+}
+
+.gapLg {
+  gap: var(--sv-space-4);
+}
+
+.gapXl {
+  gap: var(--sv-space-5);
+}
+
+/* Between the parts of a page: further apart than anything in one. */
+.gap2xl {
+  gap: var(--sv-space-8);
+}
+
+@media (max-width: 768px) {
+  .gap2xl {
+    gap: var(--sv-space-6);
+  }
+}

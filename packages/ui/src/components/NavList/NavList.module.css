@@ -25,13 +25,13 @@
   display: flex;
   align-items: center;
   gap: var(--sv-space-3);
-  min-height: var(--sv-touch-target-min);
-  padding: var(--sv-space-2) var(--sv-space-3);
+  min-height: var(--sv-control-height-md);
+  padding: var(--sv-space-1) var(--sv-space-3);
   border-radius: var(--sv-radius-md);
-  color: var(--sv-color-text-muted);
+  color: var(--sv-color-text-primary);
   text-decoration: none;
   font-size: var(--sv-font-size-sm);
-  font-weight: var(--sv-font-weight-medium);
+  font-weight: var(--sv-font-weight-regular);
 }
 
 .icon {
@@ -61,8 +61,8 @@
 
 .static .row {
   transition:
-    background-color 0.1s ease,
-    color 0.1s ease;
+    background-color var(--sv-motion-duration-fast) ease,
+    color var(--sv-motion-duration-fast) ease;
 }
 
 /* The sidebar this sits in is the raised surface, which in a dark theme is the sunken surface's own colour, so
@@ -107,10 +107,18 @@
   background-color: var(--sv-color-surface-raised);
 }
 
+/* In the card, over the first row's text and as far from the card's edge as the rows are. */
+.drilldown .groupLabel {
+  margin: 0;
+  padding: var(--sv-space-3) var(--sv-space-4) var(--sv-space-1);
+}
+
 .drilldown .row {
   border-radius: 0;
   padding: var(--sv-space-3) var(--sv-space-4);
   color: var(--sv-color-text-primary);
+  font-weight: var(--sv-font-weight-medium);
+  min-height: var(--sv-touch-target-min);
 }
 
 .drilldown .row:not(:last-child) {

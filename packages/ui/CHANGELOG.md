@@ -5,6 +5,164 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.114.0] - 2026-12-22
+
+Components drawn from shadcn/ui's source, on Base UI (RFC 0013). Names and props are the same. `docs/upgrade.md` says what an app that
+reaches into a component's markup should look at.
+
+### Added
+
+- `Skeleton`, `Separator`, `InputGroup`, `InputOTP`, `ToggleButton` and `ToggleButtonGroup`: what apps wrote by hand. The guide says which to use when.
+- The arrow keys, Home, End and an item's first letters move through a `Menu`. Opened from the keyboard, it starts on its first item.
+- `Menu` stays inside the window: where it would not fit under its trigger it opens above it, and it is no longer cut off by a
+  container that scrolls.
+- `OverlayHeader` has a `variant` for the header of a dialog.
+- `SegmentedControl` answers the keyboard as native radios do: one stop for Tab, and the arrow keys, Home and End choose.
+- The same keys in every other menu: `ContextMenu`, `UserMenu` and `Menubar`, whose menus the left and right arrows go between.
+- `Tabs` is one stop for Tab: the arrow keys, Home and End move between the tabs, and Enter or Space chooses.
+- `NavigationMenu`: the arrow keys reach its links too, and the down arrow goes into a panel. `renderLink` is also given the link's class.
+- `Combobox` opens on what is chosen, and with the arrow keys; in it, `Command` and `SuggestionInput` the marked option is scrolled into view.
+- `DatePicker` and `DateRangePicker` open with focus on the chosen day, or today, and give it back to the field. `Calendar` has
+  `focusOnMount` for one that an app opens itself.
+- A toast may have an `action`, such as `Undo`, and its time stands still while the pointer or focus is on it.
+
+### Changed
+
+- In the dark theme the backgrounds of `Alert`, `Badge`, `StatusBadge`, `SystemBanner` and what else is an error, a warning, a success or
+  news are quiet, dark tints, not strong blocks of colour. The primitives `--sv-red-950`, `--sv-amber-950`, `--sv-green-950` and
+  `--sv-blue-950` are new.
+- A `Card` with `padding="lg"` has 20px inside on a phone, not 32px, and the button of an `EmptyState` stands clear of its text.
+- The sign-in forms' labels look and sit as `FormField`'s do, and the box for the terms is a `Checkbox`'s. The account panels' text is 14px, as other text
+  under a heading is, and the open sessions are a `List`.
+- The code of the second step of signing in is an `InputOTP`: its boxes are joined, the arrow keys go between them, and it takes a code that a phone
+  fills in whole.
+- `Button`, `ButtonLink`, `Input`, `FormField`, `Menu`, `Dialog`: rebuilt. A field with `aria-invalid` has a red border, and a label
+  stands 6px from its field, not 4.
+- Rebuilt too: `Textarea`, `Label`, `Select`, `Checkbox`, `RadioGroup`, `Toggle`, `SegmentedControl`, `Slider`, `ButtonGroup`, `Alert`,
+  `Badge`, `Avatar`, `Card`, `EmptyState`, `Item`, `Kbd`, `Progress`, `Spinner`, `Table`, `Pagination`, `Breadcrumb`, `Typography`,
+  `AspectRatio`. A chosen radio is filled, as a ticked checkbox is, and the icon of an `EmptyState` stands on a tile.
+- Rebuilt on the same ground as `Dialog`: `ConfirmDialog`, `FormDialog`, `Drawer`, `Sheet` and `PhotoViewer`; and `Popover`, `HoverCard`,
+  `Tooltip`, `Toast` and `OverlayHeader`. A `ConfirmDialog` starts on Cancel. A `Tooltip` is dark on light, waits a moment, keeps
+  inside the window and wraps when it is long. A panel under a `Popover`'s trigger is 4px from it, not 8.
+- Rebuilt on the same ground as `Menu`: `ContextMenu`, `Menubar` and `UserMenu`; and `Tabs`, `NavTabs`, `NavigationMenu`, `Combobox`, `Command`
+  and `SuggestionInput`. All tabs have one weight, so that choosing one moves none. `Command` is a panel near the top of the window, on a
+  phone too, and no longer a dialog with a header. The list of a narrow `Combobox` or `SuggestionInput` is at least 224px wide.
+- Rebuilt too: `Accordion`, `Collapsible`, `Calendar`, `DatePicker`, `DateRangePicker`, `DataTable`, `Resizable`, `ScrollArea`, `Message`,
+  `MessageScroller` and `Marker`. The line between two `Resizable` panels is 1px, with a grip on it, and no longer 12px; what can be
+  pressed is 13px.
+- The panel of a `UserMenu` is a `menu` with the person's name as its description, and no longer a `dialog`. A `Menubar` is a `menubar` of
+  `menuitem`s, and no longer a `navigation` of buttons.
+- A `ConfirmDialog` is no longer the browser's `<dialog>`: a test finds it by `role="dialog"`.
+- A floating `Menu` is a `menu` and no longer a `dialog` with a `menu` in it, for a screen reader and for a test that looks for it.
+- The package has two dependencies, `@base-ui/react` and `class-variance-authority`, which install with it.
+
+### Fixed
+
+- A `Table` wider than a phone made the whole page that wide when a cell held something placed by its position, such as a heading only a
+  screen reader reads.
+- The code of a `RecoveryKit` ran out of its box in a narrow card, and the white behind a `QrCode` was as wide as the form it was in.
+- In the dark theme the track of a `Progress`, the icon's tile in an `EmptyState`, and the empty profile picture and the backup codes of
+  the account panels could not be told from the card they are on.
+- A long word or address in an `Alert` ran out of it.
+- Closing an overlay whose own content took focus first did not end, in Safari above all.
+- On a phone, a row of `Tabs` or `NavTabs` that scrolls starts with the chosen tab in view.
+- `Command` went through its items in the order given and not as grouped, so that the arrow keys jumped about.
+- Enter that ends a word of an input method (Japanese, Chinese) chose an option in `Combobox`, `Command` and `SuggestionInput`.
+- What the browser draws itself, such as a scrollbar or a native checkbox, was light in the dark theme of an app that did not set `color-scheme`: the
+  tokens set it now.
+- The titles of the groups in a `NavList`'s phone list touched the edge of their card.
+- A `Calendar` could not be reached with Tab when today was outside `minDate` and `maxDate`, or after a button had turned the month, and
+  the arrow keys lost focus at a day that cannot be chosen.
+- What is in a `Collapsible` had the focus rings of its fields cut off at the sides.
+- The panels of a `Resizable` were wider together than what they are in, by the lines between them.
+- A `Popover` was cut off by a container that scrolls, and closed when something opened from it was pressed.
+- Focus left in a `Popover` that closed was lost, and now goes back to its trigger.
+- A `Tooltip`'s words were tied to a wrapper and not to the control, so a screen reader did not read them.
+- One press of Escape could close two overlays, one over the other.
+- Under a finger, the part of a `Checkbox` that can be pressed stood beside the box and not over it: pressing the box itself did nothing.
+  It is now a full touch target, centred on the box, and a `RadioGroup`'s is too.
+- Two `Checkbox`es with the same label on a page: pressing the second's label ticked the first. Each has an `id` of its own now.
+
+## [0.113.0] - 2026-12-22
+
+The ground for components taken from shadcn/ui (RFC 0013). Nothing looks or behaves differently, and an app changes nothing.
+
+### Changed
+
+- The package is published file by file, in place of one bundle. A page loads the components it uses and no others: a page with one
+  `Button` carried 29 KB of script (gzipped) from the package, and now carries almost none; its styles went from 4.0 KB to 0.9 KB.
+- A component that needs no browser is no longer marked `'use client'`, so it stays on the server when a Server Component uses it.
+
+### Added
+
+- `tokens.css` also brings the stylesheet the components from shadcn/ui will be drawn with. It is compiled here: an app needs no
+  Tailwind, and its classes all begin `ui:`, which are internal.
+- shadcn/ui's licence, in `NOTICE`.
+
+## [0.112.0] - 2026-12-22
+
+### Added
+
+- Layout components, so that a page needs no spacing of its own: `Stack` (one under the other), `Row` (side by side, wrapping),
+  `Grid` (equal columns, one on a phone, or as many as fit), `Section` (a titled part of a page, named by its heading),
+  `FormLayout` (a form's fields, its buttons, then what came of it) and `List` with `ListRow` (a framed list, each row with its
+  actions). The gaps are six names, `xs` to `2xl` (`LayoutGap`), over the spacing tokens. The guide has a settings page
+  and a list written whole with them.
+- `Wordmark`: an app's name as its mark and its link home, for the `brand` of `AppFrame` and `Header`. It is the block each app kept a copy
+  of, so an app can delete its own.
+- `AppFrame` takes a second column of navigation (`secondary`), beside the sidebar on a wide screen and in the drawer on a phone.
+- `AppSidebar`: a row may have a `dot` of a colour in place of an icon.
+- `MobileFooter`, and so `AppFrame`'s `footer`: `renderLink`, for a router's own link. Without it a footer link loads the whole page.
+- `PageHeader`: `onClose` (and `closeLabel`), a cross on a wide screen and the back button on a phone.
+- `HeaderFooterLayout`: `headerHeight` and `footerHeight` may be `'auto'`, the height of what is in them.
+- `--sv-control-height-sm`, `-md` and `-lg` (32, 36 and 40px, all 44px where the pointer is a finger): the one height of everything pressed or
+  typed in, for an app's own controls too.
+- `Button` and `ButtonLink`: `iconOnly`, a square for one icon.
+- `FormDialog`: a small dialog to fill in and send (_New list_, _Rename_): a title on every screen, the fields, and Cancel beside the main button.
+  It starts in the first field and is the same card on a phone. `MarkdownEditor`'s link and image dialogs are made of it.
+- `Dialog`: `phone="card"`, the same box on a phone in place of the whole screen.
+- `AppFrame`: `sidebarCookie`, the value of the cookie `sv.sidebar.<appId>` that the sidebar's choice is now also kept in. With it the server
+  draws the sidebar as it was left, and a page load does not show it change.
+- `Textarea`: `bare`, with no box of its own, for a page that is one text to write.
+
+### Changed
+
+- `AppSidebar` tells `onNavigate` of its _+ New …_ row also when it calls `onClick`, so `AppFrame`'s drawer closes on it. An app that gave the
+  row a false address to have that can take it away.
+- A `PageHeader` that is a part of a `Stack` has the stack's gap under it, and not its own margin as well.
+- **Controls in a row are level.** Buttons, fields, pickers, `SegmentedControl`, `QuantityStepper`, `TagInput` and the header's buttons take
+  the shared heights. Under a finger the fields are now 44px, as the buttons already were. `SegmentedControl` and `QuantityStepper` have the
+  corners of a button and not a pill's, so an instance's corner setting reaches them.
+- **Rows of menus and navigation are 36px with a mouse** (`Menu`, `Combobox`, `Command`, `NavList`, `SettingsDialog`, `Item`, `Calendar`'s
+  days), as `AppSidebar`'s were, and 44px under a finger. `NavList` and `SettingsDialog` write theirs in the sidebar's colour and weight.
+- `Card`'s `md` padding is 16px and not 20px: the inset of `ListRow` and `Alert`, so that what is in them starts on one line.
+- `PageHeader`'s title on a phone is 20px and not 16px, which was smaller than the sections' titles under it; on every screen it is level with its action.
+- **`AppFrame` and `useAppSidebar` keep one sidebar choice for the app**, not one for each kind of page, so only the two sidebar buttons change it.
+  `pageKind` is not used any more and can be left out. A choice made before is forgotten once: the sidebar opens full.
+- **`Dialog`, `ConfirmDialog` and `FormDialog` have a new look**: a 14px radius, 16px of room, a 16px title in medium weight, the buttons in a tinted
+  footer under a line, no shadow, and the page behind lightly dimmed and out of focus (`Drawer` too). A `header` on a wide screen has no line under
+  it. An app that sets its own padding inside a `Dialog` to match the old 24px should check it.
+- `--sv-color-scrim` is lighter, for use with the new `--sv-overlay-blur`; `--sv-shadow-dialog` is new, and `none` unless a theme preset sets it.
+- `AppSidebar` on the rail has a line between its blocks, and its icons are centred.
+- `Tabs` and `NavTabs` look the same, and every control answers a pointer at one speed (`--sv-motion-duration-fast`).
+
+### Fixed
+
+- `Table`: the end of the last column was always faded, also when the whole table fitted. The fade, there and in `NavTabs`, is drawn only
+  while there is more to scroll to.
+- `DataTable`: a sortable heading over a column set to the end stands over its figures.
+- In the dark theme a ticked `Checkbox` and `CheckableListRow` showed no tick, a `Toggle` that was on no knob, and `NotificationsPanel`'s count
+  could not be read.
+- `Button` with an icon, or `loading`, was 2px higher than one without.
+- `Header` and `MobileHeader`: the avatar stands as far from the bell as the bell from the launcher. `NotificationsPanel`'s bell is the size of
+  the launcher's icon, and its count sits on the bell and not in the corner of its button.
+- `Calendar`'s days, `Pagination`'s numbers, `StepStrip`'s steps, `CardTile`'s _New_ tile and `UserMenu`'s initials were in the browser's own
+  typeface. `tokens.css` now gives every `button`, `input`, `select` and `textarea` the design system's, an app's own too, unless a rule names another.
+- `Textarea` and `CodeTextarea` no longer make iOS zoom the page.
+- Small text in `Calendar`, `SuggestionInput`, `QuantityStepper`, `IconPicker` and `NotificationsPanel` has a contrast of 4.5:1.
+- `Dialog`, `Drawer` and `Sheet`: one that closes as it opens another no longer takes focus back out of the one that opened, and the second
+  gives focus back to what opened the first when its own opener is gone.
+
 ## [0.111.2] - 2026-12-16
 
 ### Changed

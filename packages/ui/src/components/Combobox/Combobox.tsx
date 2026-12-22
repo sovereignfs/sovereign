@@ -1,12 +1,21 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { useIsMobile } from '../../hooks';
+import { cn } from '../../lib/cn';
+import { pickerField } from '../../lib/field';
+import {
+  optionClass,
+  optionsListClass,
+  optionsNoteClass,
+  searchFieldClass,
+  searchRowClass,
+  useOptions,
+} from '../../lib/options';
+import { menuTickClass } from '../Menu/look';
 import { Drawer } from '../Drawer/Drawer';
 import { Icon } from '../Icon/Icon';
 import { Popover } from '../Popover/Popover';
-import styles from './Combobox.module.css';
 
 export interface ComboboxOption {
   value: string;
@@ -30,15 +39,17 @@ function matches(option: ComboboxOption, query: string): boolean {
   return option.label.toLowerCase().includes(query.toLowerCase());
 }
 
+/** A ref of one identity, so that it runs when the field appears and not at each letter. The next frame: a drawer takes focus itself first. */
+function focusWhenShown(element: HTMLInputElement | null) {
+  if (element) requestAnimationFrame(() => element.focus({ preventScroll: true }));
+}
+
 /**
- * Combobox — a searchable single-select: `Popover` on desktop, a bottom-sheet
- * `Drawer` on mobile (the platform's standard adaptive-surface pattern,
- * matching `Menu` and `DatePicker`). For a fixed, short option list where
- * search adds no value, use `Select`'s native `<select>` instead — this is
- * for option lists long enough that typing to filter beats scanning.
+ * Combobox — one choice from a list long enough that typing beats scanning; for a short one use `Select`. The list opens under the field, and
+ * in a drawer on a phone.
  *
- * The trigger is built in, like `DatePicker` — a combobox is a form field,
- * not an arbitrary action-menu trigger.
+ * It opens on what is chosen now, with focus in the search: typing narrows the list, the arrow keys move through it and Enter chooses.
+ * Looks as shadcn/ui's `combobox`.
  */
 export function Combobox({
   options,
@@ -53,10 +64,7 @@ export function Combobox({
 }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
   const isMobile = useIsMobile();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listId = useId();
 
   const selected = options.find((o) => o.value === value) ?? null;
   const filtered = useMemo(
@@ -64,99 +72,103 @@ export function Combobox({
     [options, query],
   );
 
-  useEffect(() => {
-    setHighlightedIndex(0);
-  }, [query, open]);
-
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [open]);
-
-  function commit(option: ComboboxOption) {
+  const choose = (index: number) => {
+    const option = filtered[index];
+    if (!option) return;
     onChange(option.value);
     setOpen(false);
-  }
+  };
+  const { active, setActive, onKeyDown, listId, optionId, field } = useOptions({
+    count: filtered.length,
+    choose,
+  });
 
-  function handleKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex((i) => Math.min(i + 1, filtered.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex((i) => Math.max(i - 1, 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const option = filtered[highlightedIndex];
-      if (option) commit(option);
+  const toggle = () => {
+    if (!open) {
+      setQuery('');
+      setActive(Math.max(0, selected ? options.indexOf(selected) : 0));
     }
-  }
-
-  const highlightedId = filtered[highlightedIndex]
-    ? `${listId}-${filtered[highlightedIndex].value}`
-    : undefined;
+    setOpen(!open);
+  };
 
   const trigger = (
     <button
       type="button"
-      className={[styles.trigger, className].filter(Boolean).join(' ')}
+      data-slot="combobox"
+      className={cn(pickerField, className)}
       disabled={disabled}
       aria-label={ariaLabel}
       aria-haspopup="listbox"
       aria-expanded={open}
-      onClick={() => setOpen((o) => !o)}
+      onClick={(event) => {
+        // Safari gives a pressed button no focus, and there would be nothing to go back to.
+        event.currentTarget.focus();
+        toggle();
+      }}
+      onKeyDown={(event) => {
+        if (open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+        event.preventDefault();
+        toggle();
+      }}
     >
-      <span className={selected ? styles.triggerValue : styles.triggerPlaceholder}>
-        {selected ? selected.label : placeholder}
+      <span className="ui:flex ui:items-center ui:justify-between ui:gap-2">
+        <span className={cn('ui:truncate', !selected && 'ui:text-muted-foreground')}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <Icon name="chevron-down" size="sm" aria-hidden className="ui:text-muted-foreground" />
       </span>
-      <Icon name="chevron-down" size="sm" aria-hidden />
     </button>
   );
 
   const body = (
-    <div className={styles.body}>
-      <input
-        ref={inputRef}
-        type="text"
-        role="combobox"
-        aria-expanded={filtered.length > 0}
-        aria-controls={listId}
-        aria-activedescendant={highlightedId}
-        aria-autocomplete="list"
-        className={styles.search}
-        placeholder={searchPlaceholder}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={handleKeyDown}
-      />
-      <ul id={listId} role="listbox" className={styles.list}>
-        {filtered.length === 0 && <li className={styles.empty}>{emptyMessage}</li>}
-        {filtered.map((option, index) => {
-          const isHighlighted = index === highlightedIndex;
-          const isSelected = option.value === value;
-          return (
-            <li key={option.value}>
-              <button
-                id={`${listId}-${option.value}`}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                className={[styles.option, isHighlighted ? styles.optionHighlighted : '']
-                  .filter(Boolean)
-                  .join(' ')}
-                onMouseEnter={() => setHighlightedIndex(index)}
-                onClick={() => commit(option)}
-              >
-                <span className={styles.check}>
-                  {isSelected && <Icon name="check" size="sm" aria-hidden />}
-                </span>
-                {option.label}
-              </button>
-            </li>
-          );
-        })}
+    <div className="ui:flex ui:max-h-[min(60vh,360px)] ui:flex-col">
+      <div className={searchRowClass}>
+        <Icon name="search" size="sm" aria-hidden />
+        <input
+          ref={focusWhenShown}
+          type="text"
+          role="combobox"
+          aria-expanded={filtered.length > 0}
+          aria-controls={listId}
+          {...field}
+          aria-label={searchPlaceholder}
+          className={searchFieldClass}
+          placeholder={searchPlaceholder}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      {filtered.length === 0 && <p className={cn('ui:m-0', optionsNoteClass)}>{emptyMessage}</p>}
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={ariaLabel}
+        className={cn(optionsListClass, filtered.length === 0 && 'ui:hidden')}
+      >
+        {filtered.map((option, index) => (
+          <li key={option.value} role="none">
+            <button
+              id={optionId(index)}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={option.value === value}
+              data-active={index === active || undefined}
+              className={optionClass(index === active)}
+              onMouseMove={() => setActive(index)}
+              onClick={() => choose(index)}
+            >
+              <span className="ui:min-w-0 ui:flex-1 ui:truncate">{option.label}</span>
+              <span className={menuTickClass}>
+                {option.value === value && <Icon name="check" size="sm" aria-hidden />}
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -178,7 +190,10 @@ export function Combobox({
       open={open}
       onClose={() => setOpen(false)}
       aria-label={ariaLabel}
+      align="left"
       width="trigger"
+      // A narrow field does not cut its options short.
+      panelStyle={{ minWidth: 224 }}
     >
       {body}
     </Popover>

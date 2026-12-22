@@ -1,0 +1,35 @@
+/* The workbench's own page, and the only styles in the playground: a screen has none (src/__tests__/rules.test.ts). */
+.workbench {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: var(--sv-space-2) var(--sv-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sv-space-2) var(--sv-space-3);
+  background: var(--sv-color-surface-raised);
+  border-bottom: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.stage {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+  background: var(--sv-color-surface-sunken);
+}
+
+.frame {
+  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--sv-color-surface);
+  border: 0;
+}

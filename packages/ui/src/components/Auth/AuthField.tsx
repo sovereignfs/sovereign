@@ -18,7 +18,7 @@ export interface AuthFieldProps {
 }
 
 /**
- * A labelled box on the pages before sign-in: the label above, small and muted, with no asterisk (every box
+ * A labelled box on the pages before sign-in: the label above, with no asterisk (every box
  * here is needed, and the browser says so when one is empty), an optional line of help beneath, and a small
  * link on the label's right.
  */

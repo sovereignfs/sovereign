@@ -8,6 +8,28 @@ before that is recorded.
 
 ## `@sovereignfs/ui`
 
+### 0.114.0
+
+Components are drawn from shadcn/ui's source, on Base UI. Names and props are the same, so most apps change nothing. Look at these:
+
+- **A test that finds a menu by `role="dialog"`:** on a wide screen a `Menu` is now `role="menu"`, with its `aria-label`. So is a
+  `UserMenu`, on a phone too. A `Menubar` is a `menubar`, and what opens its menus a `menuitem`.
+- **A stylesheet that reaches into a component** (`[class*='panel']`, `[class*='button']`): the class names inside are ours to change, and
+  did. A button says what it is in `data-variant` and `data-size`, a dialog in `data-size`.
+- **A menu is no longer drawn where it stands in the page** but in the shell's root, as dialogs are. A stylesheet that reached it through
+  an ancestor does not any more.
+- **A `ConfirmDialog` is no longer a `<dialog>` element.** A test that looks for `dialog[open]`, or stands in for `showModal`, looks for
+  `role="dialog"` instead and needs no stand-in. What is behind an open overlay is hidden from a screen reader, and so from `getByRole`. A
+  test that presses the confirm button and then waits for a row to go must wait for the dialog to go first: the row is "gone" from `getByRole` as
+  soon as the dialog opens.
+- **A `Tooltip` draws its bubble only while it is shown**, in the shell's root. Its words are always in the page, hidden, as
+  `role="tooltip"`. It does not open under a finger.
+- **A `Checkbox` given no `id` has one made for it,** and no longer `checkbox-` with its label. Give it an `id` if something looks for it.
+- **The sign-in code's boxes, the date fields and the calendars keep their labels and roles.** A date field's calendar takes focus when it
+  opens.
+- **`color-scheme` is set by the tokens**, light or dark with `data-theme`. An app that set it by itself can leave that out.
+- **Two packages install with it:** `@base-ui/react` and `class-variance-authority`.
+
 ### 0.89.0
 
 - **`NavTabs` and `SplitPane` use the one breakpoint, 768px.** `NavTabs` scrolls its tabs sideways below 768px (it was 640px) and

@@ -17,7 +17,7 @@ function DialogDemo({
     <>
       <Button onClick={() => setOpen(true)}>Open {size} dialog</Button>
       <Dialog open={open} onClose={() => setOpen(false)} size={size} aria-label={label}>
-        <div style={{ padding: 24, fontFamily: 'system-ui' }}>
+        <div>
           <h2
             style={{
               fontSize: 18,
@@ -103,7 +103,7 @@ export const AutoSize: Story = {
         <>
           <Button onClick={() => setOpen(true)}>Open auto-sized dialog</Button>
           <Dialog open={open} onClose={() => setOpen(false)} size="auto" aria-label="Delete item?">
-            <div style={{ padding: 24, fontFamily: 'system-ui', maxWidth: '18rem' }}>
+            <div style={{ maxWidth: '18rem' }}>
               <h2
                 style={{
                   fontSize: 18,
@@ -194,7 +194,7 @@ export const WithOverlaySecondRow: Story = {
         <>
           <Button onClick={() => setOpen(true)}>Open dialog with tab strip</Button>
           <Dialog open={open} onClose={() => setOpen(false)} title="Account" aria-label="Account">
-            <div style={{ padding: 24, fontFamily: 'system-ui' }}>
+            <div>
               <NestedTabStrip />
             </div>
           </Dialog>
@@ -225,7 +225,7 @@ export const BodyOnly: Story = {
         <>
           <Button onClick={() => setOpen(true)}>Open body-only dialog</Button>
           <Dialog open={open} onClose={() => setOpen(false)} size="sm" aria-label="Body only">
-            <div style={{ padding: 24, fontFamily: 'system-ui' }}>
+            <div>
               <p style={{ color: 'var(--sv-color-text-muted)' }}>
                 No `header` or `footer` prop — today's default. Desktop shows only the floating
                 close button; actions (if any) live in this scrolling body, same as before this
@@ -261,7 +261,7 @@ export const HeaderAndBody: Story = {
             header="Card detail"
             aria-label="Card detail"
           >
-            <div style={{ padding: 24, fontFamily: 'system-ui' }}>
+            <div>
               <p style={{ color: 'var(--sv-color-text-muted)' }}>
                 The "Card detail" title above is the `header` prop, rendered via the same shared
                 header row on both desktop and mobile — resize the viewport to confirm it doesn't
@@ -306,7 +306,7 @@ export const HeaderBodyFooter: Story = {
             }
             aria-label="Edit card"
           >
-            <div style={{ padding: 24, fontFamily: 'system-ui', display: 'grid', gap: 16 }}>
+            <div style={{ display: 'grid', gap: 16 }}>
               <p style={{ color: 'var(--sv-color-text-muted)' }}>
                 Scroll this body — the "Edit card" header above and the Cancel/Save footer below
                 both stay pinned; only this region between them moves.

@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.149.0 · **Last updated:** 2026-12-22
+**Version:** 0.151.0 · **Last updated:** 2026-12-22
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -471,3 +471,26 @@ Epic [13](docs/epics/operator-cli.md)
 | Version | Priority | Task                                     | Status | Epic task                           |
 | ------- | -------- | ---------------------------------------- | ------ | ----------------------------------- |
 | 0.149.0 | 1        | Skills for an agent, kept by the toolkit | ✅     | [13.40](docs/epics/operator-cli.md) |
+
+### M26 — The design system stands on shadcn/ui
+
+Epic [23](docs/epics/shadcn-base.md) · RFC [0013](docs/rfcs/0013-shadcn-as-the-base.md) (accepted, with Base UI) ·
+workstream [0014](docs/workstreams/0014-shadcn-base.md)
+
+| Version | Priority | Task                                                        | Status | Epic task                          |
+| ------- | -------- | ----------------------------------------------------------- | ------ | ---------------------------------- |
+| 0.150.0 | 1        | The rules allow it                                          | ✅     | [23.1](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 2        | The package is built file by file                           | ✅     | [23.2](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 3        | Tailwind, compiled inside the package                       | ✅     | [23.3](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 4        | Before, measured and photographed                           | ✅     | [23.4](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 5        | The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog` | ✅     | [23.5](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 6        | Controls                                                    | ✅     | [23.6](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 7        | Display `[parallel]`                                        | ✅     | [23.7](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 8        | Overlays                                                    | ✅     | [23.8](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 9        | Menus and choosing                                          | ✅     | [23.9](docs/epics/shadcn-base.md)  |
+| 0.151.0 | 10       | The rest                                                    | ✅     | [23.10](docs/epics/shadcn-base.md) |
+| 0.151.0 | 11       | What was missing `[parallel]`                               | ✅     | [23.11](docs/epics/shadcn-base.md) |
+| 0.151.0 | 12       | Ours, fitted to the new base                                | ✅     | [23.12](docs/epics/shadcn-base.md) |
+| —       | 13       | Core, checked and released                                  | 📋     | [23.13](docs/epics/shadcn-base.md) |
+| —       | 14       | Tally, the first app                                        | 📋     | [23.14](docs/epics/shadcn-base.md) |
+| —       | 15       | The other apps                                              | 📋     | [23.15](docs/epics/shadcn-base.md) |

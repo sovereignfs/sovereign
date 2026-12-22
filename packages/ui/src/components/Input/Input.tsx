@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes, Ref } from 'react';
-import styles from './Input.module.css';
+import { cn } from '../../lib/cn';
+import { fieldBase, fieldBox, fieldText, fieldTouchText } from '../../lib/field';
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   /** React 19 ref-as-prop — no `forwardRef` needed. Not part of
@@ -11,10 +12,22 @@ export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
 
 /**
  * Input — the primitive text field. Presentational and RSC-safe: it forwards
- * all native input props to the underlying `<input>`. Styling references
- * `--sv-*` tokens via CSS Modules; there are no hardcoded values.
+ * all native input props to the underlying `<input>`. From shadcn/ui's `input`.
  */
 export function Input({ type = 'text', className, ...rest }: InputProps) {
-  const classes = [styles.input, className].filter(Boolean).join(' ');
-  return <input type={type} className={classes} {...rest} />;
+  return (
+    <input
+      type={type}
+      data-slot="input"
+      className={cn(
+        fieldBase,
+        fieldBox,
+        fieldTouchText,
+        fieldText,
+        'ui:h-control-md ui:px-3 ui:py-1 ui:rounded-md ui:leading-[1.5]',
+        className,
+      )}
+      {...rest}
+    />
+  );
 }

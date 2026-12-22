@@ -58,7 +58,7 @@ describe('Menu', () => {
     expect(screen.getByRole('button', { name: 'Open menu' })).toBeTruthy();
   });
 
-  it('renders as a Popover on desktop', () => {
+  it('floats beside its trigger on a wide screen', () => {
     render(
       <Menu
         trigger={<button type="button">Open menu</button>}
@@ -68,9 +68,8 @@ describe('Menu', () => {
         aria-label="List actions"
       />,
     );
-    const menu = screen.getByRole('dialog', { name: 'List actions' });
-    // Popover's own aria-modal is explicitly false (non-modal floating panel).
-    expect(menu.getAttribute('aria-modal')).toBe('false');
+    expect(screen.getByRole('menu', { name: 'List actions' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeTruthy();
   });
 

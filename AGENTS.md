@@ -392,11 +392,17 @@ promises: `docs/specs/design-system.md`. How to use it: `docs/design-system.md`.
 - **Tokens** are CSS custom properties prefixed `--sv-*`, two tiers (primitives →
   semantic). Pages reference **semantic colour tokens only**; scale tokens
   (`--sv-space-*`, `--sv-radius-*`, `--sv-font-size-*`) are used directly.
-- **Components** are React + CSS Modules, RSC-safe. **No Tailwind, no runtime
-  CSS-in-JS, no third-party component framework.** Components never hard-code
-  values.
+- **Components** are React, RSC-safe, and never hard-code values. **One that
+  [shadcn/ui](https://ui.shadcn.com/) has is started from its source** (RFC 0013), on
+  Base UI, with Tailwind classes prefixed `ui:`, on our tokens and never `dark:`, keeping
+  our names and props; one that is ours alone uses CSS Modules. **Tailwind and Base UI
+  stay inside `packages/ui`**: core and apps use neither. After changing a `ui:` class,
+  run `pnpm generate:ui-styles` (the playground and Storybook do it as you save). No
+  runtime CSS-in-JS and no other component library.
 - **DS-first:** reusable UI capability is built in `packages/ui` and consumed by
   core — never implemented locally "to be promoted later".
+- **One frame for every app:** `AppFrame`. A layout it cannot draw is a gap in `packages/ui`, listed and closed in
+  `docs/playground.md`; a playground screen has no styles of its own (a test holds it).
 - **Storybook hygiene (per PR):** a new component gets a story (default + one
   variant) and a Component Gallery entry; a new or renamed token updates the
   token gallery; then `pnpm --filter @sovereignfs/ui typecheck`.
@@ -415,6 +421,7 @@ Playwright · OpenAPI 3.1 (`contracts/core-api/`) · Docker Compose.
 ```
 apps/core/          the core app — identity, sign-in server, Console, launcher
 apps/e2e/           Phase 1 acceptance — Playwright, run against a built core
+apps/playground/    whole app screens on the shared frame, sample data, local only (docs/playground.md)
 tools/              things that are run, never imported (AGPL; published, but not libraries)
   cli/              the operator toolkit, sv — files on the operator's machine, sv apply and sv receive on the server
   create/           npm create @sovereignfs — makes an instance repository, or an app
@@ -461,10 +468,14 @@ pnpm e2e                         # Phase 1 acceptance: the Playwright suite agai
 pnpm docker:smoke                # build the image and boot sqld, PostgreSQL and SQLite compose setups from it (needs Docker)
 pnpm generate:api-client         # regenerate packages/api-client from contracts/core-api/openapi.yaml
 pnpm build                       # turbo build
+pnpm playground                  # whole app screens on the shared frame, on :6007 (docs/playground.md)
 pnpm storybook / build-storybook # the design system's Storybook (dev server on :6006 / static build)
 pnpm design:tokens:check         # every --sv-* token used is defined; no hard-coded colours
 pnpm packages:check              # pack the published packages, check the tarballs, dry-run the publish (after a build)
 pnpm generate:icons              # regenerate the Icon components from scripts/icon-list.ts
+pnpm generate:ui-styles          # recompile packages/ui's Tailwind classes into src/tokens/components.css
+pnpm ui:upstream                 # what shadcn/ui changed in the components taken from it (packages/ui/upstream)
+pnpm ui:size                     # what pages download from @sovereignfs/ui, against RFC 0013's limits (needs a build)
 pnpm generate:theme-presets      # regenerate tokens/theme-presets.css from theme-presets.ts
 pnpm docs:check-links            # every relative Markdown link resolves
 pnpm promotion:draft             # the title and body of the develop → main pull request (--release <ids>|all)

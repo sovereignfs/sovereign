@@ -70,8 +70,12 @@ describe('what using a component needs', () => {
 });
 
 describe('dependencies', () => {
-  it('has no runtime dependencies', () => {
-    expect(manifest.dependencies ?? {}).toEqual({});
+  /** What the components from shadcn/ui stand on (§7), and nothing else. */
+  const RUNTIME = ['@base-ui/react', 'class-variance-authority'];
+
+  it('has no runtime dependency the specification does not name', () => {
+    for (const name of RUNTIME) expect(spec).toContain(`\`${name}\``);
+    for (const name of Object.keys(manifest.dependencies ?? {})) expect(RUNTIME).toContain(name);
   });
 
   it('peers on React 19, and anything else is optional', () => {
@@ -92,9 +96,18 @@ describe('dependencies', () => {
     // The optional peers (`@dnd-kit` for reordering, `maplibre-gl` for the map, the editor's) are the only packages besides
     // React.
     const allowed = /^(react|react-dom|react\/jsx-runtime|@dnd-kit\/[a-z]+|maplibre-gl)(\/|$)/;
+    const shipped = new Set(
+      ['index.ts', 'map.ts', 'text.ts', 'markdown.ts', 'markdown-editor.ts'].flatMap((entry) => [
+        ...reached(path.join('packages/ui/src', entry)),
+      ]),
+    );
     for (const file of sources) {
       for (const name of packages(file)) {
-        if (!editor.test(name)) expect(name, file).toMatch(allowed);
+        const runtime = RUNTIME.find((each) => name === each || name.startsWith(`${each}/`));
+        if (runtime) {
+          // An app gets it only if it is a dependency, which it is once something shipped imports it.
+          if (shipped.has(file)) expect(manifest.dependencies, file).toHaveProperty([runtime]);
+        } else if (!editor.test(name)) expect(name, file).toMatch(allowed);
         else expect(manifest.peerDependencies, `${file}: ${name}`).toHaveProperty([name]);
       }
     }
@@ -127,6 +140,28 @@ describe('dependencies', () => {
     // And the check does reach them, so the test above would see them.
     const check = [...reached('packages/ui/src/markdown.ts')].flatMap(packages);
     expect(check.some((name) => editor.test(name))).toBe(true);
+  });
+});
+
+describe('a file that needs a browser', () => {
+  /** Hooks a Server Component may not call, and a handler written in place, which cannot be sent to one. */
+  const HOOK =
+    /\b(createContext|use(State|Effect|Ref|Context|Reducer|LayoutEffect|SyncExternalStore|ImperativeHandle|Transition|ActionState|Optimistic|FormStatus|EffectEvent))\b/;
+  const HANDLER = /\bon[A-Z]\w*=\{\s*(\(|\w+ =>|async\b)/;
+  const needs = (source: string) => {
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    return !/^\s*['"]use client['"]/.test(code) && (HOOK.test(code) || HANDLER.test(code));
+  };
+
+  it('says so, since the package is published file by file', () => {
+    expect(sources.filter((file) => needs(read(file)))).toEqual([]);
+  });
+
+  it('is known by its hooks and its handlers', () => {
+    expect(needs(`import { useState } from 'react';`)).toBe(true);
+    expect(needs('<button onClick={() => go()} />')).toBe(true);
+    expect(needs(`'use client';\nimport { useState } from 'react';`)).toBe(false);
+    expect(needs('<button onClick={onClick} />')).toBe(false);
   });
 });
 

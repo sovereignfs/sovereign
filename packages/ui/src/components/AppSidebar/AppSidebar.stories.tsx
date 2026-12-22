@@ -60,9 +60,9 @@ function Frame({ state }: { state: 'full' | 'rail' }) {
   );
 }
 
-/** Kept on the device, per app and per kind of page: the rail button and a hide button, remembered across reloads. */
+/** Kept on the device, per app: the rail button and a hide button, remembered across reloads. */
 function Remembered() {
-  const sidebar = useAppSidebar('storybook', 'page');
+  const sidebar = useAppSidebar('storybook');
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <button type="button" onClick={sidebar.toggleHidden} style={{ justifySelf: 'start' }}>
@@ -89,7 +89,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The sidebar every app has: full, a rail of icons (with tooltips) or hidden, kept on the device per app and per kind of page by `useAppSidebar`. Blocks of rows, each with an optional heading, rows with an icon in a colour and a count, and an optional trailing _+ New …_ row. Every word is the app’s.',
+          'The sidebar every app has: full, a rail of icons (with tooltips) or hidden, kept on the device per app by `useAppSidebar`. Blocks of rows, each with an optional heading, rows with an icon in a colour and a count, and an optional trailing _+ New …_ row. Every word is the app’s.',
       },
     },
   },
@@ -105,4 +105,26 @@ export const Rail: Story = { args: { state: 'rail' } };
 export const RememberedOnTheDevice: Story = {
   args: { state: 'full' },
   render: () => <Remembered />,
+};
+
+/** Things whose colour is their mark, with a word where a count would be. */
+export const Dots: Story = {
+  args: { state: 'full' },
+  render: () => (
+    <AppSidebar
+      state="full"
+      aria-label="Waymark"
+      blocks={[
+        {
+          id: 'trips',
+          heading: 'Trips',
+          items: [
+            { id: 'a', label: 'Porto', dot: '#059669', count: 'now', href: '#', active: true },
+            { id: 'b', label: 'Kandy', dot: '#d97706', count: 'planned', href: '#' },
+          ],
+          action: { label: 'New trip', onClick: () => undefined },
+        },
+      ]}
+    />
+  ),
 };

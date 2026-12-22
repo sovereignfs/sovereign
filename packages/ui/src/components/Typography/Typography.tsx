@@ -1,5 +1,5 @@
 import type { ElementType, ReactNode } from 'react';
-import styles from './Typography.module.css';
+import { cn } from '../../lib/cn';
 
 export type TypographyVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'caption' | 'label';
 
@@ -11,6 +11,17 @@ const DEFAULT_TAG: Record<TypographyVariant, ElementType> = {
   body: 'p',
   caption: 'p',
   label: 'span',
+};
+
+const LOOK: Record<TypographyVariant, string> = {
+  h1: 'ui:m-0 ui:text-2xl ui:font-semibold ui:text-foreground',
+  h2: 'ui:m-0 ui:text-xl ui:font-semibold ui:text-foreground',
+  h3: 'ui:m-0 ui:text-lg ui:font-semibold ui:text-foreground',
+  h4: 'ui:m-0 ui:text-base ui:font-semibold ui:text-foreground',
+  body: 'ui:m-0 ui:text-sm ui:text-foreground',
+  caption: 'ui:m-0 ui:text-caption ui:text-muted-foreground',
+  label:
+    'ui:text-label ui:font-semibold ui:text-muted-foreground ui:uppercase ui:tracking-[0.04em]',
 };
 
 export interface TypographyProps {
@@ -26,5 +37,9 @@ export interface TypographyProps {
 /** Typography — text bound to the design system's font-size/weight scale. */
 export function Typography({ variant, children, as, className }: TypographyProps) {
   const Tag = as ?? DEFAULT_TAG[variant];
-  return <Tag className={[styles[variant], className].filter(Boolean).join(' ')}>{children}</Tag>;
+  return (
+    <Tag data-slot="typography" data-variant={variant} className={cn(LOOK[variant], className)}>
+      {children}
+    </Tag>
+  );
 }

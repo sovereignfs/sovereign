@@ -57,6 +57,8 @@ test('§3.17.7: an untrusted app asks once; removing its access revokes its toke
   await expect(tile).toBeVisible();
   await tile.getByRole('button', { name: 'Remove access' }).click();
   await uma.page.getByRole('dialog').getByRole('button', { name: 'Remove access' }).click();
+  // The page behind an open dialog is hidden from `getByRole`, so the list says nothing until the dialog has gone.
+  await expect(uma.page.getByRole('dialog')).toHaveCount(0);
   await expect(uma.page.getByRole('listitem').filter({ hasText: 'Notes' })).toHaveCount(0);
 
   await pastTheSecond();

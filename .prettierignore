@@ -5,3 +5,8 @@ node_modules
 pnpm-lock.yaml
 
 apps/core/migrations/**/meta
+
+# Written by `pnpm generate:ui-styles`, and shadcn's files kept as they are (`pnpm ui:upstream`).
+packages/ui/src/tokens/components.css
+packages/ui/src/__tests__/cn-tables.ts
+packages/ui/upstream

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../Icon/Icon';
-import styles from './Alert.module.css';
+import { cn } from '../../lib/cn';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'error' | 'neutral';
 
@@ -13,6 +13,14 @@ const DEFAULT_ICON: Record<AlertVariant, IconName | undefined> = {
   warning: 'alert-triangle',
   error: 'circle-x',
   neutral: undefined,
+};
+
+const LOOK: Record<AlertVariant, string> = {
+  info: 'ui:bg-info-surface ui:border-info-border ui:text-info',
+  success: 'ui:bg-success-surface ui:border-success-border ui:text-success',
+  warning: 'ui:bg-warning-surface ui:border-warning-border ui:text-warning',
+  error: 'ui:bg-destructive-surface ui:border-destructive-border ui:text-destructive',
+  neutral: 'ui:bg-muted ui:border-border ui:text-foreground',
 };
 
 export interface AlertProps {
@@ -29,7 +37,7 @@ export interface AlertProps {
 }
 
 /**
- * Alert — inline, non-dismissible banner.
+ * Alert — inline, non-dismissible banner. From shadcn/ui's `alert`.
  *
  * Distinct from `Toast` (transient, auto-dismissing) and `SystemBanner`
  * (instance-wide): Alert is for in-context messaging — form-level errors,
@@ -46,12 +54,21 @@ export function Alert({ variant, heading, icon, children, id, className }: Alert
     <div
       id={id}
       role={variant === 'error' ? 'alert' : 'status'}
-      className={[styles.alert, styles[variant], className].filter(Boolean).join(' ')}
+      data-slot="alert"
+      data-variant={variant}
+      className={cn(
+        'ui:flex ui:items-start ui:gap-2 ui:px-4 ui:py-3 ui:border ui:rounded-md ui:text-sm',
+        LOOK[variant],
+        className,
+      )}
     >
-      {resolvedIcon && <Icon name={resolvedIcon} size="sm" className={styles.icon} aria-hidden />}
-      <div className={styles.content}>
-        {heading && <p className={styles.heading}>{heading}</p>}
-        <div className={styles.body}>{children}</div>
+      {resolvedIcon && (
+        // Level with the first line of the text, and not with the middle of the box.
+        <Icon name={resolvedIcon} size="sm" className="ui:shrink-0 ui:mt-0.5" aria-hidden />
+      )}
+      <div className="ui:flex ui:flex-col ui:gap-1 ui:min-w-0 ui:wrap-anywhere">
+        {heading && <p className="ui:m-0 ui:font-semibold">{heading}</p>}
+        <div>{children}</div>
       </div>
     </div>
   );

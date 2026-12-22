@@ -1,0 +1,16 @@
+{
+  "extends": "@sovereignfs/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "plugins": [{ "name": "next" }]
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  // Next's generated check of route types imports the types of route handlers, which this app has none of: unused, and an error here.
+  "exclude": ["node_modules", ".next/**/validator.ts"]
+}

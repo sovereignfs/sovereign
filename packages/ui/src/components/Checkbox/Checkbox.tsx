@@ -1,7 +1,9 @@
 'use client';
 
+import { useId } from 'react';
 import type { InputHTMLAttributes } from 'react';
-import styles from './Checkbox.module.css';
+import { cn } from '../../lib/cn';
+import { CheckboxBox } from './CheckboxBox';
 
 export interface CheckboxProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -15,6 +17,14 @@ export interface CheckboxProps extends Omit<
   disabled?: boolean;
 }
 
+/** The line through a label, drawn from left to right as the box is ticked. */
+const strike = [
+  "ui:after:content-[''] ui:after:absolute ui:after:left-0 ui:after:top-1/2 ui:after:w-full ui:after:h-[1.5px]",
+  'ui:after:bg-muted-foreground ui:after:origin-left ui:after:transition-[transform]',
+  'ui:after:duration-[var(--sv-motion-duration-base)]',
+].join(' ');
+
+/** Checkbox — a native checkbox under a drawn box, so a form, a label and a screen reader all know it. From shadcn/ui's `checkbox`. */
 export function Checkbox({
   checked,
   onChange,
@@ -25,32 +35,21 @@ export function Checkbox({
   id,
   ...rest
 }: CheckboxProps) {
-  const inputId = id ?? `checkbox-${label.toLowerCase().replace(/\s+/g, '-')}`;
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
 
   return (
-    <span className={[styles.root, className].filter(Boolean).join(' ')}>
-      <span className={[styles.box, checked ? styles.checked : ''].filter(Boolean).join(' ')}>
-        <input
-          {...rest}
-          id={inputId}
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          className={styles.input}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        {checked && (
-          <svg className={styles.tick} viewBox="0 0 10 8" fill="none" aria-hidden="true">
-            <path
-              d="M1 4l3 3 5-6"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </span>
+    <span
+      data-slot="checkbox"
+      className={cn('ui:inline-flex ui:items-center ui:gap-2 ui:cursor-pointer', className)}
+    >
+      <CheckboxBox
+        {...rest}
+        id={inputId}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
       {/* Callers pass label="" for icon-only/screen-reader-only usage (an
           aria-label on the Checkbox's own root covers accessibility in that
           case) — omitting the element entirely, rather than rendering an
@@ -62,13 +61,16 @@ export function Checkbox({
       {label && (
         <label
           htmlFor={inputId}
-          className={[
-            styles.label,
-            strikeThrough && checked ? styles.struck : '',
-            disabled ? styles.disabled : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
+          data-struck={(strikeThrough && checked) || undefined}
+          data-disabled={disabled || undefined}
+          className={cn(
+            'ui:relative ui:text-sm ui:select-none ui:transition-[color]',
+            disabled ? 'ui:opacity-50 ui:cursor-not-allowed' : 'ui:cursor-pointer',
+            strikeThrough && checked ? 'ui:text-muted-foreground' : 'ui:text-foreground',
+            strikeThrough && strike,
+            strikeThrough &&
+              (checked ? 'ui:after:[transform:scaleX(1)]' : 'ui:after:[transform:scaleX(0)]'),
+          )}
         >
           {label}
         </label>

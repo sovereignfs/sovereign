@@ -1,3 +1,5 @@
+'use client';
+
 import type { FormEvent } from 'react';
 import { useHydrated } from '../../hooks/useHydrated';
 import { Alert } from '../Alert/Alert';
@@ -71,14 +73,14 @@ export function LinkSovereignPanel({
         {said?.variant === 'success' ? (
           <Alert variant="success">{said.text(instanceName)}</Alert>
         ) : null}
-        <p>This account signs in through {instanceName} too.</p>
+        <p className={styles.text}>This account signs in through {instanceName} too.</p>
       </div>
     );
   return (
     <form className={styles.form} method="post" onSubmit={submit}>
       {said ? <Alert variant={said.variant}>{said.text(instanceName)}</Alert> : null}
       {error ? <Alert variant="error">{error}</Alert> : null}
-      <p>
+      <p className={styles.text}>
         Sign in here with your {instanceName} account as well. After your password, {instanceName}{' '}
         asks you to sign in; that account is then linked to this one.
       </p>

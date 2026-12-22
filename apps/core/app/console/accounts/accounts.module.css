@@ -35,6 +35,7 @@
 }
 
 .name {
+  white-space: nowrap;
   color: var(--sv-color-accent);
   font-weight: var(--sv-font-weight-medium);
   text-decoration: none;
@@ -69,6 +70,8 @@
 
 .facts {
   display: grid;
+  align-items: baseline;
+  font-size: var(--sv-font-size-sm);
   grid-template-columns: max-content 1fr;
   gap: var(--sv-space-2) var(--sv-space-4);
   margin: 0;
@@ -85,7 +88,7 @@
 
 .id {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--sv-space-2);
   flex-wrap: wrap;
 }

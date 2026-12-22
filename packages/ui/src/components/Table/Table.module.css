@@ -2,44 +2,37 @@
    technique as NavTabs. Always active (not gated to a narrow viewport):
    unlike NavTabs' item count, a table's column count is content-driven and
    can overflow at any screen size. */
+/* A fade at the end says there is more to the side, and is there only while there is: it follows the scrolling, so what fits, and the end
+   of what does not, are never faded. A browser without scroll-driven animations draws none. */
+@property --table-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-fade {
+  from,
+  90% {
+    --table-fade: 32px;
+  }
+
+  to {
+    --table-fade: 0px;
+  }
+}
+
 .scrollContainer {
+  /* What is placed by its position in a cell, such as a heading only a screen reader reads, scrolls with the table: without this it
+     stays where the table would have reached, and makes the page that wide. */
+  position: relative;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to right, black calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(to right, black calc(100% - var(--table-fade)), transparent 100%);
+  animation: table-fade linear both;
+  animation-timeline: scroll(self inline);
 }
 
 .scrollContainer::-webkit-scrollbar {
   display: none;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--sv-font-size-sm);
-}
-
-.head .row {
-  border-bottom: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
-}
-
-.body .row {
-  border-bottom: var(--sv-border-width-hairline) solid var(--sv-color-border);
-}
-
-.body .row:last-child {
-  border-bottom: none;
-}
-
-.th {
-  padding: var(--sv-space-2) var(--sv-space-3);
-  text-align: left;
-  font-weight: var(--sv-font-weight-semibold);
-  color: var(--sv-color-text-muted);
-  white-space: nowrap;
-}
-
-.td {
-  padding: var(--sv-space-2) var(--sv-space-3);
-  color: var(--sv-color-text-primary);
 }

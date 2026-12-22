@@ -95,4 +95,28 @@ describe('Calendar', () => {
     });
     expect(todayLabel.getAttribute('aria-current')).toBe('date');
   });
+
+  it('keeps a day to go to by Tab when a button turns the month, and when today is not allowed', () => {
+    const stops = () => document.querySelectorAll('[role="gridcell"] button[tabindex="0"]:enabled');
+    render(
+      <Calendar
+        value={null}
+        onChange={() => {}}
+        minDate={new Date(2040, 4, 10)}
+        maxDate={new Date(2040, 7, 1)}
+      />,
+    );
+    expect(stops()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('does not go by key to a day that cannot be chosen', () => {
+    render(
+      <Calendar value={new Date(2040, 4, 10)} onChange={() => {}} minDate={new Date(2040, 4, 9)} />,
+    );
+    const stop = () => document.querySelector('[role="gridcell"] button[tabindex="0"]');
+    fireEvent.keyDown(stop() as Element, { key: 'ArrowUp' });
+    expect(stop()?.textContent).toBe('9');
+  });
 });

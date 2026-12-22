@@ -198,18 +198,18 @@ A minimal error (red), warning (amber), and success (green) palette for banners,
 
 | Token                        | Light     | Dark      | Role                              |
 | ---------------------------- | --------- | --------- | --------------------------------- |
-| `--sv-color-error-surface`   | red-100   | red-900   | Error banner / badge background   |
+| `--sv-color-error-surface`   | red-100   | red-950   | Error banner / badge background   |
 | `--sv-color-error-text`      | red-800   | red-200   | Text on error surface             |
 | `--sv-color-error-border`    | red-200   | red-700   | Error surface border              |
-| `--sv-color-warning-surface` | amber-100 | amber-900 | Warning banner / badge background |
+| `--sv-color-warning-surface` | amber-100 | amber-950 | Warning banner / badge background |
 | `--sv-color-warning-text`    | amber-800 | amber-200 | Text on warning surface           |
-| `--sv-color-warning-border`  | amber-200 | amber-800 | Warning surface border            |
-| `--sv-color-success-surface` | green-100 | green-900 | Success banner / badge background |
+| `--sv-color-warning-border`  | amber-200 | amber-900 | Warning surface border            |
+| `--sv-color-success-surface` | green-100 | green-950 | Success banner / badge background |
 | `--sv-color-success-text`    | green-800 | green-200 | Text on success surface           |
-| `--sv-color-success-border`  | green-200 | green-800 | Success surface border            |
-| `--sv-color-info-surface`    | blue-100  | blue-900  | Info banner / badge background    |
+| `--sv-color-success-border`  | green-200 | green-900 | Success surface border            |
+| `--sv-color-info-surface`    | blue-100  | blue-950  | Info banner / badge background    |
 | `--sv-color-info-text`       | blue-800  | blue-100  | Text on info surface              |
-| `--sv-color-info-border`     | blue-200  | blue-800  | Info surface border               |
+| `--sv-color-info-border`     | blue-200  | blue-900  | Info surface border               |
 
 These tokens are backed by `--sv-red-*`, `--sv-amber-*`, `--sv-green-*`, and `--sv-blue-*` primitive swatches defined in `primitives.css`. The primitives are fixed across themes; only the semantic mapping changes.
 
@@ -292,8 +292,9 @@ For a bare control outside `FormField` (e.g. `Input` used standalone), pair it w
 
 1. **Location:** `src/components/<Name>/<Name>.tsx` with a co-located
    `<Name>.module.css` and `<Name>.test.tsx`.
-2. **CSS Modules only.** Style with a `.module.css` file; no inline styles, no
-   CSS-in-JS, no Tailwind.
+2. **Start from shadcn/ui when it has the component** (RFC 0013); see
+   [Taking a component from shadcn/ui](#taking-a-component-from-shadcnui). Otherwise
+   style it with a `.module.css` file: no inline styles, no CSS-in-JS.
 3. **Tokens only.** Every colour, space, and radius value must be a `--sv-*`
    token reference. `pnpm design:tokens:check` (below) enforces this in CI.
    Documented exceptions — fixed `px` values that are legitimately below the
@@ -324,6 +325,27 @@ For a bare control outside `FormField` (e.g. `Input` used standalone), pair it w
    exposes its key props.
 
 `Button` is the reference implementation of all of the above.
+
+### Taking a component from shadcn/ui
+
+1. `pnpm ui:upstream add <name>` keeps shadcn's original in `packages/ui/upstream/`. Copy
+   from it into `src/components/<Name>/`, under our name and our props.
+2. **Classes take the prefix `ui:`** (`ui:flex ui:hover:bg-muted`) and are joined with `cn`
+   from `src/lib/cn`. Two classes that set the same thing on one element are a mistake, and any
+   test that draws the component fails on it: write the one or the other. Remove every `dark:`
+   class: the tokens change with the theme.
+3. **The theme is our tokens** (`packages/ui/tailwind.css`): shadcn's names (`bg-primary`,
+   `text-muted-foreground`, `rounded-lg`) are mapped to them, and Tailwind's palette and
+   breakpoints are switched off. `ui:phone:` is the one breakpoint. A control's height is
+   `ui:h-control-sm`, `-md` or `-lg`, never a number.
+4. **Use the plain element where no behaviour is needed** (a `<button>`, an `<input>`), and
+   Base UI where it is: menus, dialogs, popovers, tabs.
+5. `pnpm generate:ui-styles` compiles the classes into `src/tokens/components.css`, which is
+   committed and which `tokens.css` brings. `pnpm playground` and `pnpm storybook` do it as
+   you save.
+
+`pnpm ui:upstream` says what shadcn has changed since, for you to judge; it changes nothing
+here.
 
 ### Token validation
 
@@ -726,6 +748,20 @@ guideline for reliable tap without precision pointing:
 This applies on mobile. Desktop icon-only controls (sidebar icons) can be
 smaller because mouse interaction is more precise.
 
+### Control heights — `--sv-control-height-*`
+
+Everything a person presses or types in is one of three heights, so that whatever stands in a row is level:
+
+| Token                    | Mouse | Finger | For                                                         |
+| ------------------------ | ----- | ------ | ----------------------------------------------------------- |
+| `--sv-control-height-sm` | 32px  | 44px   | A control in a table's row or a dense toolbar, page numbers |
+| `--sv-control-height-md` | 36px  | 44px   | Buttons, fields, menu rows, sidebar rows: the default       |
+| `--sv-control-height-lg` | 40px  | 44px   | A page's one large action                                   |
+
+They follow the primary pointer (`pointer: coarse`), so a control needs no media query of its own. Give a control a `height` or
+`min-height` from these and no vertical padding to reach it: padding adds up differently with an icon in it. A button that is only an
+icon is `<Button iconOnly aria-label="…">`, a square.
+
 ### Hover guard convention — `@media (hover: hover)`
 
 Every `:hover` rule in `packages/ui` is wrapped in `@media (hover: hover)`.
@@ -774,41 +810,18 @@ hover)` so the element defaults to visible when hover isn't available.
 - **`loading`** — new boolean prop. Disables the button, sets `aria-busy`,
   and renders a small `currentColor` spinner before the children (children
   stay mounted and visible — the spinner doesn't replace them). The spinner
-  is a self-contained token-only element in `Button.module.css`, not a reuse
-  of the `Spinner` component: `Spinner`'s border colors are semantic-fixed
-  (`--sv-color-accent`), which would be invisible against a `primary`
-  button's accent background, and overriding one CSS module's rule from a
-  second module on the same element is a cross-module cascade-order gamble
-  (same tradeoff `ConfirmDialog`'s `.destructiveConfirm` already documents).
-  `currentColor` picks up each variant's own text color for free.
+  takes the button's own text colour, so it is seen in every variant.
 - **`touch-action: manipulation`** — removes the ~300ms double-tap-to-zoom
   delay on touch.
-
-`ConfirmDialog`'s `.destructiveConfirm` — a plain `<button>` styled to match
-`Button`'s `.button` + `.md` rules exactly (see the component doc above for
-why it isn't a literal reuse of `Button`) — carries the same touch target,
-hover guard, and active state so the two stay visually identical.
 
 `Checkbox`:
 
 - **Hit-area expansion, not box growth.** <a id="gap-checkbox-hit-area"></a>
   The visible box stays 18px (task rows align it to the pixel against header
   icons — growing the box would shift layout). The invisible native
-  `<input type="checkbox">`, which already covers the box via `position:
-absolute; inset: 0`, expands past the box's edges under `@media (pointer:
-coarse)`:
-
-  ```css
-  .box {
-    --checkbox-box-size: 18px;
-  }
-
-  @media (pointer: coarse) {
-    .input {
-      inset: calc((var(--checkbox-box-size) - var(--sv-touch-target-min, 44px)) / 2);
-    }
-  }
-  ```
+  `<input type="checkbox">` lies over the box, centred on it, and is as large as
+  a touch target under `@media (pointer: coarse)` (`src/lib/choice.ts`, which
+  `RadioGroup` shares).
 
 Both expansions gate on `(pointer: coarse)` — the **primary** pointer, not
 `(any-pointer: coarse)`. A touchscreen laptop with a mouse/trackpad as its
@@ -1327,25 +1340,14 @@ other scale tokens (no semantic tier — dark mode does not change motion):
 --sv-motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* emphasis — use sparingly */
 ```
 
-`Dialog` and `Drawer` (and their Phase-B successors: Sheet, ConfirmDialog,
-Menu) use `--sv-motion-duration-base` / `--sv-motion-ease-out` for their
-enter/exit transitions — fade + scale for `Dialog` on desktop, slide-up on
-mobile and for `Drawer` always. Both components' public `open`/`onClose` API
-is unchanged: closing stays internally mounted for the exit transition before
-actually unmounting, so a consumer never needs to coordinate with the
-animation.
+Every overlay moves at `--sv-motion-duration-base` / `--sv-motion-ease-out`: a dialog fades and grows a little, a drawer and a phone's page slide.
+It stays in the page for its way out by itself, so a consumer sets `open` and nothing else.
 
-**Building an animated overlay in `packages/ui`:** use the internal
-`useMountTransition(open, durationMs)` hook (`src/motion.ts`, not exported
-from `index.ts`) — a two-phase-mount state machine (`entering` → `open` on
-open, `closing` → `closed` on close) that both `Dialog` and `Drawer` share, so
-every overlay in the system animates consistently instead of each component
-re-deriving the same rAF-timing logic. Pair it with `usePrefersReducedMotion()`
-(same file) to pass a near-zero `durationMs` when the user has motion
-disabled, **and** add a matching `@media (prefers-reduced-motion: reduce)`
-CSS rule collapsing the same transition to near-instant — the JS unmount timer
-and the CSS transition duration must agree, or the component stays mounted
-(invisibly) for the normal duration even though it already looks closed.
+**Building a modal overlay in `packages/ui`:** use the internal `Surface` (`src/components/Dialog/Surface.tsx`), which `Dialog`,
+`ConfirmDialog`, `Drawer`, `Sheet` and `PhotoViewer` are made on. It gives focus, Escape, the page's scroll, the scrim and where it is drawn;
+the component says where the panel stands and how it looks. The way in and out is classes (`ui:data-starting-style:…`,
+`ui:data-ending-style:…`), and someone who asked for less motion gets none. A floating panel that is not modal uses `useOverlayStack`,
+`claimEscape` and `GiveFocusBack` from `src/overlay-shell.ts`, as `Popover` and `Menu` do.
 
 ### Page layout — `PageContainer`
 
@@ -1407,12 +1409,70 @@ content region is already padded. Wrap the page in `PageContainer` as usual; a
 its own, so the same tree is correctly padded exactly once in both hosts. This
 is automatic — no prop, no per-context branching in page code.
 
+### Laying out a page: `Stack`, `Row`, `Grid`, `Section`, `FormLayout`, `ListRow`
+
+`PageContainer` is the page's edge; these are what goes inside it. **Reach for them before writing `display: flex` and a `gap` in a
+page's own stylesheet.** Each is right with no props, so most pages choose no spacing at all.
+
+| Component          | For                                                              | Without props                   |
+| ------------------ | ---------------------------------------------------------------- | ------------------------------- |
+| `Stack`            | Parts one under the other                                        | 12px apart, each the full width |
+| `Row`              | Parts side by side: buttons, a heading and its action            | 8px apart, centred, wrapping    |
+| `Grid`             | Equal columns: fields or cards                                   | Two, 12px apart, one on a phone |
+| `Section`          | A titled part of a page, named to a screen reader by its heading | An `h2`, no line above it       |
+| `FormLayout`       | A `<form>`: its fields, then its `actions`, then its `message`   | 16px apart                      |
+| `List` / `ListRow` | A framed list of things, each with what can be done to it        | Text wraps, actions at the end  |
+
+`gap` is one of six names, not a length: `xs` 4px, `sm` 8px, `md` 12px, `lg` 16px, `xl` 20px, `2xl` 32px (24px on a phone). Leave it
+out within one thing; use `2xl` between the sections of a page and `lg` between the parts of a card or a short page. A part has no margin of its own: the
+layout around it gives the room.
+
+A settings page, whole:
+
+```tsx
+<PageContainer maxWidth="md">
+  <Stack gap="2xl">
+    <Typography variant="h1">Settings</Typography>
+    <Section title="Name" divided>
+      <FormLayout
+        action={save}
+        actions={<Button type="submit">Save name</Button>}
+        message={error ? <Alert variant="error">{error}</Alert> : null}
+      >
+        <FormField label="Name">{(field) => <Input {...field} name="name" />}</FormField>
+      </FormLayout>
+    </Section>
+  </Stack>
+</PageContainer>
+```
+
+A list, whole:
+
+```tsx
+<Section title="Shortcuts" action={<Button size="sm">Add a shortcut</Button>}>
+  <List>
+    {shortcuts.map((shortcut) => (
+      <ListRow
+        key={shortcut.id}
+        title={shortcut.name}
+        description={shortcut.url}
+        truncate
+        actions={<ButtonLink href={`/shortcuts/${shortcut.id}`}>Edit</ButtonLink>}
+      />
+    ))}
+  </List>
+</Section>
+```
+
+A row that is itself one button is `Item`, one that is ticked is `CheckableListRow`, and rows with columns to compare are a `Table`.
+`FormLayout` adds no behaviour: how a form is sent, its `method` and its checks stay the page's.
+
 ### `Header`
 
 The web top bar: on the left, an optional `leading` control (an app's sidebar button), then the brand,
 then an optional active plugin; on the right, in this order, `launcher`, `notifications` and
 `avatarMenu`, each drawn only when given. The brand is core's badge (an instance's logo or its initial,
-linking to `homeHref`) unless an app gives its own wordmark as `brand`, already built and with its own
+linking to `homeHref`) unless an app gives its own wordmark (`Wordmark`) as `brand`, already built and with its own
 link home:
 
 ```tsx
@@ -1420,7 +1480,7 @@ link home:
   instanceName="Shopper"
   homeHref="/"
   leading={<SidebarButton />}
-  brand={<Link href="/">Shopper</Link>}
+  brand={<Wordmark name="Shopper" renderLink={(props) => <Link {...props} />} />}
   avatarMenu={<AccountMenu placement="header" {...userProps} />}
 />
 ```
@@ -1428,13 +1488,15 @@ link home:
 ### `AppSidebar` and `useAppSidebar`
 
 The sidebar every app has, drawn once: full, a rail of icons or hidden. How it is shown is a choice
-about a screen, so it is kept on the device, per app and per kind of page (the app names its kinds),
-by pure rules (`sidebarStateFor`, `toggleSidebarHidden`, `toggleSidebarRail`, `parseSidebarStored`)
-that `useAppSidebar` reads in an effect, after the first paint, and writes. It is never shown on a
+about a screen, so it is kept on the device, once for the whole app: only the header's button and the
+sidebar's own change it, and going to another page never does. It is kept by pure rules (`sidebarStateFor`, `toggleSidebarHidden`, `toggleSidebarRail`, `parseSidebarStored`)
+that `useAppSidebar` reads and writes. The same choice is in a cookie, `sv.sidebar.<appId>`: pass its
+value from a server layout (`AppFrame`'s `sidebarCookie`) and a page load is drawn right the first
+time. Without it the default is drawn first, and the sidebar is seen to change. On the rail a line stands between the blocks, where the headings were. It is never shown on a
 phone, whose navigation is a drawer.
 
 ```tsx
-const sidebar = useAppSidebar('shopper', pathname === '/' ? 'home' : 'page');
+const sidebar = useAppSidebar('shopper');
 
 <AppSidebar
   aria-label="Shopper"
@@ -1462,7 +1524,8 @@ const sidebar = useAppSidebar('shopper', pathname === '/' ? 'home' : 'page');
 
 Blocks have an optional heading and an optional trailing _+ New …_ row; a row has an optional icon
 (on a rail a row with none shows its first letter), drawn in `iconColor` when given (the icon only,
-never a background or the text), a `count` and a `description` under its label. On a rail each row is
+never a background or the text) or a `dot` of a colour in its place, a `count` and a `description` under
+its label. A phone's drawer closes when a row or the _+ New …_ row is followed, also when it opens a dialog. On a rail each row is
 named by its label, which the pointer shows as the browser's own tooltip. Every word is the app's.
 
 ### `Barcode`
@@ -1494,8 +1557,7 @@ fit: the first paint is right on either screen before any script runs.
 <AppFrame
   appId="shopper"
   name="Shopper"
-  brand={<Link href="/">shopper.</Link>}
-  pageKind={pathname === '/' ? 'home' : 'page'}
+  brand={<Wordmark name="Shopper" renderLink={(props) => <Link {...props} />} />}
   blocks={blocks}
   renderLink={(item, props) => <Link {...props} />}
   avatarMenu={<AccountMenu placement="header" {...userProps} />}
@@ -1504,6 +1566,7 @@ fit: the first paint is right on either screen before any script runs.
     rightIcons: [cards],
     launcherLabel: 'Lists',
     launcherIcon: <Icon name="list" aria-hidden />,
+    renderLink: (_item, props) => <Link {...props} />,
   }}
   detail={item ? <ItemColumn item={item} /> : undefined}
 >
@@ -1511,10 +1574,31 @@ fit: the first paint is right on either screen before any script runs.
 </AppFrame>
 ```
 
+The server layout around it passes the sidebar's cookie, so that a page load does not show the sidebar wide before it is narrow:
+
+```tsx
+const sidebarCookie = (await cookies()).get('sv.sidebar.shopper')?.value;
+```
+
 It is the shell root (`#sv-app-shell`) overlays portal into, and it publishes the header's and the
 footer's heights (`--sv-shell-header-height`, `--sv-dialog-inset-top`, `--sv-shell-footer-height`) so
 that dialogs, drawers, toasts and a floating button clear them. Its own words (`labels`) are English by
 default.
+
+A second column of navigation, such as the lists of the place a person is in, is `secondary`: beside the
+sidebar on a wide screen, and in the drawer under the blocks on a phone. Its content may be a function,
+given a `close` to call when something in it is chosen:
+
+```tsx
+<AppFrame
+  secondary={{ label: 'Lists', content: (close) => <DeskLists onChoose={close} /> }}
+  // …
+/>
+```
+
+The right column's own title is a `PageHeader` with `onClose`: a cross on a wide screen, the back button on
+a phone, where the column covers the page. A page that is one area to the edges (a map, an editor) is a
+`HeaderFooterLayout` as the content, with `headerHeight="auto"` when its title may take two lines.
 
 ### `SourceEditor`
 
@@ -1672,7 +1756,8 @@ by `SwipableMobileCarousel`'s non-`Slide`-children check.
 
 The centered button opens the apps by default. An app whose middle button opens something of its own
 (Shopper's opens its lists) names it with `launcherLabel`, its accessible name, and draws it with
-`launcherIcon`; `onOpenApps` is still what it calls.
+`launcherIcon`; `onOpenApps` is still what it calls. Give `renderLink` the router's own link, or each icon
+with an `href` loads the whole page again.
 
 Both components own their own chrome — background, border, safe-area-aware
 padding, sticky positioning, and a 768px max-width (so neither stretches
@@ -1728,10 +1813,15 @@ overlays fill the space between, never cover it.
 |                          | Desktop                                                     | Mobile                                                                                           | Use when                                                                                     |
 | ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `Dialog` (sm/md/lg/auto) | Centered fixed-size modal, optional `header`/`footer` rows  | Full-page modal page between shell header/footer, slide transition, `OverlayHeader` on top       | Modal: the user must act before continuing (overlay pages — the Console, the identity pages) |
+| `FormDialog`             | Small card: a title, fields, Cancel and one main button     | Same card, near the top so that the keyboard does not cover it                                   | A field or two to fill in and send: _New list_, _Rename_                                     |
 | `ConfirmDialog`          | Small content-sized centered card                           | Same centered card (decision D4 — not a full-screen sheet)                                       | Destructive / confirm prompts                                                                |
 | `Drawer`                 | Bottom sheet (rare on desktop)                              | Partial-height bottom sheet (half screen or less), grab handle, swipe-down dismiss, `snapHeight` | Navigation or options revealed by tapping a trigger (Apps button, `Menu` on mobile)          |
 | `Sheet`                  | n/a — desktop shows the same content inline (columns/panes) | Full-page slide-in page replacement                                                              | Detail views inside an app (task detail, list edit)                                          |
-| `Menu` (adaptive)        | `Popover`                                                   | `Drawer`                                                                                         | Context / `⋯` action menus                                                                   |
+| `Menu` (adaptive)        | Floating menu                                               | `Drawer`                                                                                         | Context / `⋯` action menus                                                                   |
+
+`Dialog`, `FormDialog` and `ConfirmDialog` have one look: a 14px radius, 16px of room, a 16px title, and the buttons in a tinted footer
+under a line. The scrim is light because what is behind it is blurred: a scrim of your own takes both `--sv-color-scrim` and
+`backdrop-filter: blur(var(--sv-overlay-blur))`. A dialog's shadow is `--sv-shadow-dialog`, `none` unless a theme preset sets it.
 
 All overlay components share `--sv-color-scrim` / `--sv-shadow-overlay` tokens,
 the same focus-trap / Esc / scrim-click dismissal convention (`Sheet` has no
@@ -1942,6 +2032,30 @@ _replaces_ the region it covers, so there's no "outside" to tap-dismiss.
 Passing `title` renders a built-in `OverlayHeader`; omit it when the content
 supplies its own header.
 
+### `FormDialog` component
+
+A small dialog to fill in and send. **Use it for every _New …_, _Rename_ and _Add_ with a field or two**, and not a bare `Dialog`, which
+fills the screen unless it is given a `size` and shows its `title` on a phone only.
+
+```tsx
+<FormDialog
+  open={open}
+  onClose={close}
+  title="New list"
+  submitLabel={saving ? 'Making…' : 'Make the list'}
+  submitDisabled={name.trim() === ''}
+  pending={saving}
+  error={problem}
+  onSubmit={make} // closes it when the work is done
+>
+  <FormField label="Name">{(field) => <Input {...field} name="name" />}</FormField>
+</FormDialog>
+```
+
+It is as tall as what is in it, starts in the first field, is sent by Enter, and is the same card on a phone. When there are many fields
+they scroll between the title and the buttons. `description` is a line under the title, `extraAction` one more button at the start, and
+`size="md"` gives more width. `action` takes a server action in place of `onSubmit`. A form it is opened from is not sent with it.
+
 ### `ConfirmDialog` component
 
 ```tsx
@@ -1958,15 +2072,21 @@ import { ConfirmDialog } from '@sovereignfs/ui';
 />;
 ```
 
-Built on the native `<dialog>` element (top-layer rendering and `::backdrop`
-for free — what makes a confirm opened _from inside_ another overlay reliably
-stack above it with no manual z-index scheme), not `Dialog`, which is a
-fixed-size box by design. `destructive` renders a solid red confirm action
-(via `--sv-color-error-solid` / `--sv-color-text-on-error`, not `Button`'s own
-`destructive` variant, which is an outlined/lower-emphasis style). `pending` +
+It is over anything else that is open, so any overlay may ask one, and it starts on Cancel. `destructive` fills the confirm button in red,
+where `Button`'s own `destructive` is outlined. `pending` +
 `error` support an async `onConfirm` that should keep the dialog open to
 report a failure — `onConfirm` never closes the dialog itself; the caller
 decides via `onClose`/`open`.
+
+### `Toast` with an action
+
+```tsx
+const { show } = useToast();
+show({ title: 'List deleted', category: 'success', action: { label: 'Undo', onClick: restore } });
+```
+
+A toast with an `action` stays 8 seconds and not 5, and the time stands still while the pointer or focus is on it. It goes all the same, so
+what it offers must be possible somewhere that stays.
 
 ### `Menu` component
 
@@ -1985,10 +2105,10 @@ import { Menu } from '@sovereignfs/ui';
 />;
 ```
 
-Adaptive: `Popover` on desktop, `Drawer` on mobile — the same `items` list
-renders in both. Selecting an item both closes the menu and calls its
+Adaptive: a floating menu on desktop, `Drawer` on mobile — the same `items` list
+renders in both. The arrow keys, Home, End and an item's first letters move through it. Selecting an item both closes the menu and calls its
 `onSelect`; a consumer's `onSelect` never needs to call `onClose` itself.
-Replaces the desktop-Popover/mobile-Drawer fork a `⋯` action menu otherwise
+Replaces the desktop/mobile fork a `⋯` action menu otherwise
 re-derives per screen.
 
 `items` accepts three entry shapes, mixed freely in one list — enough to
@@ -2173,7 +2293,62 @@ optional peer dependency: install it, 6.17 or later in the 6 line) and imports M
 - **Choosing a point** (`pick`): a click or tap chooses that point and shows a pin at `pick.value`; with the map focused, the
   arrow keys move it and Enter chooses its middle.
 
+### `Skeleton`, `Separator`, `InputGroup`, `InputOTP`, `ToggleButton`
+
+```tsx
+import {
+  FormField,
+  Icon,
+  Input,
+  InputGroup,
+  InputOTP,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+} from '@sovereignfs/ui';
+
+<div aria-busy="true" aria-label="Reading your list">
+  <Skeleton shape="text" lines={3} />
+</div>;
+
+<InputGroup start={<Icon name="search" size="sm" aria-hidden />}>
+  <Input type="search" aria-label="Search" />
+</InputGroup>;
+
+<FormField label="Weight in kg">
+  {(field) => (
+    <InputGroup end="kg">
+      <Input {...field} inputMode="decimal" />
+    </InputGroup>
+  )}
+</FormField>;
+
+<InputOTP aria-label="Code from your app" value={code} onChange={setCode} onComplete={send} />;
+
+<ToggleButton pressed={mine} onPressedChange={setMine}>
+  Only mine
+</ToggleButton>;
+
+<ToggleButtonGroup aria-label="Repeat on" value={days} onChange={setDays} options={DAYS} />;
+```
+
+- **`Skeleton`** stands where something will be, in its shape (`block`, `text`, `circle`), so that nothing moves when it comes. It is hidden
+  from a screen reader: the box around it is `aria-busy` and has a name. Where no shape is known, use `Spinner`.
+- **`Separator`** is a line, across or down, with no space of its own: the `Stack` or `Row` it is in gives that. `semantic` makes it one that a
+  screen reader says.
+- **`InputGroup`** puts an icon, a unit or a small button in a field. The field in it keeps its label, `id` and `aria-invalid`; what is beside it is
+  not part of its name, so say the unit in the label too.
+- **`InputOTP`** is a code of digits. It takes a pasted code and the one a phone fills in, and `onComplete` is called when the last digit is in. A backup
+  code, which has letters, is an `Input`.
+- **`ToggleButton`** stays pressed. Its words are the same on and off. For a setting use `Toggle`, for exactly one of a few `SegmentedControl`, and for any
+  number of a few `ToggleButtonGroup`, which is one stop for Tab.
+
 ---
+
+## Whole screens (the playground)
+
+Storybook shows a component; `pnpm playground` shows whole app screens made of them, in the shared frame, in every
+state and at a phone's width. See [the playground](playground.md).
 
 ## Component stories (Storybook)
 
@@ -2219,7 +2394,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `QrCode.stories.tsx`               | A module matrix drawn black on white in both themes; labelled for a screen reader                                                                                                                                                   |
 | `SettingsDialog.stories.tsx`       | Sections in groups; with search; capped (`fixed`); at phone width, the sections then one with a back arrow                                                                                                                          |
 | `AppSidebar.stories.tsx`           | Full; a rail; remembered on the device, hidden and shown again                                                                                                                                                                      |
-| `AppFrame.stories.tsx`             | A wide screen; with a right column; at phone width, the drawer from the footer                                                                                                                                                      |
+| `AppFrame.stories.tsx`             | A wide screen; with a right column; with a second column; at phone width, the drawer from the footer                                                                                                                                |
 | `Barcode.stories.tsx`              | Each of EAN-13, EAN-8, UPC-A, Code 128 and Code 39; a value that cannot be drawn                                                                                                                                                    |
 | `TokenGallery.stories.tsx`         | Live gallery of every `--sv-*` token tier — colours, space, typography, radius, icon sizes, shadows — read from computed styles                                                                                                     |
 | `MobilePatterns.stories.tsx`       | Mobile layout reference: breakpoints (640/768 px), constrained column, auto-adapting components, shell chrome anatomy (header/footer/drawer/search overlay), touch targets, safe-area insets, typography scale, readiness checklist |
@@ -2228,6 +2403,14 @@ Stories live under two roots inside `packages/ui/src/`:
 
 | Story file                         | Key variants and notes                                                                                                                                                                                                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Stack.stories.tsx`                | Default; every gap; as a list                                                                                                                                                                                                                                                                           |
+| `Row.stories.tsx`                  | Buttons; a heading and its action; beside a labelled field; wrapping                                                                                                                                                                                                                                    |
+| `Grid.stories.tsx`                 | Two columns; as many as fit; on a phone                                                                                                                                                                                                                                                                 |
+| `Section.stories.tsx`              | Default; with a description and an action; divided on a page                                                                                                                                                                                                                                            |
+| `FormLayout.stories.tsx`           | One field; fields side by side with a message                                                                                                                                                                                                                                                           |
+| `FormDialog.stories.tsx`           | One field; with a description, an error and one more button                                                                                                                                                                                                                                             |
+| `Wordmark.stories.tsx`             | Default; letters that are not the name                                                                                                                                                                                                                                                                  |
+| `ListRow.stories.tsx`              | Default; with icons and long text, cut and wrapped; narrow                                                                                                                                                                                                                                              |
 | `Avatar.stories.tsx`               | Initials fallback; image src; sm/md/lg sizes                                                                                                                                                                                                                                                            |
 | `AppTile.stories.tsx`              | A link with tags; a grid with a wrapping name and no tags                                                                                                                                                                                                                                               |
 | `AvatarStack.stories.tsx`          | Beyond the limit ("+N"); a few; one; labelled; sm/md/lg                                                                                                                                                                                                                                                 |
@@ -2255,7 +2438,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `MemberMultiSelect.stories.tsx`    | Default checked/unchecked rows; with a per-row trailing `CurrencyInput`                                                                                                                                                                                                                                 |
 | `NavList.stories.tsx`              | `static` with an active item; `drilldown` mobile viewport; ungrouped; custom `renderLink`                                                                                                                                                                                                               |
 | `NavTabs.stories.tsx`              | Default; active tab; mobile horizontal-scroll viewport                                                                                                                                                                                                                                                  |
-| `PageHeader.stories.tsx`           | Title only; with description; with action slot                                                                                                                                                                                                                                                          |
+| `PageHeader.stories.tsx`           | Title only; with description; with action slot; closable                                                                                                                                                                                                                                                |
 | `Popover.stories.tsx`              | Four placements; trigger + content                                                                                                                                                                                                                                                                      |
 | `QuantityStepper.stories.tsx`      | Default; with unit; fractional step (0.5 kg); at minimum; with max; disabled                                                                                                                                                                                                                            |
 | `SegmentedControl.stories.tsx`     | Two and three options; controlled selection                                                                                                                                                                                                                                                             |

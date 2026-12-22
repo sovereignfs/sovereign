@@ -8,7 +8,7 @@ import type {
   ReactElement,
   ReactNode,
 } from 'react';
-import styles from './Resizable.module.css';
+import { cn } from '../../lib/cn';
 
 export type ResizableDirection = 'horizontal' | 'vertical';
 
@@ -31,7 +31,11 @@ export interface ResizablePanelProps {
  * this component only renders the scrollable content box. */
 export function ResizablePanel({ children, className, style }: ResizablePanelProps) {
   return (
-    <div className={[styles.panel, className].filter(Boolean).join(' ')} style={style}>
+    <div
+      data-slot="resizable-panel"
+      className={cn('ui:min-h-0 ui:min-w-0 ui:overflow-auto', className)}
+      style={style}
+    >
       {children}
     </div>
   );
@@ -67,9 +71,17 @@ export function ResizableHandle({
   return (
     /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- WAI-ARIA "window splitter" pattern: a focusable, keyboard-operable separator is the documented exception to role="separator" being non-interactive (https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). */
     <div
-      className={[styles.handle, direction === 'vertical' ? styles.handleVertical : '']
-        .filter(Boolean)
-        .join(' ')}
+      data-slot="resizable-handle"
+      className={cn(
+        // A line, with a grip on it; what can be pressed is wider than what is seen.
+        'ui:relative ui:z-1 ui:shrink-0 ui:touch-none ui:bg-border ui:transition-colors ui:hover:bg-input',
+        'ui:before:absolute ui:before:content-[""] ui:after:absolute ui:after:top-1/2 ui:after:left-1/2 ui:after:content-[""]',
+        'ui:after:rounded-full ui:after:border ui:after:border-input ui:after:bg-background ui:after:[transform:translate(-50%,-50%)]',
+        'ui:focus-visible:bg-ring ui:focus-visible:outline-2 ui:focus-visible:outline-ring',
+        direction === 'vertical'
+          ? 'ui:h-px ui:w-full ui:cursor-row-resize ui:before:inset-x-0 ui:before:-inset-y-1.5 ui:after:h-2 ui:after:w-6'
+          : 'ui:w-px ui:cursor-col-resize ui:before:-inset-x-1.5 ui:before:inset-y-0 ui:after:h-6 ui:after:w-2',
+      )}
       role="separator"
       tabIndex={0}
       aria-orientation={direction === 'horizontal' ? 'vertical' : 'horizontal'}
@@ -248,9 +260,12 @@ export function ResizablePanelGroup({ direction, children, className }: Resizabl
   return (
     <div
       ref={containerRef}
-      className={[styles.group, direction === 'vertical' ? styles.groupVertical : '', className]
-        .filter(Boolean)
-        .join(' ')}
+      data-slot="resizable"
+      className={cn(
+        'ui:flex ui:size-full ui:min-h-80 ui:overflow-hidden ui:rounded-lg ui:border ui:border-border ui:bg-background',
+        direction === 'vertical' && 'ui:flex-col',
+        className,
+      )}
     >
       {elements.map((element, key) => {
         if (element.type === ResizablePanel) {
@@ -298,7 +313,8 @@ function ResizablePanelClone({
     ...element.props.style,
     flexBasis: `${flexBasis}%`,
     flexGrow: 0,
-    flexShrink: 0,
+    // The lines between take their own width, out of the panels'.
+    flexShrink: 1,
   };
   return <ResizablePanel {...element.props} style={style} />;
 }

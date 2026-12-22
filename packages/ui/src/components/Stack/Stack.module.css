@@ -1,0 +1,57 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  /* A flex or grid child is as wide as its longest word unless told otherwise, and would push a page sideways. */
+  min-width: 0;
+}
+
+/* `PageHeader` has a margin for a page that is not a stack. In one, the gap is the room under it, as it is under everything else. */
+.stack > [data-page-header] {
+  margin-bottom: 0;
+}
+
+/* Used as a list, it is a list to a screen reader and looks like any other stack. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alignStart {
+  align-items: flex-start;
+}
+
+.alignCenter {
+  align-items: center;
+}
+
+.gapXs {
+  gap: var(--sv-space-1);
+}
+
+.gapSm {
+  gap: var(--sv-space-2);
+}
+
+.gapMd {
+  gap: var(--sv-space-3);
+}
+
+.gapLg {
+  gap: var(--sv-space-4);
+}
+
+.gapXl {
+  gap: var(--sv-space-5);
+}
+
+/* Between the parts of a page: further apart than anything in one. */
+.gap2xl {
+  gap: var(--sv-space-8);
+}
+
+@media (max-width: 768px) {
+  .gap2xl {
+    gap: var(--sv-space-6);
+  }
+}

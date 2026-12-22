@@ -70,6 +70,35 @@ export function breakpointGaps(subject: string, css: string): Gap[] {
     .map((match) => ({ rule: 'breakpoint', subject, detail: String(match[1]) }));
 }
 
+/** A transition timed by a number and not by a `--sv-motion-duration-*` token: controls that answer at different speeds (§6.2, Motion). */
+export function speedGaps(subject: string, css: string): Gap[] {
+  return rulesOf(css)
+    .filter((rule) => !rule.inside.some((prelude) => /prefers-reduced-motion/.test(prelude)))
+    .filter((rule) =>
+      /(^|[;\s])transition(-duration)?\s*:[^;]*?\b\d*\.?\d+m?s\b/.test(rule.declarations),
+    )
+    .map((rule) => ({ rule: 'speed', subject, detail: rule.selector }));
+}
+
+/** A colour that is the same in both themes (`white`, `--sv-white`): what is drawn with it can vanish in one of them (§6.2). */
+export function fixedColourGaps(subject: string, css: string): Gap[] {
+  return rulesOf(css)
+    .filter((rule) =>
+      /(^|[;\s])(color|background(-color)?|fill)\s*:\s*(white|black|var\(--sv-(white|black)\))/.test(
+        rule.declarations,
+      ),
+    )
+    .map((rule) => ({ rule: 'fixed-colour', subject, detail: rule.selector }));
+}
+
+/** A field or a button's height in pixels: it is `--sv-control-height-*`, or it is not level with what stands beside it (§6.2). */
+export function heightGaps(subject: string, css: string): Gap[] {
+  return rulesOf(css)
+    .filter((rule) => /^\.(input|select|trigger|control|button|sm|md|lg)$/.test(rule.selector))
+    .filter((rule) => /(^|[;\s])(min-)?height\s*:\s*(3[0-9]|4[0-4])px/.test(rule.declarations))
+    .map((rule) => ({ rule: 'control-height', subject, detail: rule.selector }));
+}
+
 /** Whether the component's own markup has something a person can act on directly: a native control, or a role or tab stop. */
 export function isInteractive(tsx: string): boolean {
   // Comments and strings of prose say `<button>` too; only the markup counts.
@@ -86,7 +115,9 @@ export function isInteractive(tsx: string): boolean {
 /** An interactive component whose own stylesheet never shows `:focus-visible` (§6.2, Focus). */
 export function focusGaps(subject: string, tsx: string, css: string): Gap[] {
   if (!isInteractive(tsx)) return [];
-  return /:focus-visible/.test(css) || /:focus-within/.test(css)
+  return /:focus-visible/.test(css) ||
+    /:focus-within/.test(css) ||
+    /\bui:focus-(visible|within):/.test(tsx)
     ? []
     : [{ rule: 'focus-visible', subject }];
 }

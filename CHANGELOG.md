@@ -5,6 +5,32 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.151.0] - 2026-12-22
+
+### Changed
+
+- Every page is drawn with the design system's new components, which come from shadcn/ui (`@sovereignfs/ui` 0.114.0, whose
+  [changelog](packages/ui/CHANGELOG.md) has the detail). The pages, their words and what they do are the same.
+- Menus and tabs answer the arrow keys, and the code of the second step of signing in can be filled in by a phone in one go.
+- The list of open sessions is one framed list, and the sign-in forms' labels are as dark as every other form's.
+
+### Fixed
+
+- On a phone, the Console's Invites page was wider than the screen once an invitation was waiting.
+- Spacing and alignment across the account pages, the Console, consent and the recovery kit; dates and buttons in the Console's tables keep
+  to one line; files, and the apps that may send notifications or email, are framed lists like the others.
+- Asking to cancel an invitation offers "Keep it" and "Cancel invitation", not two buttons that say cancel.
+- In the dark theme warnings, errors and other notices are quiet tints, not strong blocks of colour.
+- Core no longer logs an error each time someone signs out.
+- In the dark theme the scrollbars, and what else the browser draws itself, are dark too.
+
+## [0.150.0] - 2026-12-22
+
+### Changed
+
+- The design system is prepared to take its common components from shadcn/ui (`@sovereignfs/ui` 0.113.0, whose
+  [changelog](packages/ui/CHANGELOG.md) has the detail). Nothing in core looks or behaves differently.
+
 ## [0.149.0] - 2026-12-22
 
 ### Added

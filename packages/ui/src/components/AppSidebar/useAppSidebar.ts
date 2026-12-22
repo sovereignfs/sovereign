@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import {
   parseSidebarStored,
@@ -14,13 +14,33 @@ import {
 
 const EVENT = 'sv:sidebar';
 
+/** The one name an app's choice is kept under: it holds on every page. */
+const EVERY_PAGE = 'app';
+
+/** What the browser would not store, so that the choice holds until the page is left. */
+const unstored = new Map<string, string>();
+
 /** The stored text, or null: a private window, blocked site data and a browser with no storage all read as nothing. */
 function read(key: string): string | null {
   try {
-    return window.localStorage.getItem(key);
+    return unstored.get(key) ?? window.localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+/** The same choice where the server can read it, so that a page load is drawn as it was left. It holds nothing of a person. */
+function remember(key: string, value: string) {
+  document.cookie = `${key}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax`;
+}
+
+function subscribe(changed: () => void) {
+  window.addEventListener('storage', changed);
+  window.addEventListener(EVENT, changed);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener(EVENT, changed);
+  };
 }
 
 export interface AppSidebarControl {
@@ -35,50 +55,54 @@ export interface AppSidebarControl {
 }
 
 /**
- * How an app's sidebar is shown on a kind of page, on this device. The server and the first paint show the default, so that the
- * two agree; what the person chose before is read in an effect straight after, and a change in another tab is followed.
+ * How an app's sidebar is shown, on this device. It is one choice for the whole app, and only the two buttons change it: following a
+ * row to another page never does. A change in another tab is followed.
+ *
+ * The choice is kept in the browser's storage and, for the server, in a cookie of the same name (`sv.sidebar.<appId>`). Given that
+ * cookie's value (`cookie`), the first paint of a page load is right; without it the server draws the default, and the sidebar is
+ * seen to change straight after.
+ *
+ * `_pageKind` is not used: the choice was kept for each kind of page, and the sidebar changed by itself on the way from one to another.
  */
 export function useAppSidebar(
   appId: string,
-  pageKind: string,
+  _pageKind?: string,
   fallback: SidebarState = 'full',
+  cookie?: string,
 ): AppSidebarControl {
   const key = sidebarStorageKey(appId);
   const mobile = useIsMobile();
-  const [stored, setStored] = useState<SidebarStored>({});
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => read(key) ?? cookie ?? null,
+    () => cookie ?? null,
+  );
+  const stored = useMemo(() => parseSidebarStored(raw), [raw]);
 
+  // A choice made before there was a cookie, or in a browser that has lost it.
   useEffect(() => {
-    const load = () => setStored(parseSidebarStored(read(key)));
-    load();
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === key) load();
-    };
-    window.addEventListener('storage', onStorage);
-    window.addEventListener(EVENT, load);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener(EVENT, load);
-    };
-  }, [key]);
+    if (raw && raw !== cookie) remember(key, raw);
+  }, [key, raw, cookie]);
 
   const write = useCallback(
     (change: (now: SidebarStored) => SidebarStored) => {
-      const next = change(parseSidebarStored(read(key)));
+      const { [EVERY_PAGE]: chosen } = change(parseSidebarStored(read(key) ?? cookie));
+      const next = JSON.stringify({ [EVERY_PAGE]: chosen });
       try {
-        window.localStorage.setItem(key, JSON.stringify(next));
+        window.localStorage.setItem(key, next);
+        unstored.delete(key);
       } catch {
-        // Not kept: it holds for this page view, and the default is back at the next.
+        unstored.set(key, next);
       }
-      setStored(next);
       window.dispatchEvent(new Event(EVENT));
     },
-    [key],
+    [key, cookie],
   );
 
   return {
-    state: mobile ? 'hidden' : sidebarStateFor(pageKind, stored, fallback),
+    state: mobile ? 'hidden' : sidebarStateFor(EVERY_PAGE, stored, fallback),
     available: !mobile,
-    toggleHidden: () => write((now) => toggleSidebarHidden(pageKind, now, fallback)),
-    toggleRail: () => write((now) => toggleSidebarRail(pageKind, now, fallback)),
+    toggleHidden: () => write((now) => toggleSidebarHidden(EVERY_PAGE, now, fallback)),
+    toggleRail: () => write((now) => toggleSidebarRail(EVERY_PAGE, now, fallback)),
   };
 }

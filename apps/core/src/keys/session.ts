@@ -90,7 +90,7 @@ export const startAfresh = () =>
     const kept = keyStore();
     await kept.dropHandOver();
     if (!(await kept.holds())) return;
-    // With no session the action is refused (it requires one): either way, there is no secret to keep the key with.
+    // With no session the action says no (it requires one), and any failure counts the same: there is no secret to keep the key with.
     const secret = await actions.sessionSecret().catch(() => undefined);
     if (!secret?.ok || !secret.value) await kept.forget();
   });

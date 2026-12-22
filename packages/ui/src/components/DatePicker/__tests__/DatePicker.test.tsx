@@ -86,4 +86,13 @@ describe('DatePicker', () => {
       true,
     );
   });
+
+  it('goes to the chosen day when it opens, and back to the field when it closes', async () => {
+    render(<DatePicker value={new Date(2026, 4, 12)} onChange={() => {}} aria-label="Due date" />);
+    const field = screen.getByRole('button', { name: 'Due date' });
+    fireEvent.click(field);
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe('12'));
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(field));
+  });
 });

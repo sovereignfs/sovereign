@@ -92,7 +92,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('lg');
+    expect(screen.getByRole('dialog').dataset.size).toBe('lg');
   });
 
   it('supports the sm size', () => {
@@ -101,7 +101,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('sm');
+    expect(screen.getByRole('dialog').dataset.size).toBe('sm');
   });
 
   it('supports the auto size', () => {
@@ -110,7 +110,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('auto');
+    expect(screen.getByRole('dialog').dataset.size).toBe('auto');
   });
 
   it('supports the fixed size (epic task 14.5)', () => {
@@ -119,7 +119,7 @@ describe('Dialog', () => {
         Body
       </Dialog>,
     );
-    expect(screen.getByRole('dialog').className).toContain('fixed');
+    expect(screen.getByRole('dialog').dataset.size).toBe('fixed');
   });
 
   it('renders a descendant-supplied secondRow via useOverlaySecondRow', () => {
@@ -222,7 +222,7 @@ describe('Dialog', () => {
       expect(footerButton).toBeTruthy();
       // Footer is a sibling of .content (the scroll region), not nested
       // inside it — it must never scroll away with the body.
-      expect(bodyText.closest('[class*="content"]')?.contains(footerButton)).toBe(false);
+      expect(bodyText.closest('[data-slot="dialog-content"]')?.contains(footerButton)).toBe(false);
     });
 
     it('omits the footer row entirely when footer is not provided', () => {
@@ -239,20 +239,6 @@ describe('Dialog', () => {
 describe('Dialog Escape precedence with a nested ConfirmDialog', () => {
   beforeEach(() => {
     installMatchMedia();
-    // jsdom does not implement HTMLDialogElement — see ConfirmDialog.test.tsx
-    // for the full rationale on the guard + deferred dispatch (both matter
-    // here too: without the guard, this file's own reuse of the mock across
-    // renders would double-dispatch; without deferring, ConfirmDialog's
-    // unregister-on-close wouldn't have run yet by the time this test reads
-    // the outer Dialog's response to a second Escape).
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      if (!this.hasAttribute('open')) return;
-      this.removeAttribute('open');
-      queueMicrotask(() => this.dispatchEvent(new Event('close')));
-    };
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -297,17 +283,10 @@ describe('Dialog Escape precedence with a nested ConfirmDialog', () => {
     await flush();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
 
-    // The nested ConfirmDialog is topmost — the outer Dialog's document-level
-    // Escape listener must not act while it's open.
+    // The question is on top: Escape is for it, and not for the dialog under it.
     fireEvent.keyDown(document, { key: 'Escape' });
     await flush();
     expect(outerOnClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
-
-    // Dismiss the nested confirm (unregisters it from the open-overlay
-    // stack) — the outer Dialog is now topmost again.
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await flush();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 
     // A second Escape now reaches the outer Dialog.
@@ -359,7 +338,8 @@ describe('Dialog Escape precedence with a nested ConfirmDialog', () => {
           </Dialog>
         </Dialog>,
       );
-      const outer = screen.getByRole('dialog', { name: 'Outer' });
+      // Hidden from a screen reader while the one over it is open.
+      const outer = screen.getByRole('dialog', { name: 'Outer', hidden: true });
       const inner = screen.getByRole('dialog', { name: 'Inner' });
       expect(outer.contains(inner)).toBe(false);
     });

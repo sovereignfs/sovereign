@@ -1,5 +1,5 @@
 import type { LabelHTMLAttributes } from 'react';
-import styles from './Label.module.css';
+import { cn } from '../../lib/cn';
 
 export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   disabled?: boolean;
@@ -13,9 +13,13 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
 export function Label({ disabled, className, children, ...rest }: LabelProps) {
   return (
     <label
-      className={[styles.label, disabled ? styles.disabled : '', className]
-        .filter(Boolean)
-        .join(' ')}
+      data-slot="label"
+      data-disabled={disabled || undefined}
+      className={cn(
+        'ui:text-sm ui:font-medium ui:text-foreground',
+        disabled ? 'ui:opacity-50 ui:cursor-not-allowed' : 'ui:cursor-default',
+        className,
+      )}
       {...rest}
     >
       {children}

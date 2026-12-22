@@ -17,19 +17,23 @@
   --sv-amber-200: #fed7aa;
   --sv-amber-800: #b45309;
   --sv-amber-900: #92400e;
+  --sv-amber-950: #36200a;
   --sv-green-100: #ecfdf3;
   --sv-green-200: #bbf7d0;
   --sv-green-800: #167c4a;
   --sv-green-900: #14532d;
+  --sv-green-950: #0f2e1c;
   --sv-red-100: #fef2f2;
   --sv-red-200: #fecaca;
   --sv-red-700: #b91c1c;
   --sv-red-800: #991b1b;
   --sv-red-900: #7f1d1d;
+  --sv-red-950: #371518;
   --sv-blue-100: #eff6ff;
   --sv-blue-200: #dbeafe;
   --sv-blue-800: #1d4ed8;
   --sv-blue-900: #1e3a8a;
+  --sv-blue-950: #16223f;
   --sv-black: #000000;
   --sv-grey-50: #fafafa;
   --sv-grey-100: #f4f4f5;
@@ -133,6 +137,13 @@
      (avatar, footer button, Drawer nav items). */
   --sv-touch-target-min: 44px;
 
+  /* Control heights: the one height of everything a person presses or types in, so that whatever stands in a row is level: `sm` in a
+     table or a toolbar, `md` everywhere else, `lg` for a page's one large action. In rem, so they grow with the text. Under a finger
+     all three are the touch target (below). */
+  --sv-control-height-sm: 2rem; /* 32px */
+  --sv-control-height-md: 2.25rem; /* 36px — button, input, menu row, sidebar row */
+  --sv-control-height-lg: 2.5rem; /* 40px */
+
   /* Motion scale — durations and easings for overlay enter/exit transitions
      (Dialog, Drawer, and their Phase-B successors: Sheet, ConfirmDialog,
      Menu). Theme-stable like the other scale tokens above — dark mode does
@@ -150,6 +161,15 @@
     0.64,
     1
   ); /* slight overshoot — playful emphasis, use sparingly */
+}
+
+/* The primary pointer, not any pointer: a laptop with a touch screen keeps a mouse's density. */
+@media (pointer: coarse) {
+  :root {
+    --sv-control-height-sm: 2.75rem; /* 44px */
+    --sv-control-height-md: 2.75rem;
+    --sv-control-height-lg: 2.75rem;
+  }
 }
 
 /* Root font size scales with --sv-text-size-scale — see the token comment

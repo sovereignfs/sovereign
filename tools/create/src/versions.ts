@@ -6,7 +6,7 @@ import pkg from '../package.json' with { type: 'json' };
  * written against.
  */
 export const APP_DEPENDENCIES = {
-  // `@sovereignfs/ui` is one bundle that imports these two, which it lists as optional peers: an app has to have them for the bundle to load.
+  // `@sovereignfs/ui`'s index reaches these two, which it lists as optional peers: an app has to have them for its build to resolve.
   '@dnd-kit/core': '^6.3.1',
   '@dnd-kit/sortable': '^10.0.0',
   // The sign-in: the package's preset, pages' flows and core as a way in, on better-auth at the one version the package names.
@@ -25,9 +25,10 @@ export const APP_DEPENDENCIES = {
   '@sovereignfs/storage': '^0.1.0',
   // 0.104 has `PushControl`; 0.105 writes `SessionsPanel`'s times the same on the server and in the browser; 0.106 has
   // `LinkSovereignPanel`, on the security page; 0.107 has the app frame (`AppFrame`, `AppSidebar`, `SettingsDialog`); 0.108
-  // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, 0.110 the Markdown round-trip check, and 0.111 the device vault's screens,
-  // which `@sovereignfs/pwa` 0.4 needs.
-  '@sovereignfs/ui': '^0.111.0',
+  // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, 0.110 the Markdown round-trip check, 0.111 the device vault's screens,
+  // which `@sovereignfs/pwa` 0.4 needs, 0.112 the layout components (`Stack`, `Row`,
+  // `Section`), and 0.113 is published file by file.
+  '@sovereignfs/ui': '^0.114.0',
   'better-auth': '1.7.30',
   next: '^16.5.2',
   pg: '^8.23.1',

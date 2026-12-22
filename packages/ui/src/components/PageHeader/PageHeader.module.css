@@ -22,6 +22,7 @@
   align-items: center;
   gap: var(--sv-space-2);
   color: var(--sv-color-text-primary);
+  min-height: var(--sv-control-height-md);
 }
 
 .title {
@@ -42,6 +43,12 @@
   flex-shrink: 0;
 }
 
+.closable {
+  display: flex;
+  align-items: center;
+  gap: var(--sv-space-2);
+}
+
 /* ── Mobile ─────────────────────────────────────────────────────────────── */
 /* A compact single row — back (optional) + title + action (optional) —
    generalized from Kanban's own hand-rolled MobileBoardHeader. Deliberately
@@ -53,6 +60,7 @@
   align-items: center;
   gap: var(--sv-space-2);
   margin-bottom: var(--sv-space-3);
+  min-height: var(--sv-control-height-md);
 }
 
 .mobileBack {
@@ -71,7 +79,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--sv-font-size-md);
+  font-size: var(--sv-font-size-xl);
   font-weight: var(--sv-font-weight-semibold);
   color: var(--sv-color-text-primary);
   line-height: 1.2;

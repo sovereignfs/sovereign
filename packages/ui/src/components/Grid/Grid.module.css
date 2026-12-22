@@ -1,0 +1,67 @@
+.grid {
+  display: grid;
+  min-width: 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* `minmax(0, 1fr)`, not `1fr`: a long word in one column must not make it wider than the others. */
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* As many as fit at 16rem or more, and one that is never wider than the page. */
+.auto {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+}
+
+@media (max-width: 768px) {
+  .two,
+  .three,
+  .four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gapXs {
+  gap: var(--sv-space-1);
+}
+
+.gapSm {
+  gap: var(--sv-space-2);
+}
+
+.gapMd {
+  gap: var(--sv-space-3);
+}
+
+.gapLg {
+  gap: var(--sv-space-4);
+}
+
+.gapXl {
+  gap: var(--sv-space-5);
+}
+
+/* Between the parts of a page: further apart than anything in one. */
+.gap2xl {
+  gap: var(--sv-space-8);
+}
+
+@media (max-width: 768px) {
+  .gap2xl {
+    gap: var(--sv-space-6);
+  }
+}

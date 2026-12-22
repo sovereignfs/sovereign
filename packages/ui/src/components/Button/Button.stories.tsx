@@ -61,6 +61,7 @@ export const WithLeadingIcon: Story = {
 
 export const IconOnly: Story = {
   args: {
+    iconOnly: true,
     variant: 'ghost',
     'aria-label': 'Settings',
     children: <Icon name="settings" size="sm" aria-hidden />,

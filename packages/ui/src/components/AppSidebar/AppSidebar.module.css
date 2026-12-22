@@ -62,7 +62,7 @@
   align-items: center;
   gap: var(--sv-space-3);
   width: 100%;
-  min-height: 2.25rem;
+  min-height: var(--sv-control-height-md);
   padding: var(--sv-space-2) var(--sv-space-3);
   color: var(--sv-color-text-primary);
   font: inherit;
@@ -102,6 +102,23 @@
 .icon {
   display: inline-flex;
   flex-shrink: 0;
+}
+
+.dot {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+}
+
+.dot::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  content: '';
+  background: currentcolor;
+  border-radius: var(--sv-radius-full);
 }
 
 .initial {
@@ -163,7 +180,18 @@
   }
 }
 
-/* The rail: the icons alone, centred; headings, labels and counts are left out, and each row is named by its label. */
+/* The rail: the icons alone, centred; headings, labels and counts are left out, and each row is named by its label. With no heading to
+ * say where a block starts, a line does. */
+.rail .blocks {
+  gap: var(--sv-space-3);
+  align-items: center;
+}
+
+.rail .block + .block {
+  padding-top: var(--sv-space-3);
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
 .rail .heading,
 .rail .label,
 .rail .count {

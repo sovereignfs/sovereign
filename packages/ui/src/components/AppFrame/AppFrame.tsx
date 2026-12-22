@@ -19,6 +19,15 @@ export type AppFrameFooter = Omit<MobileFooterProps, 'onOpenApps' | 'launcherOpe
   launcherOpen?: boolean;
 };
 
+/** A second column of navigation, such as the lists of the place the person is in. */
+export interface AppFrameSecondary {
+  /** Its accessible name. */
+  label: string;
+  /** What is in it, padded by itself. As a function it is given `close`, to be called when something is chosen: it closes the
+   * phone's drawer, and does nothing on a wide screen. */
+  content: ReactNode | ((close: () => void) => ReactNode);
+}
+
 export interface AppFrameLabels {
   /** The header's sidebar button, when it hides the sidebar. */
   hideSidebar: string;
@@ -41,10 +50,13 @@ export interface AppFrameProps {
   name: string;
   /** The app's wordmark, already a link home. Drawn in the header on every screen. */
   brand: ReactNode;
-  /** The kind of page shown (`'home'`, `'page'`, as the app names them): the sidebar is remembered per kind. */
-  pageKind: string;
-  /** How the sidebar is shown on a kind of page until a person chooses. `full` by default. */
+  /** @deprecated Not used, and can be left out: the sidebar is remembered for the app as a whole. */
+  pageKind?: string;
+  /** How the sidebar is shown until a person chooses. `full` by default. */
   defaultSidebar?: SidebarState;
+  /** The value of the cookie `sv.sidebar.<appId>`, read by the server: a page load is then drawn with the sidebar as it was left. Without
+   * it the server draws the default and the sidebar is seen to change. */
+  sidebarCookie?: string | undefined;
   /** The sidebar's blocks, which the phone's drawer shows too. */
   blocks: AppSidebarBlock[];
   renderLink?: AppSidebarProps['renderLink'];
@@ -56,6 +68,8 @@ export interface AppFrameProps {
   avatarMenu?: ReactNode;
   /** The phone's footer. Omit for none. */
   footer?: AppFrameFooter;
+  /** A column between the sidebar and the content on a wide screen; on a phone it is in the drawer, under the sidebar's blocks. */
+  secondary?: AppFrameSecondary;
   /** The right column (an item, a card): beside the content on a wide screen, over it on a phone. */
   detail?: ReactNode;
   /** The frame's own words; English by default. */
@@ -67,7 +81,8 @@ export interface AppFrameProps {
 
 /**
  * AppFrame — the frame of every app's signed-in page: on a wide screen `Header`, `AppSidebar`, the content and an optional right
- * column; on a phone `MobileHeader`, the content, `MobileFooter` and a `Drawer` with the sidebar's blocks. Only what is drawn
+ * column; on a phone `MobileHeader`, the content, `MobileFooter` and a `Drawer` with the sidebar's blocks and, under them, the
+ * `secondary` column a wide screen has beside the sidebar. Only what is drawn
  * differs by the screen: the routes, the blocks and what each row opens are the same, and nothing here changes an address.
  *
  * It is the shell root (`#sv-app-shell`) that overlays portal into, and it publishes the header's and the footer's heights
@@ -78,8 +93,8 @@ export function AppFrame({
   appId,
   name,
   brand,
-  pageKind,
   defaultSidebar = 'full',
+  sidebarCookie,
   blocks,
   renderLink,
   sidebarFooter,
@@ -87,6 +102,7 @@ export function AppFrame({
   notifications,
   avatarMenu,
   footer,
+  secondary,
   detail,
   labels,
   homeHref = '/',
@@ -101,8 +117,14 @@ export function AppFrame({
   const wide = mobile !== true;
   const wideOnly = mobile === null ? styles.wideOnly : undefined;
   const phoneOnly = mobile === null ? styles.phoneOnly : undefined;
-  const sidebar = useAppSidebar(appId, pageKind, defaultSidebar);
+  const sidebar = useAppSidebar(appId, undefined, defaultSidebar, sidebarCookie);
   const [navOpen, setNavOpen] = useState(false);
+  const closeNav = () => setNavOpen(false);
+  const beside = secondary
+    ? typeof secondary.content === 'function'
+      ? secondary.content(closeNav)
+      : secondary.content
+    : null;
 
   const hidden = sidebar.state === 'hidden';
   const sidebarButton = (
@@ -169,6 +191,14 @@ export function AppFrame({
             {...(renderLink ? { renderLink } : {})}
           />
         )}
+        {wide && secondary ? (
+          <section
+            className={[styles.secondary, wideOnly].filter(Boolean).join(' ')}
+            aria-label={secondary.label}
+          >
+            {beside}
+          </section>
+        ) : null}
         <div className={[styles.content, detail ? styles.covered : ''].filter(Boolean).join(' ')}>
           {children}
         </div>
@@ -185,21 +215,21 @@ export function AppFrame({
         />
       ) : null}
       {mobile === true ? (
-        <Drawer
-          open={navOpen}
-          onClose={() => setNavOpen(false)}
-          aria-label={name}
-          snapHeight="half"
-        >
+        <Drawer open={navOpen} onClose={closeNav} aria-label={name} snapHeight="half">
           <AppSidebar
             aria-label={name}
             blocks={blocks}
             state="full"
             placement="drawer"
             footer={sidebarFooter}
-            onNavigate={() => setNavOpen(false)}
+            onNavigate={closeNav}
             {...(renderLink ? { renderLink } : {})}
           />
+          {secondary ? (
+            <section className={styles.secondaryInDrawer} aria-label={secondary.label}>
+              {beside}
+            </section>
+          ) : null}
         </Drawer>
       ) : null}
     </div>

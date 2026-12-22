@@ -40,6 +40,7 @@
   color: var(--sv-color-text-muted);
   font-size: var(--sv-font-size-sm);
   cursor: pointer;
+  font-family: var(--sv-font-family);
 }
 
 @media (hover: hover) {

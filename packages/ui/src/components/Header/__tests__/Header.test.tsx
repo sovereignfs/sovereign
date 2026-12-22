@@ -140,7 +140,7 @@ describe('Header', () => {
     expect(left?.children[1]?.textContent).toBe('Shopper');
     // On the right, the launcher then the avatar, with no bell when none is given.
     const right = container.querySelector('header > div:last-child');
-    expect([...(right?.children ?? [])].map((child) => child.getAttribute('data-testid'))).toEqual([
+    expect([...(right?.children ?? [])].map((child) => child.textContent)).toEqual([
       'launcher',
       'avatar',
     ]);

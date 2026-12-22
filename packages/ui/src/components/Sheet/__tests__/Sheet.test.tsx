@@ -94,7 +94,7 @@ describe('Sheet', () => {
         Body
       </Sheet>,
     );
-    expect(screen.getByRole('dialog').className).toMatch(/panelFromTop/);
+    expect(screen.getByRole('dialog').dataset.from).toBe('top');
   });
   // Regression (overlay portal) — see `useOverlayPortalTarget`. A Sheet has
   // no scrim, but its panel is `position: fixed` and was confined by a
@@ -121,7 +121,7 @@ describe('Sheet', () => {
           </Sheet>
         </Sheet>,
       );
-      const outer = screen.getByRole('dialog', { name: 'Outer' });
+      const outer = screen.getByRole('dialog', { name: 'Outer', hidden: true });
       const inner = screen.getByRole('dialog', { name: 'Inner' });
       expect(outer.contains(inner)).toBe(false);
     });

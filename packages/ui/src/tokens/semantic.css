@@ -11,6 +11,8 @@
  * A tenant gives Sovereign its own colour by overriding --sv-color-accent.
  */
 :root {
+  /* What the browser draws itself (a scrollbar, a native checkbox, a date's own picker) follows the theme too. */
+  color-scheme: light;
   --sv-color-surface: var(--sv-white);
   --sv-color-surface-sunken: var(--sv-grey-50);
   --sv-color-surface-raised: var(--sv-white);
@@ -85,7 +87,8 @@
 
   /* Overlay surfaces (Dialog/Sheet): the scrim behind a dialog and the panel's
      elevation shadow. Composed rgba layers, like --sv-shadow-card. */
-  --sv-color-scrim: rgba(0, 0, 0, 0.5);
+  --sv-color-scrim: rgba(0, 0, 0, 0.1);
+  --sv-overlay-blur: 4px; /* what is behind a scrim is out of focus, so that the scrim can be light */
 
   /* High-contrast shadow colour (RFC 0094). Distinct from --sv-color-border-strong
      even though they resolve to the same monochrome scale — a theme preset's
@@ -100,10 +103,11 @@
   --sv-shadow-popover:
     0 4px 16px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08); /* e2 — floating panels */
   --sv-shadow-overlay: 0 10px 38px rgba(0, 0, 0, 0.18), 0 6px 12px rgba(0, 0, 0, 0.12);
+  --sv-shadow-dialog: none; /* a dialog stands out by the blur behind it and its border; a theme preset can give it a shadow */
   --sv-shadow-control: 0 1px 3px rgba(0, 0, 0, 0.2); /* small interactive-control shadows, e.g. Toggle thumb */
 
   /* Button press-interaction tokens (RFC 0094). Consumed unconditionally by
-     Button.module.css's :active rule — these defaults (none/0/0) make that
+     a button's :active look (Button/variants.ts) — these defaults (none/0/0) make that
      rule a no-op for today's default look. A theme preset (e.g.
      neobrutalism) sets non-zero values to get a tactile "press into shadow"
      effect. Not overridden under [data-theme='dark'] below — like the
@@ -127,6 +131,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --sv-color-surface: var(--sv-grey-950);
   --sv-color-surface-sunken: var(--sv-grey-900);
   --sv-color-surface-raised: var(--sv-grey-900);
@@ -144,19 +149,19 @@
 
   --sv-color-focus-ring: var(--sv-grey-100);
 
-  --sv-color-error-surface: var(--sv-red-900);
+  --sv-color-error-surface: var(--sv-red-950);
   --sv-color-error-text: var(--sv-red-200);
   --sv-color-error-border: var(--sv-red-700);
-  --sv-color-warning-surface: var(--sv-amber-900);
+  --sv-color-warning-surface: var(--sv-amber-950);
   --sv-color-warning-text: var(--sv-amber-200);
-  --sv-color-warning-border: var(--sv-amber-800);
-  --sv-color-success-surface: var(--sv-green-900);
+  --sv-color-warning-border: var(--sv-amber-900);
+  --sv-color-success-surface: var(--sv-green-950);
   --sv-color-success-text: var(--sv-green-200);
-  --sv-color-success-border: var(--sv-green-800);
+  --sv-color-success-border: var(--sv-green-900);
 
-  --sv-color-info-surface: var(--sv-blue-900);
+  --sv-color-info-surface: var(--sv-blue-950);
   --sv-color-info-text: var(--sv-blue-100);
-  --sv-color-info-border: var(--sv-blue-800);
+  --sv-color-info-border: var(--sv-blue-900);
 
   --sv-color-syntax-marker: var(--sv-grey-400);
   --sv-color-syntax-heading: var(--sv-red-200);
@@ -164,7 +169,7 @@
   --sv-color-syntax-code: var(--sv-green-200);
   --sv-color-syntax-keyword: var(--sv-amber-200);
 
-  --sv-color-scrim: rgba(0, 0, 0, 0.65);
+  --sv-color-scrim: rgba(0, 0, 0, 0.3);
 
   --sv-color-shadow-strong: var(--sv-grey-50);
 

@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import styles from './Button.module.css';
+import { buttonClass } from './variants';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -7,6 +7,8 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** What is in it is one icon: it is drawn square. Give it an `aria-label`. */
+  iconOnly?: boolean;
   /** Shows a spinner and disables the button while an async action is pending. */
   loading?: boolean;
   children: ReactNode;
@@ -15,12 +17,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 /**
  * Button — the primitive interactive control. Presentational and RSC-safe: it
  * holds no state and simply forwards props to the underlying `<button>`, so it
- * renders in both Server and Client Components. All styling references `--sv-*`
- * tokens via CSS Modules; there are no hardcoded values.
+ * renders in both Server and Client Components.
  */
 export function Button({
   variant = 'primary',
   size = 'md',
+  iconOnly = false,
   type = 'button',
   loading = false,
   disabled,
@@ -28,14 +30,13 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = [styles.button, styles[variant], styles[size], className]
-    .filter(Boolean)
-    .join(' ');
-
   return (
     <button
       type={type}
-      className={classes}
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={buttonClass({ variant, size, iconOnly }, className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
@@ -44,7 +45,10 @@ export function Button({
         // aria-hidden: the button's own accessible name (its visible children,
         // unchanged below) plus aria-busy already communicate the pending
         // state — an unhidden Spinner-style status region would double-narrate it.
-        <span className={styles.spinner} aria-hidden="true" />
+        <span
+          className="ui:inline-block ui:size-4 ui:shrink-0 ui:rounded-full ui:border-2 ui:border-current ui:border-t-transparent ui:opacity-70 ui:animate-spin"
+          aria-hidden="true"
+        />
       )}
       {children}
     </button>

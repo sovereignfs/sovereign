@@ -80,6 +80,7 @@ export function areaOf(file: string): string {
   const [top, second] = file.split('/');
   if (top === 'apps' && second === 'core') return 'Core';
   if (top === 'apps' && second === 'e2e') return 'Acceptance tests';
+  if (top === 'apps' && second === 'playground') return 'Playground';
   if (top === 'tools') return 'Toolkit';
   if (top === 'packages' && second !== undefined) return `@sovereignfs/${second}`;
   if (top === 'contracts') return 'Contracts';

@@ -3,8 +3,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: var(--sv-control-height-md);
+  height: var(--sv-control-height-md);
   padding: 0;
   border: none;
   border-radius: var(--sv-radius-md);

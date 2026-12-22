@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useRef, type AnchorHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { Icon } from '../Icon/Icon';
 import { usePublishShellChromeHeight } from '../../hooks/usePublishShellChromeHeight';
 import styles from './MobileFooter.module.css';
@@ -12,6 +12,9 @@ export interface FooterIcon {
   onClick?: () => void;
   active?: boolean;
 }
+
+/** Props for a consumer's own link element (Next's `<Link>`): every one is to be passed on. */
+export type FooterLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
 
 export interface MobileFooterProps extends HTMLAttributes<HTMLElement> {
   /** Opens what the centered button opens: the apps by default, or what `launcherLabel` names (an app's own drawer).
@@ -32,20 +35,31 @@ export interface MobileFooterProps extends HTMLAttributes<HTMLElement> {
    * `leftIcons.length` — the launcher stays visually centered, so a mismatch
    * is flagged (dev-mode only, never thrown) rather than silently allowed. */
   rightIcons: FooterIcon[];
+  /** How an icon with an `href` is made, so that a router's own link is used and the page is not loaded again. A plain `<a>`
+   * without it. */
+  renderLink?: (item: FooterIcon, props: FooterLinkProps) => ReactNode;
 }
 
-function FooterNavItem({ icon, label, href, onClick, active }: FooterIcon) {
+function FooterNavItem({
+  item,
+  renderLink,
+}: {
+  item: FooterIcon;
+  renderLink: MobileFooterProps['renderLink'];
+}) {
+  const { icon, label, href, onClick, active } = item;
   const className = [styles.navItem, active ? styles.navItemActive : ''].filter(Boolean).join(' ');
   if (href) {
-    return (
-      <a
-        href={href}
-        className={className}
-        aria-label={label}
-        aria-current={active ? 'page' : undefined}
-      >
-        {icon}
-      </a>
+    const props: FooterLinkProps = {
+      href,
+      className,
+      'aria-label': label,
+      'aria-current': active ? 'page' : undefined,
+    };
+    return renderLink ? (
+      <>{renderLink(item, { ...props, children: icon })}</>
+    ) : (
+      <a {...props}>{icon}</a>
     );
   }
   return (
@@ -81,6 +95,7 @@ export function MobileFooter({
   launcherOpen,
   leftIcons,
   rightIcons,
+  renderLink,
   className,
   ...rest
 }: MobileFooterProps) {
@@ -106,7 +121,7 @@ export function MobileFooter({
   return (
     <nav {...rest} ref={navRef} className={cls} aria-label="App navigation">
       {leftIcons.map((item) => (
-        <FooterNavItem key={item.label} {...item} />
+        <FooterNavItem key={item.label} item={item} renderLink={renderLink} />
       ))}
       <button
         type="button"
@@ -119,7 +134,7 @@ export function MobileFooter({
         {launcherIcon ?? <Icon name="grid-2x2" size="md" aria-hidden />}
       </button>
       {rightIcons.map((item) => (
-        <FooterNavItem key={item.label} {...item} />
+        <FooterNavItem key={item.label} item={item} renderLink={renderLink} />
       ))}
     </nav>
   );

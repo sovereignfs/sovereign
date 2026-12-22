@@ -61,14 +61,21 @@
   font-size: var(--sv-font-size-sm);
 }
 
+/* A column for each role, whatever is said in it, so the boxes stand under one another. */
 .boxes {
-  display: flex;
+  display: grid;
+  grid-template-columns: 5.5rem 6.5rem;
   align-items: center;
   gap: var(--sv-space-4);
   flex: none;
 }
 
+.locked:only-child {
+  grid-column: 1 / -1;
+}
+
 .locked {
+  white-space: nowrap;
   color: var(--sv-color-text-muted);
   font-size: var(--sv-font-size-sm);
 }

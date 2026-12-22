@@ -1,0 +1,39 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  /* A form sets its parts as far apart as its fields (FormLayout). */
+  gap: var(--section-gap, var(--sv-space-3));
+  min-width: 0;
+}
+
+.divided {
+  padding-top: var(--sv-space-4);
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+/* The title and what is said of it are one thing. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-space-1);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--sv-font-size-lg);
+  font-weight: var(--sv-font-weight-semibold);
+  color: var(--sv-color-text-primary);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--sv-font-size-sm);
+  color: var(--sv-color-text-muted);
+}
+
+/* A phone's page title is a size smaller, and stays above its sections. */
+@media (max-width: 768px) {
+  .title {
+    font-size: var(--sv-font-size-md);
+  }
+}

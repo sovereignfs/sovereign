@@ -1,0 +1,67 @@
+.list {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--sv-border-width-hairline) solid var(--sv-color-border);
+  border-radius: var(--sv-radius-lg);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sv-space-3);
+  padding: var(--sv-space-3) var(--sv-space-4);
+}
+
+.row + .row {
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+/* The mark and the text stay on one line; the actions go under them when the text would be left with too little room. */
+.main {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: var(--sv-space-3);
+  min-width: 0;
+}
+
+.leading,
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sv-space-2);
+}
+
+.actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-weight: var(--sv-font-weight-medium);
+  color: var(--sv-color-text-primary);
+  font-size: var(--sv-font-size-sm);
+}
+
+.description {
+  font-size: var(--sv-font-size-caption);
+  color: var(--sv-color-text-muted);
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

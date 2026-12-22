@@ -30,8 +30,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--sv-control-height-md);
+  height: var(--sv-control-height-md);
   padding: 0;
   margin-left: calc(-1 * var(--sv-space-2));
   color: var(--sv-color-text-primary);
@@ -70,6 +70,19 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* As wide as the full sidebar, and on its surface. */
+.secondary {
+  flex: 0 0 17.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--sv-color-surface-raised);
+  border-right: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
+.secondaryInDrawer {
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
 }
 
 .detail {

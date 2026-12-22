@@ -30,11 +30,11 @@ describe('Checkbox', () => {
     const { rerender } = render(
       <Checkbox checked onChange={() => {}} label="Buy milk" strikeThrough />,
     );
-    expect(screen.getByText('Buy milk').className).toContain('struck');
+    expect(screen.getByText('Buy milk').dataset.struck).toBe('true');
     rerender(<Checkbox checked={false} onChange={() => {}} label="Buy milk" strikeThrough />);
-    expect(screen.getByText('Buy milk').className).not.toContain('struck');
+    expect(screen.getByText('Buy milk').dataset.struck).toBeUndefined();
     rerender(<Checkbox checked onChange={() => {}} label="Buy milk" />);
-    expect(screen.getByText('Buy milk').className).not.toContain('struck');
+    expect(screen.getByText('Buy milk').dataset.struck).toBeUndefined();
   });
 
   it('is disabled and does not report a change', () => {
@@ -45,16 +45,30 @@ describe('Checkbox', () => {
     // A browser does not activate a disabled control through its label either.
     fireEvent.click(screen.getByText('Locked'));
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText('Locked').className).toContain('disabled');
+    expect(screen.getByText('Locked').dataset.disabled).toBe('true');
   });
 
-  it('uses the id it is given, or one made from the label, and passes other attributes on', () => {
+  it('uses the id it is given, or one of its own, and passes other attributes on', () => {
     render(<Checkbox checked={false} onChange={() => {}} label="Two words" name="terms" />);
     const box = screen.getByRole('checkbox');
-    expect(box.id).toBe('checkbox-two-words');
+    expect(box.id).not.toBe('');
     expect(box.getAttribute('name')).toBe('terms');
     cleanup();
     render(<Checkbox checked={false} onChange={() => {}} label="Two words" id="mine" />);
     expect(screen.getByRole('checkbox').id).toBe('mine');
+  });
+
+  it('ticks the box beside the label pressed when two have the same words', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(
+      <>
+        <Checkbox checked={false} onChange={first} label="Email me" />
+        <Checkbox checked={false} onChange={second} label="Email me" />
+      </>,
+    );
+    fireEvent.click(screen.getAllByText('Email me')[1] as HTMLElement);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
   });
 });

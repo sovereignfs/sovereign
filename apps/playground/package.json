@@ -1,0 +1,28 @@
+{
+  "name": "@sovereignfs/playground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Whole app screens on the shared frame, with sample data: where the suite's layout is reviewed. Runs locally only.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "tsx ../../scripts/ui-styles.ts -- next dev --port 6007",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sovereignfs/ui": "workspace:*",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@sovereignfs/tsconfig": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

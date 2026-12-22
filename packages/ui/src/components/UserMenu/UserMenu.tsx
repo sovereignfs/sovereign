@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { cn } from '../../lib/cn';
+import { focusRing } from '../../lib/focus';
 import type { IconName } from '../Icon/Icon';
-import { MenuEntries, type MenuItem } from '../Menu/Menu';
-import { Popover } from '../Popover/Popover';
-import styles from './UserMenu.module.css';
+import { FloatingMenu } from '../Menu/FloatingMenu';
 
 export interface UserMenuItem {
   label: string;
@@ -26,11 +26,7 @@ export interface UserMenuProps {
   /** Trigger button's accessible label. Defaults to "Account". */
   'aria-label'?: string;
   align?: 'left' | 'right';
-  /** Trigger avatar size: `'md'` (36px) matches the platform sidebar's own
-   *  `.avatar` exactly — the default, for that context. `'sm'` (32px) suits
-   *  the more compact `Header` top-bar context instead. The panel's own
-   *  user-info avatar (38px) is unaffected either way — only the trigger
-   *  scales. */
+  /** The picture's size: 36px, or 32px (`sm`) for a header. */
   size?: 'sm' | 'md';
 }
 
@@ -41,28 +37,36 @@ function initials(value: string): string {
   return (second ? first.charAt(0) + second.charAt(0) : first.slice(0, 2)).toUpperCase();
 }
 
+/** The person's picture, or their initials on the accent colour. */
+function Face({
+  src,
+  words,
+  className,
+}: {
+  src: string | undefined;
+  words: string;
+  className: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'ui:flex ui:shrink-0 ui:items-center ui:justify-center ui:overflow-hidden ui:rounded-full',
+        'ui:bg-primary ui:font-sans ui:font-semibold ui:text-primary-foreground',
+        className,
+      )}
+    >
+      {src ? <img src={src} alt="" className="ui:size-full ui:object-cover" /> : initials(words)}
+    </span>
+  );
+}
+
 /**
- * UserMenu — the account avatar trigger + dropdown, generalized from the
- * runtime shell's own `AccountMenu.tsx` (the real, currently-shipped
- * component that every `shell: minimal` plugin would otherwise have to
- * hand-rebuild locally instead of importing). Same visual structure and
- * copy: an accent-filled avatar trigger (36px, matching the sidebar's own
- * `.avatar`), a name+email header block (38px avatar) above a divider, then
- * a plain item list.
+ * UserMenu — the signed-in person's picture, which opens the menu of their account: who they are, then `items`, each with an `onSelect`, an
+ * `href` or both. It knows nothing of accounts or sessions: a "Sign out" is an item whose `onSelect` signs out.
  *
- * Presentational only — no auth/session/routing logic of its own. The
- * consumer supplies `items`, each with its own `onSelect` and/or `href`,
- * matching `MobileHeader`'s "consumer wires it up" boundary; a real
- * "Sign out" is just an item whose `onSelect` does whatever the consuming
- * app's sign-out actually requires. Built on the shared `Popover` primitive
- * (self-contained open state, matching the original's own architecture)
- * rather than a hand-rolled outside-click/Escape listener — the original
- * `AccountMenu` and every plugin-local rebuild of it independently re-derive
- * that same logic; one primitive here means one implementation to get
- * right. Always a small anchored dropdown, never a full-width sheet —
- * this is deliberately not built on the adaptive `Menu` component (which
- * becomes a bottom `Drawer` on mobile): the real account menu is a compact
- * floating panel on every surface, mobile included.
+ * It is a small menu beside the picture on a phone too, where `Menu` is a drawer. The arrow keys, Home, End and an item's first letters move
+ * through it, as in `Menu`.
  */
 export function UserMenu({
   name,
@@ -74,59 +78,62 @@ export function UserMenu({
   size = 'md',
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const displayName = name || email || '';
 
   return (
-    <Popover
-      align={align}
-      width={240}
-      aria-label={ariaLabel}
-      open={open}
-      onClose={() => setOpen(false)}
-      trigger={
-        <button
-          type="button"
-          aria-label={ariaLabel}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className={[styles.trigger, size === 'sm' ? styles.triggerSm : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" className={styles.triggerImg} />
-          ) : (
-            initials(displayName)
-          )}
-        </button>
-      }
-    >
-      {displayName && (
-        <div className={styles.panelHeader}>
-          <div className={styles.userHeader}>
-            <span className={styles.menuAvatar} aria-hidden="true">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="" className={styles.menuAvatarImg} />
-              ) : (
-                initials(displayName)
-              )}
-            </span>
-            <span className={styles.userInfo}>
-              {name && <span className={styles.userName}>{name}</span>}
-              {email && <span className={styles.userEmail}>{email}</span>}
-            </span>
-          </div>
-          <hr className={styles.divider} />
-        </div>
-      )}
-      <MenuEntries
+    <span className="ui:relative ui:inline-flex">
+      <button
+        ref={triggerRef}
+        type="button"
+        data-slot="user-menu"
+        data-size={size}
+        aria-label={ariaLabel}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          focusRing,
+          'ui:relative ui:inline-flex ui:shrink-0 ui:cursor-pointer ui:rounded-full ui:border-0 ui:bg-transparent ui:p-0',
+          // The circle stays small; what a finger may press does not.
+          'ui:pointer-coarse:after:absolute ui:pointer-coarse:after:top-1/2 ui:pointer-coarse:after:left-1/2 ui:pointer-coarse:after:size-touch',
+          'ui:pointer-coarse:after:[transform:translate(-50%,-50%)] ui:pointer-coarse:after:content-[""]',
+        )}
+      >
+        <Face
+          src={avatarUrl}
+          words={displayName}
+          className={cn('ui:text-xs', size === 'sm' ? 'ui:size-8' : 'ui:size-9')}
+        />
+      </button>
+      <FloatingMenu
+        open={open}
+        onClose={() => setOpen(false)}
         items={items}
-        onSelect={(entry: MenuItem) => {
-          setOpen(false);
-          entry.onSelect?.();
-        }}
+        aria-label={ariaLabel}
+        align={align}
+        width={240}
+        anchor={triggerRef}
+        triggerRef={triggerRef}
+        opener={() => triggerRef.current}
+        header={
+          displayName && (
+            <span className="ui:flex ui:items-center ui:gap-3 ui:px-2 ui:py-1.5">
+              <Face src={avatarUrl} words={displayName} className="ui:size-9 ui:text-xs" />
+              <span className="ui:flex ui:min-w-0 ui:flex-col">
+                {name && (
+                  <span className="ui:truncate ui:text-sm ui:font-semibold ui:text-foreground">
+                    {name}
+                  </span>
+                )}
+                {email && (
+                  <span className="ui:truncate ui:text-xs ui:text-muted-foreground">{email}</span>
+                )}
+              </span>
+            </span>
+          )
+        }
       />
-    </Popover>
+    </span>
   );
 }

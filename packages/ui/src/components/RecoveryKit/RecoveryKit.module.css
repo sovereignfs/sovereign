@@ -45,9 +45,10 @@
   color: var(--sv-color-text-primary);
 }
 
+/* As many groups to a line as there is room for: the kit is shown in a narrow card and on a wide page. */
 .groups {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(3.25em, 1fr));
   gap: var(--sv-space-3) var(--sv-space-4);
   margin: 0;
   padding: 0;
@@ -76,10 +77,6 @@
 }
 
 @media (max-width: 768px) {
-  .groups {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .actions {
     flex-direction: column;
   }

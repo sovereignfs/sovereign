@@ -1,8 +1,11 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { cn } from '../../lib/cn';
+import { fieldBase, fieldBox, fieldText, fieldTouchText } from '../../lib/field';
+import { optionClass, optionsListClass, optionsNoteClass, useOptions } from '../../lib/options';
+import { menuSeparatorClass } from '../Menu/look';
 import { Popover } from '../Popover/Popover';
-import styles from './SuggestionInput.module.css';
 
 export interface SuggestionOption {
   id: string;
@@ -35,15 +38,11 @@ export interface SuggestionInputProps {
 }
 
 /**
- * SuggestionInput — a text field with an anchored, keyboard-navigable list
- * of async suggestions (a combobox), plus an optional trailing "create new"
- * row so free text is always a valid commit, not just a matched option.
+ * SuggestionInput — a field with suggestions under it, for text that may be one of them or something new. The caller holds the text and gives
+ * the `options` for it, from its server as a rule; with `createLabel` and `onCreate` a last row takes the text as it is.
  *
- * Fully controlled: the caller owns `value`/`onChange` and supplies
- * `options` (e.g. debounced server-fetched results) — this component only
- * handles open/close, keyboard navigation, and selection. Built on `Popover`
- * for positioning (`width: 'trigger'`, so the panel always matches the
- * input's own width).
+ * The arrow keys move through the suggestions, Enter chooses (the first, when none is marked), and Escape closes them. Looks as
+ * shadcn/ui's `combobox`.
  */
 export function SuggestionInput({
   value,
@@ -59,82 +58,73 @@ export function SuggestionInput({
   onCreate,
   className,
 }: SuggestionInputProps) {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
-  const listId = `${inputId}-suggestions`;
-  const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
 
   const showCreateRow = Boolean(onCreate && createLabel && value.trim());
   const rowCount = options.length + (showCreateRow ? 1 : 0);
   const open = focused && (rowCount > 0 || loading);
 
+  const choose = (index: number) => {
+    const option = options[index];
+    if (option) onSelect(option);
+    else onCreate?.(value);
+    close();
+  };
+  const { active, setActive, onKeyDown, listId, optionId, field } = useOptions({
+    count: open && !loading ? rowCount : 0,
+    choose,
+    wraps: true,
+    start: -1,
+  });
+
   function close() {
     setFocused(false);
-    setActiveIndex(-1);
+    setActive(-1);
   }
 
-  function commitIndex(index: number) {
-    if (index < 0 || index >= rowCount) return;
-    const option = options[index];
-    if (option) {
-      onSelect(option);
-    } else if (onCreate) {
-      onCreate(value);
-    }
-    close();
-  }
-
-  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (!open) return;
-    // Some synthetic input sources (seen from automated/CDP-driven key
-    // dispatch) send a keydown with `key`/`code` as "Unidentified" or empty
-    // and no `keyCode` either — nothing here can special-case that further,
-    // but checking the legacy numeric code costs nothing and covers sources
-    // that do populate it even when `key` doesn't (older browsers, some
-    // assistive tech, IME edge cases).
-    const isArrowDown = e.key === 'ArrowDown' || e.keyCode === 40;
-    const isArrowUp = e.key === 'ArrowUp' || e.keyCode === 38;
-    const isEnter = e.key === 'Enter' || e.keyCode === 13;
-    const isEscape = e.key === 'Escape' || e.keyCode === 27;
-
-    if (isArrowDown) {
-      e.preventDefault();
-      setActiveIndex((i) => (i + 1) % rowCount);
-    } else if (isArrowUp) {
-      e.preventDefault();
-      setActiveIndex((i) => (i <= 0 ? rowCount - 1 : i - 1));
-    } else if (isEnter) {
-      e.preventDefault();
-      commitIndex(activeIndex === -1 ? 0 : activeIndex);
-    } else if (isEscape) {
-      close();
-    }
-  }
+  const row = (index: number) => ({
+    id: optionId(index),
+    role: 'option',
+    type: 'button' as const,
+    tabIndex: -1,
+    'aria-selected': index === active,
+    onMouseMove: () => setActive(index),
+    // Not on click: the field would lose focus first, and the list would be gone before the choice.
+    onMouseDown: (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+      choose(index);
+    },
+  });
 
   const trigger = (
     <input
-      ref={inputRef}
-      id={inputId}
+      id={id}
       type="text"
       role="combobox"
       aria-expanded={open}
       aria-controls={listId}
-      aria-autocomplete="list"
-      aria-activedescendant={activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined}
+      {...field}
       aria-label={ariaLabel}
-      className={[styles.input, className].filter(Boolean).join(' ')}
+      data-slot="suggestion-input"
+      className={cn(
+        fieldBase,
+        fieldBox,
+        fieldTouchText,
+        fieldText,
+        'ui:h-control-md ui:rounded-md ui:px-3 ui:py-1 ui:leading-[1.5]',
+        className,
+      )}
       value={value}
       placeholder={placeholder}
       disabled={disabled}
-      autoComplete="off"
       onChange={(e) => {
         onChange(e.target.value);
-        setActiveIndex(-1);
+        // Typing again after a choice, or after Escape, asks again.
+        setFocused(true);
+        setActive(-1);
       }}
       onFocus={() => setFocused(true)}
-      onKeyDown={handleKeyDown}
+      onKeyDown={onKeyDown}
     />
   );
 
@@ -143,65 +133,46 @@ export function SuggestionInput({
       trigger={trigger}
       open={open}
       onClose={close}
+      align="left"
       width="trigger"
+      // A narrow field does not cut its options short.
+      panelStyle={{ minWidth: 224 }}
       aria-label={`${ariaLabel} suggestions`}
     >
-      <ul id={listId} role="listbox" className={styles.list}>
-        {loading ? (
-          <li className={styles.status}>Loading…</li>
-        ) : (
-          <>
-            {options.map((option, index) => (
-              <li key={option.id} role="none">
-                <button
-                  id={`${listId}-option-${index}`}
-                  role="option"
-                  aria-selected={index === activeIndex}
-                  type="button"
-                  className={[styles.option, index === activeIndex ? styles.optionActive : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  // Selecting via mouse fires before the input's blur — use
-                  // onMouseDown (not onClick) so the click doesn't lose focus
-                  // and close the popover before the selection registers.
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    commitIndex(index);
-                  }}
-                >
-                  {option.icon && <span className={styles.optionIcon}>{option.icon}</span>}
-                  <span className={styles.optionLabel}>{option.label}</span>
-                  {option.meta && <span className={styles.optionMeta}>{option.meta}</span>}
-                </button>
-              </li>
-            ))}
-            {showCreateRow && createLabel && (
-              <li role="none">
-                {options.length > 0 && <div className={styles.divider} />}
-                <button
-                  id={`${listId}-option-${options.length}`}
-                  role="option"
-                  aria-selected={options.length === activeIndex}
-                  type="button"
-                  className={[
-                    styles.option,
-                    styles.optionCreate,
-                    options.length === activeIndex ? styles.optionActive : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    commitIndex(options.length);
-                  }}
-                >
-                  {createLabel(value)}
-                </button>
-              </li>
-            )}
-          </>
-        )}
-      </ul>
+      {loading ? (
+        <p role="status" className={cn('ui:m-0', optionsNoteClass)}>
+          Loading…
+        </p>
+      ) : (
+        <ul id={listId} role="listbox" aria-label={ariaLabel} className={optionsListClass}>
+          {options.map((option, index) => (
+            <li key={option.id} role="none">
+              <button {...row(index)} className={optionClass(index === active)}>
+                {option.icon && (
+                  <span className="ui:flex ui:shrink-0 ui:items-center">{option.icon}</span>
+                )}
+                <span className="ui:min-w-0 ui:flex-1 ui:truncate">{option.label}</span>
+                {option.meta && (
+                  <span className="ui:shrink-0 ui:text-xs ui:text-muted-foreground">
+                    {option.meta}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+          {showCreateRow && createLabel && (
+            <li role="none">
+              {options.length > 0 && <div className={menuSeparatorClass} />}
+              <button
+                {...row(options.length)}
+                className={optionClass(active === options.length, true)}
+              >
+                <span className="ui:min-w-0 ui:truncate">{createLabel(value)}</span>
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
     </Popover>
   );
 }

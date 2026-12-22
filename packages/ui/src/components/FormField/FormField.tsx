@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
-import styles from './FormField.module.css';
+import { cn } from '../../lib/cn';
 
 /** Props to spread onto the field's actual form control. */
 export interface FormFieldRenderProps {
@@ -53,23 +53,27 @@ export function FormField({
   };
 
   return (
-    <div className={[styles.field, className].filter(Boolean).join(' ')}>
-      <label className={styles.label} htmlFor={fieldId}>
+    <div
+      data-slot="field"
+      data-invalid={error ? true : undefined}
+      className={cn('ui:flex ui:w-full ui:flex-col ui:gap-1.5', className)}
+    >
+      <label className="ui:text-sm ui:font-medium ui:text-foreground" htmlFor={fieldId}>
         {label}
         {required && (
-          <span className={styles.required} aria-hidden="true">
+          <span className="ui:ml-1 ui:text-destructive" aria-hidden="true">
             *
           </span>
         )}
       </label>
       {children(field)}
       {hint && !error && (
-        <p id={hintId} className={styles.hint}>
+        <p id={hintId} className="ui:m-0 ui:text-xs ui:text-muted-foreground">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className={styles.error} role="alert">
+        <p id={errorId} className="ui:m-0 ui:text-xs ui:text-destructive" role="alert">
           {error}
         </p>
       )}

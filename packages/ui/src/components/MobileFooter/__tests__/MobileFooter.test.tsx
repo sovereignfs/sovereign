@@ -143,4 +143,27 @@ describe('MobileFooter', () => {
 
     expect(errorSpy).not.toHaveBeenCalled();
   });
+
+  it("makes its links with the app's own element, and leaves its buttons alone", () => {
+    const home = { icon: <span>icon</span>, label: 'Home', href: '/', active: true };
+    render(
+      <MobileFooter
+        onOpenApps={() => {}}
+        leftIcons={[home]}
+        rightIcons={[{ icon: <span>icon</span>, label: 'Search', onClick: () => {} }]}
+        renderLink={(item, { children, ...props }) => (
+          <a {...props} data-router={item.label}>
+            {children}
+          </a>
+        )}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Home' });
+    expect(link.dataset.router).toBe('Home');
+    expect(link.getAttribute('href')).toBe('/');
+    expect(link.getAttribute('aria-current')).toBe('page');
+    expect(link.className).toContain('navItem');
+    expect(link.textContent).toBe('icon');
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDefined();
+  });
 });

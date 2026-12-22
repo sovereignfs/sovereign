@@ -8,6 +8,11 @@
   background: var(--sv-color-surface);
   color: var(--sv-color-text-primary);
   cursor: pointer;
+  min-width: var(--sv-control-height-md);
+  height: var(--sv-control-height-md);
+  box-sizing: border-box;
+  justify-content: center;
+  font-family: var(--sv-font-family);
 }
 
 @media (hover: hover) {
@@ -27,7 +32,7 @@
   justify-content: center;
   width: var(--sv-icon-size-md);
   height: var(--sv-icon-size-md);
-  color: var(--sv-color-text-subtle);
+  color: var(--sv-color-text-muted);
   font-size: var(--sv-font-size-sm);
 }
 

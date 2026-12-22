@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+import { focusRing } from '../../lib/focus';
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '../Table/Table';
 import { Icon } from '../Icon/Icon';
 import { EmptyState } from '../EmptyState/EmptyState';
-import styles from './DataTable.module.css';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -39,15 +40,8 @@ function compareValues(a: string | number, b: string | number): number {
 }
 
 /**
- * DataTable — sortable table built on Table's own primitives (no
- * virtualization or filtering — those stay out of scope, matching Table's
- * own "not a data grid" boundary). Column-driven: pass `columns` + `data`
- * rather than composing `<TableRow>`/`<TableCell>` by hand.
- *
- * Sort state is internal (uncontrolled) and click-cycles
- * ascending → descending → unsorted for a sortable column, mirroring the
- * "toggle → toggle → clear" pattern most sortable tables use rather than
- * being permanently stuck in whichever direction was clicked last.
+ * DataTable — a table from `columns` and `data`, sorted by the heading that is pressed: up, down, then as it came. It holds the sorting
+ * itself. It draws every row it is given: filtering, and pages of a long list, are the app's.
  */
 export function DataTable<T>({
   columns,
@@ -111,11 +105,18 @@ export function DataTable<T>({
                 {column.sortable ? (
                   <button
                     type="button"
-                    className={styles.sortButton}
+                    className={cn(
+                      focusRing,
+                      // On the line of the headings that are not buttons, whichever of the arrow and the word is first.
+                      'ui:inline-flex ui:cursor-pointer ui:items-center ui:gap-1 ui:rounded-sm ui:border-0 ui:bg-transparent ui:p-0 ui:align-bottom',
+                      'ui:[font:inherit] ui:text-inherit ui:hover:text-foreground',
+                      // Over a column set to the end the arrow is before the heading, which so ends where the figures do.
+                      column.align === 'end' && 'ui:flex-row-reverse',
+                    )}
                     onClick={() => handleSort(column)}
                   >
                     {column.header}
-                    <span className={styles.sortIcon}>
+                    <span className="ui:inline-flex ui:size-4 ui:shrink-0 ui:items-center ui:justify-center">
                       {isSorted && (
                         <Icon
                           name={sortDirection === 'asc' ? 'chevron-up' : 'chevron-down'}

@@ -1,0 +1,29 @@
+@import '@sovereignfs/ui/tokens.css';
+
+/* What every app's own globals.css has, and nothing for the screens. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+}
+
+body {
+  font-family: var(--sv-font-family);
+  color: var(--sv-color-text-primary);
+  background: var(--sv-color-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

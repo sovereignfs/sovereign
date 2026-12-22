@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Top-level nav bar where some items open a flyout panel. Desktop-oriented by design — a hover-triggered flyout bar has no mobile equivalent. Once one flyout is open, hovering a sibling switches directly to it; ArrowLeft/ArrowRight move focus between triggers.',
+          'A site’s sections in a row, each a link or a button that opens a panel. For a wide screen. Once one panel is open, the pointer opens the next by passing over it. The left and right arrow keys go along the row, and the down arrow into the panel.',
       },
     },
   },

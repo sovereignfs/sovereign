@@ -2,8 +2,9 @@
 
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+import { focusRing } from '../../lib/focus';
 import { Icon } from '../Icon/Icon';
-import styles from './Collapsible.module.css';
 
 export interface CollapsibleProps {
   open: boolean;
@@ -15,15 +16,10 @@ export interface CollapsibleProps {
 }
 
 /**
- * Collapsible — single expand/collapse primitive. Independently useful
- * (e.g. a "show more" toggle), and composed internally by `Accordion`.
+ * Collapsible — a line that shows and hides what is under it. `Accordion` is several.
  *
- * The expand/collapse animation uses `grid-template-rows: 0fr` → `1fr`
- * rather than animating `height`, which can't transition to/from `auto`
- * in CSS without JS-measuring pixel heights. Collapsed content stays in
- * the DOM (so no layout jump on re-open) but is marked `inert` — removed
- * from the tab order and the accessibility tree — so it isn't reachable
- * while hidden.
+ * What is hidden stays in the page, so that a form in it keeps what was typed, and is `inert`: neither Tab nor a screen reader finds it. Base
+ * UI's measures the height in script to move it; a grid row that goes from none to its own needs none. Looks as shadcn/ui's.
  */
 export function Collapsible({
   open,
@@ -37,29 +33,42 @@ export function Collapsible({
   const contentId = `${id ?? generatedId}-content`;
 
   return (
-    <div className={[styles.root, className].filter(Boolean).join(' ')}>
+    <div data-slot="collapsible" className={cn('ui:border-b ui:border-border', className)}>
       <button
         type="button"
-        className={styles.trigger}
+        className={cn(
+          focusRing,
+          'ui:flex ui:min-h-control-lg ui:w-full ui:cursor-pointer ui:items-center ui:justify-between ui:gap-2 ui:rounded-sm ui:border-0',
+          'ui:bg-transparent ui:px-0 ui:py-2 ui:text-start ui:font-sans ui:text-sm ui:font-medium ui:text-foreground ui:hover:underline',
+        )}
         aria-expanded={open}
         aria-controls={contentId}
         onClick={() => onOpenChange(!open)}
       >
-        <span className={styles.triggerLabel}>{trigger}</span>
+        <span className="ui:min-w-0">{trigger}</span>
         <Icon
           name="chevron-down"
           size="sm"
           aria-hidden
-          className={[styles.chevron, open ? styles.chevronOpen : ''].filter(Boolean).join(' ')}
+          className={cn(
+            'ui:shrink-0 ui:text-muted-foreground ui:transition-transform ui:duration-[var(--sv-motion-duration-base)]',
+            open && 'ui:[transform:rotate(180deg)]',
+          )}
         />
       </button>
       <div
         id={contentId}
-        className={styles.contentWrapper}
         data-open={open}
         inert={!open || undefined}
+        className={cn(
+          'ui:grid ui:transition-[grid-template-rows] ui:duration-[var(--sv-motion-duration-base)]',
+          open ? 'ui:grid-rows-[1fr]' : 'ui:grid-rows-[0fr]',
+        )}
       >
-        <div className={styles.contentInner}>{children}</div>
+        {/* A little wider than what is in it, whose focus rings would be cut off at the sides. */}
+        <div className="ui:-mx-1 ui:min-h-0 ui:overflow-hidden ui:px-1 ui:text-sm ui:text-foreground">
+          <div className="ui:pt-1 ui:pb-3">{children}</div>
+        </div>
       </div>
     </div>
   );

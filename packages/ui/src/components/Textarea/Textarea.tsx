@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import type { TextareaHTMLAttributes } from 'react';
-import styles from './Textarea.module.css';
+import { cn } from '../../lib/cn';
+import { fieldBase, fieldBox, fieldText, fieldTouchText } from '../../lib/field';
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   /** Grows the field's own height to fit its content as it's typed, instead
@@ -16,6 +17,8 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
    *  the same text wraps to a different number of lines; where there is no
    *  `ResizeObserver` it is fitted only when the value changes. */
   autoGrow?: boolean;
+  /** With no box of its own, filling the area it is in: a page that is one text to write. */
+  bare?: boolean;
 }
 
 /** Sets the field's height to what its text needs at its current width. */
@@ -28,10 +31,15 @@ function fitHeight(el: HTMLTextAreaElement) {
  * Textarea — the primitive multi-line text field. Presentational and
  * RSC-safe unless `autoGrow` is used (client-only, needs a layout
  * measurement). Forwards all native textarea props to the underlying
- * `<textarea>`. Styling references `--sv-*` tokens via CSS Modules; there
- * are no hardcoded values.
+ * `<textarea>`. From shadcn/ui's `textarea`.
  */
-export function Textarea({ className, rows = 4, autoGrow = false, ...rest }: TextareaProps) {
+export function Textarea({
+  className,
+  rows = 4,
+  autoGrow = false,
+  bare = false,
+  ...rest
+}: TextareaProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -62,8 +70,26 @@ export function Textarea({ className, rows = 4, autoGrow = false, ...rest }: Tex
     return () => observer.disconnect();
   }, [autoGrow]);
 
-  const classes = [styles.textarea, autoGrow ? styles.textareaAutoGrow : '', className]
-    .filter(Boolean)
-    .join(' ');
-  return <textarea ref={ref} rows={rows} className={classes} {...rest} />;
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      data-slot="textarea"
+      data-auto-grow={autoGrow || undefined}
+      data-bare={bare || undefined}
+      className={cn(
+        fieldBase,
+        fieldTouchText,
+        fieldText,
+        'ui:leading-[1.5]',
+        // Bare, the area is the field: it starts where `PageContainer`'s `sm` gutter does, under a bar that has it.
+        bare ? 'ui:h-full ui:p-4 ui:phone:p-3' : cn(fieldBox, 'ui:px-3 ui:py-2 ui:rounded-md'),
+        bare || autoGrow ? 'ui:resize-none' : 'ui:resize-y ui:disabled:resize-none',
+        // The height follows the text, so a scrollbar would only flash between the old height and the new.
+        autoGrow && 'ui:overflow-hidden',
+        className,
+      )}
+      {...rest}
+    />
+  );
 }

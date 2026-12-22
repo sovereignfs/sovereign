@@ -11,8 +11,8 @@ describe('Card', () => {
     const card = screen.getByTestId('card');
     expect(card.tagName).toBe('DIV');
     expect(card.textContent).toBe('Hello');
-    expect(card.className).toContain('paddingMd');
-    expect(card.className).not.toContain('interactive');
+    expect(card.dataset.padding).toBe('md');
+    expect(card.dataset.interactive).toBeUndefined();
   });
 
   it('renders the element it is asked to', () => {
@@ -40,8 +40,8 @@ describe('Card', () => {
       </Card>,
     );
     const card = screen.getByTestId('card');
-    expect(card.className).toContain('paddingLg');
-    expect(card.className).toContain('interactive');
+    expect(card.dataset.padding).toBe('lg');
+    expect(card.dataset.interactive).toBe('true');
     expect(card.className).toContain('mine');
   });
 

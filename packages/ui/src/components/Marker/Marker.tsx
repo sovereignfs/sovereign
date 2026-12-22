@@ -1,4 +1,4 @@
-import styles from './Marker.module.css';
+import { cn } from '../../lib/cn';
 
 export interface MarkerProps {
   /** The number shown in the marker, e.g. 1, 2, 3. */
@@ -16,7 +16,13 @@ export interface MarkerProps {
  * Harness shows which plugin/data source informed an answer).
  */
 export function Marker({ index, label, onClick, className }: MarkerProps) {
-  const classes = [styles.marker, className].filter(Boolean).join(' ');
+  const classes = cn(
+    'ui:mx-px ui:inline-flex ui:h-4 ui:min-w-4 ui:items-center ui:justify-center ui:rounded-full ui:border-0 ui:px-1',
+    'ui:bg-muted ui:align-super ui:font-sans ui:text-label ui:leading-none ui:font-semibold ui:text-foreground',
+    'ui:focus-visible:outline-2 ui:focus-visible:outline-offset-1 ui:focus-visible:outline-ring',
+    onClick && 'ui:cursor-pointer ui:hover:bg-muted-pressed',
+    className,
+  );
 
   if (onClick) {
     return (

@@ -52,8 +52,16 @@ import { NavTabs } from '../components/NavTabs/NavTabs';
 import { NotificationsPanel } from '../components/NotificationsPanel/NotificationsPanel';
 import { PageHeader } from '../components/PageHeader/PageHeader';
 import { PageContainer } from '../components/PageContainer/PageContainer';
+import { Stack } from '../components/Stack/Stack';
+import { Row } from '../components/Row/Row';
+import { Grid } from '../components/Grid/Grid';
+import { Section } from '../components/Section/Section';
+import { FormDialog } from '../components/FormDialog/FormDialog';
+import { FormLayout } from '../components/FormLayout/FormLayout';
+import { List, ListRow } from '../components/ListRow/ListRow';
 import { Popover } from '../components/Popover/Popover';
 import { UserMenu } from '../components/UserMenu/UserMenu';
+import { Wordmark } from '../components/Wordmark/Wordmark';
 import { ResponsiveSurface } from '../components/ResponsiveSurface/ResponsiveSurface';
 import { SwipableMobileCarousel } from '../components/SwipableMobileCarousel/SwipableMobileCarousel';
 import { SwipableMobileCarouselSlide } from '../components/SwipableMobileCarousel/SwipableMobileCarouselSlide';
@@ -114,6 +122,12 @@ import { Pagination } from '../components/Pagination/Pagination';
 import { Kbd } from '../components/Kbd/Kbd';
 import { Accordion } from '../components/Accordion/Accordion';
 import { AspectRatio } from '../components/AspectRatio/AspectRatio';
+import { InputGroup } from '../components/InputGroup/InputGroup';
+import { InputOTP } from '../components/InputOTP/InputOTP';
+import { Separator } from '../components/Separator/Separator';
+import { Skeleton } from '../components/Skeleton/Skeleton';
+import { ToggleButton } from '../components/ToggleButton/ToggleButton';
+import { ToggleButtonGroup } from '../components/ToggleButton/ToggleButtonGroup';
 import { ButtonGroup } from '../components/ButtonGroup/ButtonGroup';
 import { Item } from '../components/Item/Item';
 import { Label } from '../components/Label/Label';
@@ -567,6 +581,37 @@ function ToggleDemo() {
   return <Toggle checked={on} onChange={setOn} aria-label="Enable feature" />;
 }
 
+function InputOTPDemo() {
+  const [code, setCode] = useState('482');
+  return <InputOTP aria-label="Code" value={code} onChange={setCode} />;
+}
+
+function ToggleButtonDemo() {
+  const [on, setOn] = useState(true);
+  return (
+    <ToggleButton size="sm" pressed={on} onPressedChange={setOn}>
+      Only mine
+    </ToggleButton>
+  );
+}
+
+function ToggleButtonGroupDemo() {
+  const [days, setDays] = useState(['mon']);
+  return (
+    <ToggleButtonGroup
+      size="sm"
+      aria-label="Repeat on"
+      value={days}
+      onChange={setDays}
+      options={[
+        { value: 'mon', label: 'Mon' },
+        { value: 'tue', label: 'Tue' },
+        { value: 'wed', label: 'Wed' },
+      ]}
+    />
+  );
+}
+
 function SegmentedDemo() {
   const [v, setV] = useState<'user' | 'admin'>('user');
   return (
@@ -881,6 +926,27 @@ function ConfirmDialogDemo() {
         confirmLabel="Remove"
         destructive
       />
+    </>
+  );
+}
+
+function FormDialogDemo() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        New list
+      </Button>
+      <FormDialog
+        open={open}
+        onClose={close}
+        onSubmit={close}
+        title="New list"
+        submitLabel="Make the list"
+      >
+        <FormField label="Name">{(field) => <Input {...field} autoComplete="off" />}</FormField>
+      </FormDialog>
     </>
   );
 }
@@ -2240,6 +2306,15 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
               <ConfirmDialogDemo />
             </ComponentCard>
 
+            {/* FormDialog */}
+            <ComponentCard
+              name="FormDialog"
+              importLine="import { FormDialog } from '@sovereignfs/ui';"
+              usage="Small dialog to fill in and send, such as New list or Rename: a title, the fields, Cancel beside the main button. Starts in the first field; the same card on a phone. pending + error for work that can fail."
+            >
+              <FormDialogDemo />
+            </ComponentCard>
+
             {/* ExportPanel */}
             <ComponentCard
               name="ExportPanel"
@@ -2457,7 +2532,7 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
             <ComponentCard
               name="AppSidebar"
               importLine="import { AppSidebar, useAppSidebar } from '@sovereignfs/ui';"
-              usage="The sidebar every app has: full, a rail of icons or hidden, kept on the device per app and per kind of page. Blocks of rows with an optional heading, an icon in a colour, a count and a trailing + New row."
+              usage="The sidebar every app has: full, a rail of icons or hidden, kept on the device per app. Blocks of rows with an optional heading, an icon in a colour, a count and a trailing + New row."
             >
               <div style={{ display: 'flex', height: 280 }}>
                 <AppSidebar
@@ -2902,6 +2977,107 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
               </div>
             </ComponentCard>
 
+            {/* Stack */}
+            <ComponentCard
+              name="Stack"
+              importLine="import { Stack } from '@sovereignfs/ui';"
+              usage="Parts one under the other, evenly apart (gap: xs/sm/md/lg/xl, default md). Use in place of a class with display: flex and a gap, and of margins between siblings."
+            >
+              <div style={{ width: '100%' }}>
+                <Stack gap="sm">
+                  <Card padding="sm">One</Card>
+                  <Card padding="sm">Two</Card>
+                </Stack>
+              </div>
+            </ComponentCard>
+
+            {/* Row */}
+            <ComponentCard
+              name="Row"
+              importLine="import { Row } from '@sovereignfs/ui';"
+              usage="Parts side by side, centred and wrapping (gap sm by default). Buttons, a heading and its action (justify between), a button beside a labelled field (align end)."
+            >
+              <div style={{ width: '100%' }}>
+                <Row>
+                  <Button size="sm">Save</Button>
+                  <Button size="sm" variant="secondary">
+                    Cancel
+                  </Button>
+                </Row>
+              </div>
+            </ComponentCard>
+
+            {/* Grid */}
+            <ComponentCard
+              name="Grid"
+              importLine="import { Grid } from '@sovereignfs/ui';"
+              usage="Equal columns that become one on a phone (columns: 2/3/4), or as many as fit (auto)."
+            >
+              <div style={{ width: '100%' }}>
+                <Grid>
+                  <Card padding="sm">One</Card>
+                  <Card padding="sm">Two</Card>
+                </Grid>
+              </div>
+            </ComponentCard>
+
+            {/* Section */}
+            <ComponentCard
+              name="Section"
+              importLine="import { Section } from '@sovereignfs/ui';"
+              usage="A titled part of a page or card, named to a screen reader by its heading. Optional description, action and dividing line."
+            >
+              <div style={{ width: '100%' }}>
+                <Section title="Devices" description="That can sign in to this account." divided>
+                  <Card padding="sm">This laptop</Card>
+                </Section>
+              </div>
+            </ComponentCard>
+
+            {/* FormLayout */}
+            <ComponentCard
+              name="FormLayout"
+              importLine="import { FormLayout } from '@sovereignfs/ui';"
+              usage="A form with its fields, then its buttons, then what came of it, in the same places everywhere. Takes everything a form does and adds no behaviour."
+            >
+              <div style={{ width: '100%' }}>
+                <FormLayout
+                  onSubmit={(event) => event.preventDefault()}
+                  actions={
+                    <Button type="submit" size="sm">
+                      Save name
+                    </Button>
+                  }
+                >
+                  <FormField label="Name">
+                    {(field) => <Input {...field} defaultValue="Sovereign" />}
+                  </FormField>
+                </FormLayout>
+              </div>
+            </ComponentCard>
+
+            {/* ListRow */}
+            <ComponentCard
+              name="ListRow"
+              importLine="import { List, ListRow } from '@sovereignfs/ui';"
+              usage="One thing in a framed List, with what can be done to it; the actions go under the text on a narrow screen. Use Item for a row that is itself a button."
+            >
+              <div style={{ width: '100%' }}>
+                <List>
+                  <ListRow
+                    title="Mail"
+                    description="https://mail.example.org"
+                    actions={
+                      <Button size="sm" variant="secondary">
+                        Edit
+                      </Button>
+                    }
+                  />
+                  <ListRow title="Files" description="https://files.example.org" />
+                </List>
+              </div>
+            </ComponentCard>
+
             {/* PageContainer */}
             <ComponentCard
               name="PageContainer"
@@ -3039,6 +3215,15 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                 onMarkAllRead={() => {}}
                 onClearAll={() => {}}
               />
+            </ComponentCard>
+
+            {/* Wordmark */}
+            <ComponentCard
+              name="Wordmark"
+              importLine="import { Wordmark } from '@sovereignfs/ui';"
+              usage="An app's name as its mark and its link home, for the brand of AppFrame and Header: lower case with a dot, the same in every app."
+            >
+              <Wordmark name="Shopper" href="#" />
             </ComponentCard>
 
             {/* UserMenu */}
@@ -3791,6 +3976,62 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                   </div>
                 </AspectRatio>
               </div>
+            </ComponentCard>
+
+            {/* Skeleton */}
+            <ComponentCard
+              name="Skeleton"
+              importLine="import { Skeleton } from '@sovereignfs/ui';"
+              usage="The place of something that is loading, in its shape: a block, lines of text or a circle."
+            >
+              <Skeleton shape="text" lines={3} width={180} />
+            </ComponentCard>
+
+            {/* Separator */}
+            <ComponentCard
+              name="Separator"
+              importLine="import { Separator } from '@sovereignfs/ui';"
+              usage="A line between two things, across or down. The Stack or Row it is in gives the space."
+            >
+              <Separator />
+            </ComponentCard>
+
+            {/* InputGroup */}
+            <ComponentCard
+              name="InputGroup"
+              importLine="import { InputGroup } from '@sovereignfs/ui';"
+              usage="A field with an icon, a unit or a button in it."
+            >
+              <InputGroup end="kg">
+                <Input aria-label="Weight in kg" defaultValue="72" />
+              </InputGroup>
+            </ComponentCard>
+
+            {/* InputOTP */}
+            <ComponentCard
+              name="InputOTP"
+              importLine="import { InputOTP } from '@sovereignfs/ui';"
+              usage="A one-time code of digits, a box for each. Takes a pasted code and the one a phone fills in."
+            >
+              <InputOTPDemo />
+            </ComponentCard>
+
+            {/* ToggleButton */}
+            <ComponentCard
+              name="ToggleButton"
+              importLine="import { ToggleButton } from '@sovereignfs/ui';"
+              usage="A button that stays pressed: a star, a filter, bold in a toolbar."
+            >
+              <ToggleButtonDemo />
+            </ComponentCard>
+
+            {/* ToggleButtonGroup */}
+            <ComponentCard
+              name="ToggleButtonGroup"
+              importLine="import { ToggleButtonGroup } from '@sovereignfs/ui';"
+              usage="A few choices of which any number may be on. For exactly one, use SegmentedControl."
+            >
+              <ToggleButtonGroupDemo />
             </ComponentCard>
 
             {/* ButtonGroup */}

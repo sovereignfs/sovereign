@@ -9,6 +9,8 @@
 
 ---
 
+_The decision for the web was taken again in [0019](0019-adopting-shadcn.md) and [RFC 0013](../rfcs/0013-shadcn-as-the-base.md)._
+
 ## Question
 
 Every component in `@sovereignfs/ui` is written by hand, and apps spend feature time on margins, padding and small interface fixes.

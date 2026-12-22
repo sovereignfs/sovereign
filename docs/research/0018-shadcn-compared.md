@@ -13,7 +13,8 @@ and tabs cannot be used with the arrow keys, which shadcn gets from the library 
 
 The component list was read from shadcn's documentation page and compared with `packages/ui/src/components`: each component's props and keyboard
 handling were read, not only its name. Demand was counted as the files of our apps (core, Fjord, Ledger, Plainwrite, Shopper, Tally, Tusk, Wallet,
-Waymark) that write the thing by hand. It is a text search, so the counts are a guide.
+Waymark) that write the thing by hand. It is a text search, so the counts are a guide. Haven was left out: its web client is not built, and it will need the chat components
+(Trace, Message, Attachment, Code Block), so they should be judged again when it starts. Whether to adopt shadcn itself is [0019](0019-adopting-shadcn.md).
 
 ## Missing
 

@@ -1,3 +1,5 @@
+'use client';
+
 import type { FormEvent } from 'react';
 import { useHydrated } from '../../hooks/useHydrated';
 import { Alert } from '../Alert/Alert';

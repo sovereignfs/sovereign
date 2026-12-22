@@ -1,3 +1,5 @@
+'use client';
+
 import { useSyncExternalStore } from 'react';
 
 // The answer never changes by itself: React asks once more after hydrating, since the server's differs.

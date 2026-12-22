@@ -1,3 +1,5 @@
+'use client';
+
 import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import styles from './Auth.module.css';
 

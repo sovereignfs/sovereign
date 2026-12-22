@@ -192,6 +192,9 @@ screens; the guide, the upgrade note and the app template; `ui` published, then 
 
 **Dependencies:** 23.11, 23.12
 
+**Notes:** Done: core's pages in both themes and widths, the acceptance suite on each database, the guide, the upgrade note and the app template's range.
+Left for the owner: a real phone, a screen reader, and the release (`ui`, then `cli` and `create`).
+
 #### 📋 23.14 — Tally, the first app
 
 **Goal:** An app outside this repository has moved, and what it cost is known.

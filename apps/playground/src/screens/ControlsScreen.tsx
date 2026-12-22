@@ -15,6 +15,8 @@ import {
   Icon,
   IconPicker,
   Input,
+  InputGroup,
+  InputOTP,
   PageContainer,
   PageHeader,
   Pagination,
@@ -24,6 +26,7 @@ import {
   Row,
   Section,
   SegmentedControl,
+  Separator,
   Select,
   Slider,
   Stack,
@@ -32,6 +35,8 @@ import {
   Tabs,
   TagInput,
   Toggle,
+  ToggleButton,
+  ToggleButtonGroup,
   type ButtonSize,
   type DateRange,
   type IconName,
@@ -46,6 +51,12 @@ const VIEWS = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
 ];
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label) => ({
+  label,
+  value: label.toLowerCase(),
+  disabled: label === 'Sun',
+}));
 
 /**
  * Every control beside the others it is used with. A control can be right alone and wrong in a row: each row here is one height, on one
@@ -73,6 +84,8 @@ export function ControlsScreen({ state }: { state: StateId }) {
   const [text, setText] = useState(empty ? '' : word);
   const [count, setCount] = useState(2);
   const [on, setOn] = useState(true);
+  const [code, setCode] = useState(empty ? '' : '482');
+  const [days, setDays] = useState(empty ? [] : ['mon', 'thu']);
   const [page, setPage] = useState(3);
   const [level, setLevel] = useState(40);
   return (
@@ -115,14 +128,16 @@ export function ControlsScreen({ state }: { state: StateId }) {
           </Section>
           <Section title="In a toolbar">
             <Row wrap={false}>
-              <Input
-                type="search"
-                aria-label="Search"
-                placeholder="Search"
-                defaultValue={empty ? '' : word}
-                disabled={busy}
-                aria-invalid={state === 'error'}
-              />
+              <InputGroup start={<Icon name="search" size="sm" aria-hidden />}>
+                <Input
+                  type="search"
+                  aria-label="Search"
+                  placeholder="Search"
+                  defaultValue={empty ? '' : word}
+                  disabled={busy}
+                  aria-invalid={state === 'error'}
+                />
+              </InputGroup>
               <Select aria-label="Sort" disabled={busy}>
                 <option>Newest first</option>
                 <option>By name</option>
@@ -142,6 +157,10 @@ export function ControlsScreen({ state }: { state: StateId }) {
                 <Button variant="secondary">Back</Button>
                 <Button variant="secondary">Next</Button>
               </ButtonGroup>
+              <ToggleButton pressed={on} onPressedChange={setOn} disabled={busy}>
+                Only mine
+              </ToggleButton>
+              <Separator orientation="vertical" />
               <CopyButton text="sample" label="Copy link" />
               <QuantityStepper aria-label="How many" value={count} onChange={setCount} />
               <Toggle aria-label="On" checked={on} onChange={setOn} disabled={busy} />
@@ -199,6 +218,29 @@ export function ControlsScreen({ state }: { state: StateId }) {
                 disabled={busy}
                 {...(state === 'error' ? { error: 'Choose at least one.' } : {})}
               />
+            </Row>
+            <Row>
+              <InputOTP
+                aria-label="Code"
+                value={code}
+                onChange={setCode}
+                disabled={busy}
+                aria-invalid={state === 'error'}
+              />
+              <ToggleButtonGroup
+                aria-label="Repeat on"
+                value={days}
+                onChange={setDays}
+                options={DAYS}
+              />
+              <InputGroup end="kg">
+                <Input
+                  aria-label="Weight in kg"
+                  inputMode="decimal"
+                  defaultValue={empty ? '' : '72'}
+                  disabled={busy}
+                />
+              </InputGroup>
             </Row>
             <Row gap="lg">
               <Checkbox label="Remind me" checked={on} onChange={setOn} disabled={busy} />

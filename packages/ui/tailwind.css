@@ -92,6 +92,12 @@
   --radius-xl: var(--sv-radius-xl);
   --radius-2xl: var(--sv-radius-2xl);
 
+  --animate-pulse: ui-pulse 2s ease-in-out infinite;
+  @keyframes ui-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
   --animate-spin: ui-spin 0.7s linear infinite;
   @keyframes ui-spin {
     to {

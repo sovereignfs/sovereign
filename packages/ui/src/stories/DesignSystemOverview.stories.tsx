@@ -122,6 +122,12 @@ import { Pagination } from '../components/Pagination/Pagination';
 import { Kbd } from '../components/Kbd/Kbd';
 import { Accordion } from '../components/Accordion/Accordion';
 import { AspectRatio } from '../components/AspectRatio/AspectRatio';
+import { InputGroup } from '../components/InputGroup/InputGroup';
+import { InputOTP } from '../components/InputOTP/InputOTP';
+import { Separator } from '../components/Separator/Separator';
+import { Skeleton } from '../components/Skeleton/Skeleton';
+import { ToggleButton } from '../components/ToggleButton/ToggleButton';
+import { ToggleButtonGroup } from '../components/ToggleButton/ToggleButtonGroup';
 import { ButtonGroup } from '../components/ButtonGroup/ButtonGroup';
 import { Item } from '../components/Item/Item';
 import { Label } from '../components/Label/Label';
@@ -573,6 +579,37 @@ const DEMO_QR = Array.from({ length: 21 }, (_, y) =>
 function ToggleDemo() {
   const [on, setOn] = useState(false);
   return <Toggle checked={on} onChange={setOn} aria-label="Enable feature" />;
+}
+
+function InputOTPDemo() {
+  const [code, setCode] = useState('482');
+  return <InputOTP aria-label="Code" value={code} onChange={setCode} />;
+}
+
+function ToggleButtonDemo() {
+  const [on, setOn] = useState(true);
+  return (
+    <ToggleButton size="sm" pressed={on} onPressedChange={setOn}>
+      Only mine
+    </ToggleButton>
+  );
+}
+
+function ToggleButtonGroupDemo() {
+  const [days, setDays] = useState(['mon']);
+  return (
+    <ToggleButtonGroup
+      size="sm"
+      aria-label="Repeat on"
+      value={days}
+      onChange={setDays}
+      options={[
+        { value: 'mon', label: 'Mon' },
+        { value: 'tue', label: 'Tue' },
+        { value: 'wed', label: 'Wed' },
+      ]}
+    />
+  );
 }
 
 function SegmentedDemo() {
@@ -3939,6 +3976,62 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                   </div>
                 </AspectRatio>
               </div>
+            </ComponentCard>
+
+            {/* Skeleton */}
+            <ComponentCard
+              name="Skeleton"
+              importLine="import { Skeleton } from '@sovereignfs/ui';"
+              usage="The place of something that is loading, in its shape: a block, lines of text or a circle."
+            >
+              <Skeleton shape="text" lines={3} width={180} />
+            </ComponentCard>
+
+            {/* Separator */}
+            <ComponentCard
+              name="Separator"
+              importLine="import { Separator } from '@sovereignfs/ui';"
+              usage="A line between two things, across or down. The Stack or Row it is in gives the space."
+            >
+              <Separator />
+            </ComponentCard>
+
+            {/* InputGroup */}
+            <ComponentCard
+              name="InputGroup"
+              importLine="import { InputGroup } from '@sovereignfs/ui';"
+              usage="A field with an icon, a unit or a button in it."
+            >
+              <InputGroup end="kg">
+                <Input aria-label="Weight in kg" defaultValue="72" />
+              </InputGroup>
+            </ComponentCard>
+
+            {/* InputOTP */}
+            <ComponentCard
+              name="InputOTP"
+              importLine="import { InputOTP } from '@sovereignfs/ui';"
+              usage="A one-time code of digits, a box for each. Takes a pasted code and the one a phone fills in."
+            >
+              <InputOTPDemo />
+            </ComponentCard>
+
+            {/* ToggleButton */}
+            <ComponentCard
+              name="ToggleButton"
+              importLine="import { ToggleButton } from '@sovereignfs/ui';"
+              usage="A button that stays pressed: a star, a filter, bold in a toolbar."
+            >
+              <ToggleButtonDemo />
+            </ComponentCard>
+
+            {/* ToggleButtonGroup */}
+            <ComponentCard
+              name="ToggleButtonGroup"
+              importLine="import { ToggleButtonGroup } from '@sovereignfs/ui';"
+              usage="A few choices of which any number may be on. For exactly one, use SegmentedControl."
+            >
+              <ToggleButtonGroupDemo />
             </ComponentCard>
 
             {/* ButtonGroup */}

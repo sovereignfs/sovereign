@@ -8,7 +8,7 @@ import {
   List,
   ListRow,
   Row,
-  Spinner,
+  Skeleton,
   Stack,
 } from '@sovereignfs/ui';
 import type { StateId } from '../catalogue';
@@ -26,9 +26,17 @@ export function Items({
 }) {
   if (state === 'loading')
     return (
-      <Row justify="center">
-        <Spinner label="Reading your list" />
-      </Row>
+      <div aria-busy="true" aria-label="Reading your list">
+        <List>
+          {Array.from({ length: limit ?? 6 }, (_, at) => (
+            <ListRow
+              key={at}
+              title={<Skeleton shape="text" width={`${40 + ((at * 17) % 35)}%`} />}
+              description={<Skeleton shape="text" width={`${25 + ((at * 23) % 30)}%`} />}
+            />
+          ))}
+        </List>
+      </div>
     );
   if (state === 'error')
     return (

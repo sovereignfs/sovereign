@@ -1,3 +1,22 @@
+/* A fade at the end says there is more to the side, and is there only while there is: it follows the scrolling, so what fits, and the end
+   of what does not, are never faded. A browser without scroll-driven animations draws none. */
+@property --nav-tabs-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes nav-tabs-fade {
+  from,
+  90% {
+    --nav-tabs-fade: 32px;
+  }
+
+  to {
+    --nav-tabs-fade: 0px;
+  }
+}
+
 .nav {
   display: flex;
   flex-wrap: wrap;
@@ -6,15 +25,20 @@
 }
 
 .link {
-  padding: var(--sv-space-2) var(--sv-space-3);
-  padding-bottom: calc(var(--sv-space-2) + 2px);
+  padding: 0 var(--sv-space-3);
   border-bottom: 2px solid transparent;
   font-size: var(--sv-font-size-sm);
   font-weight: var(--sv-font-weight-medium);
   color: var(--sv-color-text-muted);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.1s ease;
+  transition: color var(--sv-motion-duration-fast) ease;
+  line-height: 1;
+  margin-bottom: -1px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--sv-control-height-md);
 }
 
 @media (hover: hover) {
@@ -32,7 +56,7 @@
 .active {
   color: var(--sv-color-text-primary);
   font-weight: var(--sv-font-weight-semibold);
-  border-bottom-color: var(--sv-color-text-primary);
+  border-bottom-color: var(--sv-color-accent);
 }
 
 @media (max-width: 768px) {
@@ -41,7 +65,13 @@
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    mask-image: linear-gradient(to right, black calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(
+      to right,
+      black calc(100% - var(--nav-tabs-fade)),
+      transparent 100%
+    );
+    animation: nav-tabs-fade linear both;
+    animation-timeline: scroll(self inline);
   }
 
   .nav::-webkit-scrollbar {

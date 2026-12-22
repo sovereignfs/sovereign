@@ -11,8 +11,9 @@
   border-radius: var(--sv-radius-md);
   resize: vertical;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--sv-motion-duration-fast) ease,
+    box-shadow var(--sv-motion-duration-fast) ease;
+  box-sizing: border-box;
 }
 
 .textarea::placeholder {
@@ -41,9 +42,35 @@
 /* Height is driven by the `autoGrow` layout effect (Textarea.tsx), not the
    user — resize: none avoids a drag handle that would fight it; overflow
    hidden avoids a scrollbar flashing on between the old and new height. */
+/* The whole of an area, such as an editor's page: the area is the field, so it has no box of its own and starts where `PageContainer`'s `sm` gutter does, under a bar that has it. */
+.bare {
+  height: 100%;
+  padding: var(--sv-space-4);
+  border: 0;
+  border-radius: 0;
+  resize: none;
+}
+
+.bare:focus-visible {
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .bare {
+    padding: var(--sv-space-3);
+  }
+}
+
 .textareaAutoGrow {
   overflow: hidden;
   resize: none;
+}
+
+/* iOS zooms the page into a field with text under 16px, as Input says. */
+@media (pointer: coarse) {
+  .textarea {
+    font-size: var(--sv-font-size-md);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

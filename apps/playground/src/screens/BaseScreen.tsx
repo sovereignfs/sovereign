@@ -28,7 +28,7 @@ export function BaseScreen({ state }: { state: StateId }) {
       detail={open ? <ItemDetail item={open} onClose={() => setOpen(null)} /> : undefined}
     >
       <PageContainer>
-        <Stack gap="xl">
+        <Stack gap="2xl">
           <PageHeader
             title="Home"
             description="What is next, and your lists."

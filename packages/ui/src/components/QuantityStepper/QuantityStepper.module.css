@@ -2,10 +2,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sv-space-1);
-  padding: var(--sv-space-1);
+  padding: 2px;
   border: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
-  border-radius: var(--sv-radius-full);
-  background: var(--sv-color-surface-sunken);
+  border-radius: var(--sv-radius-md);
+  background: var(--sv-color-surface);
+  box-sizing: border-box;
+  height: var(--sv-control-height-md);
 }
 
 .button {
@@ -13,18 +15,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--sv-space-6);
-  height: var(--sv-space-6);
-  border-radius: var(--sv-radius-full);
+  width: calc(var(--sv-control-height-md) - 6px);
+  height: 100%;
+  border-radius: calc(var(--sv-radius-md) - 3px);
   color: var(--sv-color-text-primary);
   font-size: var(--sv-font-size-md);
   line-height: 1;
   cursor: pointer;
+  font-family: var(--sv-font-family);
 }
 
 @media (hover: hover) {
   .button:hover:not(:disabled) {
-    background: var(--sv-color-surface);
+    background: var(--sv-color-surface-sunken);
   }
 }
 
@@ -64,6 +67,6 @@
 
 .unit {
   font-size: var(--sv-font-size-xs);
-  color: var(--sv-color-text-subtle);
+  color: var(--sv-color-text-muted);
   white-space: nowrap;
 }

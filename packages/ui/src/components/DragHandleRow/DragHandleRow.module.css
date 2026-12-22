@@ -31,7 +31,7 @@
   color: var(--sv-color-text-muted);
   cursor: grab;
   opacity: 1;
-  transition: opacity 0.1s ease;
+  transition: opacity var(--sv-motion-duration-fast) ease;
 }
 
 .handle:focus-visible {

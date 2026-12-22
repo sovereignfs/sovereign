@@ -7,7 +7,7 @@
   border-radius: var(--sv-radius-md);
   font-family: var(--sv-font-family);
   font-weight: var(--sv-font-weight-medium);
-  line-height: 1;
+  line-height: 1.25;
   cursor: pointer;
   /* Removes the ~300ms double-tap-to-zoom delay on touch — this is a tap
      target, never a pinch-zoom surface. */
@@ -16,11 +16,12 @@
      line is a no-op for every theme that doesn't set it (RFC 0094). */
   box-shadow: var(--sv-button-shadow);
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.1s ease,
-    box-shadow 0.1s ease;
+    background-color var(--sv-motion-duration-fast) ease,
+    border-color var(--sv-motion-duration-fast) ease,
+    color var(--sv-motion-duration-fast) ease,
+    transform var(--sv-motion-duration-fast) ease,
+    box-shadow var(--sv-motion-duration-fast) ease;
+  box-sizing: border-box;
 }
 
 .button:focus-visible {
@@ -44,34 +45,33 @@
   box-shadow: none;
 }
 
-/* Touch target: gated to (pointer: coarse) — the *primary* pointer, not
-   (any-pointer: coarse) — so a touchscreen laptop with mouse/trackpad as
-   primary keeps desktop density (see mobile design-system plan, Part 4 #5). */
-@media (pointer: coarse) {
-  .button {
-    min-height: var(--sv-touch-target-min, 44px);
-  }
-}
-
-/* Sizes — 32px / 36px / 40px rendered height (font-size + padding*2 + border*2).
-   Vertical padding is hardcoded where the --sv-space-* scale can't hit the
-   exact target height; horizontal padding stays token-based, growing with
-   size for visual rhythm with the rest of this scale. */
+/* Sizes. The height is the shared control height, which is the touch target under a finger, and not what the padding adds up to: an icon
+   is taller than the text, and a button with one, or with the spinner, stood 2px over its neighbours. */
 .sm {
-  padding: var(--sv-space-2) var(--sv-space-3);
+  min-height: var(--sv-control-height-sm);
+  padding: var(--sv-space-1) var(--sv-space-3);
   font-size: var(--sv-font-size-sm);
 }
 
 .md {
-  padding: 10px var(--sv-space-4);
+  min-height: var(--sv-control-height-md);
+  padding: var(--sv-space-1) var(--sv-space-4);
   font-size: var(--sv-font-size-sm);
   font-weight: var(--sv-font-weight-semibold);
 }
 
 .lg {
-  padding: var(--sv-space-3) var(--sv-space-5);
+  min-height: var(--sv-control-height-lg);
+  padding: var(--sv-space-1) var(--sv-space-5);
   font-size: var(--sv-font-size-sm);
   font-weight: var(--sv-font-weight-semibold);
+}
+
+/* Only an icon: a square of the size's height. */
+.iconOnly {
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  padding: 0;
 }
 
 /* Loading spinner — a self-contained token-only spinner rather than reusing

@@ -24,7 +24,7 @@
   width: 100%;
   /* Min touch target (WCAG 2.5.5 / Apple HIG) — this menu renders as a
      Drawer sheet on mobile, so every item must be comfortably tappable. */
-  min-height: var(--sv-touch-target-min, 44px);
+  min-height: var(--sv-control-height-md);
   padding: var(--sv-space-2) var(--sv-space-3);
   border: none;
   border-radius: var(--sv-radius-sm);

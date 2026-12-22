@@ -63,4 +63,13 @@ describe('Button', () => {
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('aria-busy')).toBeNull();
   });
+
+  it('is a square when it is one icon', () => {
+    render(
+      <Button iconOnly aria-label="Search">
+        <svg />
+      </Button>,
+    );
+    expect(screen.getByRole('button', { name: 'Search' }).className).toContain('iconOnly');
+  });
 });

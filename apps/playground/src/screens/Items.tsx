@@ -32,11 +32,13 @@ export function Items({
     );
   if (state === 'error')
     return (
-      <Stack align="start">
+      <Stack>
         <Alert variant="error" heading="Your list could not be read">
           The server did not answer. What you had is safe.
         </Alert>
-        <Button variant="secondary">Try again</Button>
+        <Row>
+          <Button variant="secondary">Try again</Button>
+        </Row>
       </Stack>
     );
   const items = sampleItems(state).slice(0, limit);

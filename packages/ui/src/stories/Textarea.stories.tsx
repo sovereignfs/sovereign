@@ -69,3 +69,12 @@ export const AutoGrow: Story = {
     />
   ),
 };
+
+/** With no box of its own: the page is the field, as in an editor. */
+export const Bare: Story = {
+  render: (_args) => (
+    <div style={{ height: 240 }}>
+      <Textarea bare aria-label="Page" defaultValue="The whole page is one text to write." />
+    </div>
+  ),
+};

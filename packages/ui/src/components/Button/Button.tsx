@@ -7,6 +7,8 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** What is in it is one icon: it is drawn square. Give it an `aria-label`. */
+  iconOnly?: boolean;
   /** Shows a spinner and disables the button while an async action is pending. */
   loading?: boolean;
   children: ReactNode;
@@ -21,6 +23,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Button({
   variant = 'primary',
   size = 'md',
+  iconOnly = false,
   type = 'button',
   loading = false,
   disabled,
@@ -28,7 +31,13 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = [styles.button, styles[variant], styles[size], className]
+  const classes = [
+    styles.button,
+    styles[variant],
+    styles[size],
+    iconOnly && styles.iconOnly,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
 

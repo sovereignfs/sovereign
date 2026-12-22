@@ -1,34 +1,43 @@
 .track {
   display: inline-flex;
   background: var(--sv-color-surface-sunken);
-  border-radius: var(--sv-radius-full);
+  border-radius: var(--sv-radius-md);
   border: var(--sv-border-width-hairline) solid var(--sv-color-border);
   padding: 2px;
   gap: 2px;
+  box-sizing: border-box;
 }
 
-/* Size variants */
+/* Size variants: as high as the button or the field beside it. */
+.md {
+  height: var(--sv-control-height-md);
+}
+
+.sm {
+  height: var(--sv-control-height-sm);
+}
+
 .md .segment {
-  padding: var(--sv-space-1) var(--sv-space-3);
+  padding: 0 var(--sv-space-3);
   font-size: var(--sv-font-size-sm);
 }
 
 .sm .segment {
-  padding: 2px var(--sv-space-2);
+  padding: 0 var(--sv-space-2);
   font-size: var(--sv-font-size-caption);
 }
 
 .segment {
   border: none;
-  border-radius: var(--sv-radius-full);
+  border-radius: calc(var(--sv-radius-md) - 3px);
   font-family: var(--sv-font-family);
   font-weight: var(--sv-font-weight-medium);
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 0.12s ease,
-    color 0.12s ease,
-    box-shadow 0.12s ease;
+    background-color var(--sv-motion-duration-fast) ease,
+    color var(--sv-motion-duration-fast) ease,
+    box-shadow var(--sv-motion-duration-fast) ease;
   white-space: nowrap;
 }
 

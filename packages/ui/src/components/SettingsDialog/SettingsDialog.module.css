@@ -67,15 +67,15 @@
   align-items: center;
   gap: var(--sv-space-3);
   width: 100%;
-  min-height: var(--sv-touch-target-min);
+  min-height: var(--sv-control-height-md);
   padding: var(--sv-space-2) var(--sv-space-3);
   border: none;
   border-radius: var(--sv-radius-md);
   background: transparent;
-  color: var(--sv-color-text-muted);
+  color: var(--sv-color-text-primary);
   font: inherit;
   font-size: var(--sv-font-size-sm);
-  font-weight: var(--sv-font-weight-medium);
+  font-weight: var(--sv-font-weight-regular);
   text-align: start;
   text-decoration: none;
   cursor: pointer;
@@ -147,13 +147,9 @@
     border-right: none;
   }
 
-  .row {
-    color: var(--sv-color-text-primary);
-  }
-
   .rowActive {
     background-color: transparent;
-    font-weight: var(--sv-font-weight-medium);
+    font-weight: var(--sv-font-weight-regular);
   }
 
   .chevron {

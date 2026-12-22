@@ -14,7 +14,7 @@
   padding: 0;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--sv-motion-duration-fast) ease;
   position: relative;
 }
 
@@ -43,12 +43,14 @@
   height: 18px;
   border-radius: var(--sv-radius-full);
   background: var(--sv-white);
-  transition: transform 0.15s ease;
+  transition: transform var(--sv-motion-duration-fast) ease;
   left: 2px;
   box-shadow: var(--sv-shadow-control);
 }
 
 .on .thumb {
+  /* On the accent, as a button's text is: the accent is light in the dark theme. */
+  background: var(--sv-color-text-on-accent);
   transform: translateX(16px); /* 38 - 18 - 2 - 2 = 16 */
 }
 

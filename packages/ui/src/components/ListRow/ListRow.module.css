@@ -52,10 +52,11 @@
 .title {
   font-weight: var(--sv-font-weight-medium);
   color: var(--sv-color-text-primary);
+  font-size: var(--sv-font-size-sm);
 }
 
 .description {
-  font-size: var(--sv-font-size-sm);
+  font-size: var(--sv-font-size-caption);
   color: var(--sv-color-text-muted);
 }
 

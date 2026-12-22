@@ -6,6 +6,9 @@ export const SCREEN_LIST = [
   { id: 'settings', label: 'Settings' },
   { id: 'columns', label: 'Lists beside the page' },
   { id: 'area', label: 'Full area' },
+  { id: 'form', label: 'Form' },
+  { id: 'table', label: 'Table' },
+  { id: 'controls', label: 'Controls' },
 ] as const;
 export type ScreenId = (typeof SCREEN_LIST)[number]['id'];
 

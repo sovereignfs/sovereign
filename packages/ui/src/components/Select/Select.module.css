@@ -8,9 +8,9 @@
 .select {
   display: block;
   width: 100%;
-  /* 36px rendered height. Explicit height + border-box, same technique as
+  /* Explicit height + border-box, same technique as
      Input. Right-pad to clear the custom chevron. */
-  height: 36px;
+  height: var(--sv-control-height-md);
   box-sizing: border-box;
   padding: 4px var(--sv-space-8) 4px var(--sv-space-3);
   font-family: var(--sv-font-family);
@@ -24,13 +24,13 @@
   /* Remove native OS chevron */
   appearance: none;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--sv-motion-duration-fast) ease,
+    box-shadow var(--sv-motion-duration-fast) ease;
 }
 
-/* sm — compact for table cells and inline controls. 32px height. */
+/* sm — compact for table cells and inline controls. */
 .sm .select {
-  height: 32px;
+  height: var(--sv-control-height-sm);
   padding: 2px var(--sv-space-6) 2px var(--sv-space-2);
   font-size: var(--sv-font-size-sm);
   line-height: 1.4;

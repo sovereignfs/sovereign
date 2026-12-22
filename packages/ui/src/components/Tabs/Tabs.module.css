@@ -17,7 +17,7 @@
      reasoning as Button — accounting for the 2px border-bottom below,
      which (content-box) adds to the rendered height on top of font-size +
      padding. */
-  padding: 10px var(--sv-space-4);
+  padding: 0 var(--sv-space-3);
   border: none;
   border-bottom: 2px solid transparent;
   /* Negative margin pulls the 2px border flush with the tablist border-bottom */
@@ -28,9 +28,10 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    color 0.12s ease,
-    border-color 0.12s ease;
+    color var(--sv-motion-duration-fast) ease,
+    border-color var(--sv-motion-duration-fast) ease;
   white-space: nowrap;
+  min-height: var(--sv-control-height-md);
 }
 
 .tab:focus-visible {

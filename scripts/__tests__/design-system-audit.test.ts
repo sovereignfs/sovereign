@@ -9,10 +9,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   breakpointGaps,
+  fixedColourGaps,
   focusGaps,
+  heightGaps,
   hoverGaps,
   motionGaps,
   rulesOf,
+  speedGaps,
   storyGaps,
   testGaps,
   type Gap,
@@ -37,6 +40,14 @@ const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : 
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   'focus-visible:ButtonLink': 'It draws with Button’s own stylesheet, which shows the focus ring.',
+  'control-height:Avatar': 'A picture, not a control: its sizes are its own.',
+  'control-height:UserMenu':
+    'A picture that opens a menu; what a finger may press is the touch target around it.',
+  'reduced-motion:Table': 'The fade at its end follows the scrolling, and moves nothing by itself.',
+  'fixed-colour:Barcode': 'Black on white in every theme: a scanner reads contrast.',
+  'fixed-colour:QrCode': 'Black on white in every theme: a scanner reads contrast.',
+  'fixed-colour:Toggle':
+    'The knob of a switch that is off, on a grey that is dark enough in both themes.',
 };
 
 const gaps = (): Gap[] => [
@@ -49,6 +60,9 @@ const gaps = (): Gap[] => [
       ...motionGaps(name, css),
       ...breakpointGaps(name, css),
       ...focusGaps(name, tsx, css),
+      ...speedGaps(name, css),
+      ...fixedColourGaps(name, css),
+      ...heightGaps(name, css),
     ];
   }),
   ...storyGaps(components, files),
@@ -85,5 +99,21 @@ describe('the design system meets the rules it can be checked against', () => {
         '@media (max-width: 640px) { .a { x: y } } @media (max-width: 768px) { .a { x: y } }',
       ),
     ).toHaveLength(1);
+  });
+  it('finds what makes controls uneven, or vanish in one theme', () => {
+    expect(speedGaps('X', '.a { transition: color 0.15s ease }')).toHaveLength(1);
+    expect(speedGaps('X', '.a { transition: color var(--sv-motion-duration-fast) ease }')).toEqual(
+      [],
+    );
+    expect(fixedColourGaps('X', '.a { color: var(--sv-white) }')).toHaveLength(1);
+    expect(fixedColourGaps('X', '.a { color: var(--sv-color-text-on-accent) }')).toEqual([]);
+    expect(heightGaps('X', '.input { height: 36px }')).toHaveLength(1);
+    expect(heightGaps('X', '.input { height: var(--sv-control-height-md) }')).toEqual([]);
+  });
+
+  it('gives every native control the typeface, which a browser would not', () => {
+    const fonts = rulesOf(read(path.join(src, 'tokens/fonts.css')));
+    const rule = fonts.find((each) => each.selector === ':where(button, input, select, textarea)');
+    expect(rule?.declarations).toContain('font-family: var(--sv-font-family)');
   });
 });

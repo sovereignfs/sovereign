@@ -133,8 +133,8 @@
   background: none;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    color 0.15s ease;
+    border-color var(--sv-motion-duration-fast) ease,
+    color var(--sv-motion-duration-fast) ease;
 }
 
 @media (hover: hover) {

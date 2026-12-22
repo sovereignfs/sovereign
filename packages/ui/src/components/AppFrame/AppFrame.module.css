@@ -30,8 +30,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--sv-control-height-md);
+  height: var(--sv-control-height-md);
   padding: 0;
   margin-left: calc(-1 * var(--sv-space-2));
   color: var(--sv-color-text-primary);

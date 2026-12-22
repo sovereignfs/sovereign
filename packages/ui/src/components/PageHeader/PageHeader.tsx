@@ -82,7 +82,7 @@ function PageHeaderWeb({
         <div className={[styles.action, onClose && styles.closable].filter(Boolean).join(' ')}>
           {action}
           {onClose && (
-            <Button variant="ghost" size="sm" aria-label={closeLabel} onClick={onClose}>
+            <Button variant="ghost" size="sm" iconOnly aria-label={closeLabel} onClick={onClose}>
               <Icon name="x" size="md" aria-hidden />
             </Button>
           )}
@@ -124,6 +124,7 @@ function PageHeaderMobile({
         <Button
           variant="ghost"
           size="sm"
+          iconOnly
           aria-label="Back"
           onClick={onBack}
           className={styles.mobileBack}
@@ -138,6 +139,7 @@ function PageHeaderMobile({
         <Button
           variant="ghost"
           size="sm"
+          iconOnly
           aria-label="Menu"
           onClick={onMenuClick}
           className={styles.mobileMenu}

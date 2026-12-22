@@ -44,3 +44,14 @@
 .gapXl {
   gap: var(--sv-space-5);
 }
+
+/* Between the parts of a page: further apart than anything in one. */
+.gap2xl {
+  gap: var(--sv-space-8);
+}
+
+@media (max-width: 768px) {
+  .gap2xl {
+    gap: var(--sv-space-6);
+  }
+}

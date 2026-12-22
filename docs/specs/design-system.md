@@ -113,10 +113,13 @@ Every token is covered by §4 as if stable, because an app can reference any of 
 - **Semantics.** It MUST use the right element or role, and a control MUST be able to carry a label. A modal overlay (`Dialog`,
   `Drawer`, `Sheet`, `ConfirmDialog`) MUST move focus into itself on opening, trap it, and return it on closing. A non-modal one
   (`Popover`, and what is built on it) takes no focus and traps none, and closes on Escape.
-- **Motion.** Animation MUST stop under `prefers-reduced-motion: reduce`.
+- **Motion.** Animation MUST stop under `prefers-reduced-motion: reduce`, and a transition MUST be timed by a
+  `--sv-motion-duration-*` token.
+- **Size.** What is pressed or typed in MUST take its height from `--sv-control-height-*`, so that what stands in a row is level,
+  and a native control MUST be in the design system's typeface (`tokens.css` sets it).
 - **Touch.** An icon-only control MUST offer a target of at least `--sv-touch-target-min` on mobile, and a hover style MUST sit
   behind `@media (hover: hover)`.
-- **Themes.** It MUST be right in both themes.
+- **Themes.** It MUST be right in both themes, and MUST NOT draw with a colour that is the same in both, save a code a scanner reads.
 - **Disabled.** A control that can be disabled MUST look it and MUST NOT act.
 
 ### 6.3 What using one needs
@@ -153,17 +156,17 @@ could use it unchanged.
 
 ## 9. How this is held
 
-| Rule                                                                                                           | Held by                                            |
-| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Tokens resolve, and no colour literals                                                                         | `pnpm design:tokens:check`                         |
-| What a tarball holds, and its entry points                                                                     | `pnpm packages:check`                              |
-| The stable list exists; providers, dependencies and imports (§3, §6.3, §7)                                     | `scripts/__tests__/design-system-spec.test.ts`     |
-| One breakpoint (§6.1)                                                                                          | `scripts/__tests__/design-system-audit.test.ts`    |
-| Focus rings, reduced motion, hover behind `(hover: hover)`, a story and tests for every component (§6.2, §6.4) | `scripts/__tests__/design-system-audit.test.ts`    |
-| A modal overlay takes focus and returns it (§6.2)                                                              | `packages/ui/src/__tests__/overlay-focus.test.tsx` |
-| Accessibility of what stories show                                                                             | Storybook's a11y checks                            |
-| Stories bundle                                                                                                 | `pnpm build-storybook`, in CI                      |
-| Versioning (§4), §5's rules on use, and §6                                                                     | Review                                             |
+| Rule                                                                                                                                                                       | Held by                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Tokens resolve, and no colour literals                                                                                                                                     | `pnpm design:tokens:check`                         |
+| What a tarball holds, and its entry points                                                                                                                                 | `pnpm packages:check`                              |
+| The stable list exists; providers, dependencies and imports (§3, §6.3, §7)                                                                                                 | `scripts/__tests__/design-system-spec.test.ts`     |
+| One breakpoint (§6.1)                                                                                                                                                      | `scripts/__tests__/design-system-audit.test.ts`    |
+| Focus rings, reduced motion, control heights, transition times, typeface, fixed colours, hover behind `(hover: hover)`, a story and tests for every component (§6.2, §6.4) | `scripts/__tests__/design-system-audit.test.ts`    |
+| A modal overlay takes focus and returns it (§6.2)                                                                                                                          | `packages/ui/src/__tests__/overlay-focus.test.tsx` |
+| Accessibility of what stories show                                                                                                                                         | Storybook's a11y checks                            |
+| Stories bundle                                                                                                                                                             | `pnpm build-storybook`, in CI                      |
+| Versioning (§4), §5's rules on use, and §6                                                                                                                                 | Review                                             |
 
 A rule held only by review is still a rule. It SHOULD gain a check when one is practical.
 
@@ -212,5 +215,6 @@ typed, names where the download posts, and says how to look again.
 | 2026-11-30 | §10: `MarkdownEditor` and its entry `@sovereignfs/ui/markdown-editor`, experimental (RFC 0010).                                                                                                                                                                        |
 | 2026-11-30 | §7, §10: the entry `@sovereignfs/ui/markdown` and the editor's optional peers (RFC 0010).                                                                                                                                                                              |
 | 2026-11-29 | §10: `CompareView`, `MergeView` and the entry `@sovereignfs/ui/text` (§2, §7), experimental (RFC 0010).                                                                                                                                                                |
+| 2026-12-22 | §6.2: one set of control heights, one speed, the typeface of native controls and no colour fixed across themes, each held by the audit test.                                                                                                                           |
 | 2026-11-29 | §10: `SourceEditor`, experimental (RFC 0010).                                                                                                                                                                                                                          |
 | 2026-11-20 | §10: `ExportPanel`, for core's exports and an app's with no core (RFC 0008).                                                                                                                                                                                           |

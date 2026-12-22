@@ -2,11 +2,32 @@
    technique as NavTabs. Always active (not gated to a narrow viewport):
    unlike NavTabs' item count, a table's column count is content-driven and
    can overflow at any screen size. */
+/* A fade at the end says there is more to the side, and is there only while there is: it follows the scrolling, so what fits, and the end
+   of what does not, are never faded. A browser without scroll-driven animations draws none. */
+@property --table-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-fade {
+  from,
+  90% {
+    --table-fade: 32px;
+  }
+
+  to {
+    --table-fade: 0px;
+  }
+}
+
 .scrollContainer {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to right, black calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(to right, black calc(100% - var(--table-fade)), transparent 100%);
+  animation: table-fade linear both;
+  animation-timeline: scroll(self inline);
 }
 
 .scrollContainer::-webkit-scrollbar {

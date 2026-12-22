@@ -152,4 +152,11 @@ describe('Textarea autoGrow, when its width changes', () => {
     render(<Textarea aria-label="field" autoGrow defaultValue="hello" />);
     expect((screen.getByLabelText('field') as HTMLTextAreaElement).style.height).toBe('88px');
   });
+
+  it('has no box of its own when it is the whole of an area', () => {
+    render(<Textarea bare aria-label="Page" />);
+    const field = screen.getByRole('textbox', { name: 'Page' });
+    expect(field.className).toContain('bare');
+    expect(field.hasAttribute('bare')).toBe(false);
+  });
 });

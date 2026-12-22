@@ -28,6 +28,8 @@ reaches into a component's markup should look at.
 
 ### Changed
 
+- The sign-in forms' labels look and sit as `FormField`'s do, and the box for the terms is a `Checkbox`'s. The account panels' text is 14px, as other text
+  under a heading is, and the open sessions are a `List`.
 - The code of the second step of signing in is an `InputOTP`: its boxes are joined, the arrow keys go between them, and it takes a code that a phone
   fills in whole.
 - `Button`, `ButtonLink`, `Input`, `FormField`, `Menu`, `Dialog`: rebuilt. A field with `aria-invalid` has a red border, and a label
@@ -56,6 +58,9 @@ reaches into a component's markup should look at.
 - On a phone, a row of `Tabs` or `NavTabs` that scrolls starts with the chosen tab in view.
 - `Command` went through its items in the order given and not as grouped, so that the arrow keys jumped about.
 - Enter that ends a word of an input method (Japanese, Chinese) chose an option in `Combobox`, `Command` and `SuggestionInput`.
+- What the browser draws itself, such as a scrollbar or a native checkbox, was light in the dark theme of an app that did not set `color-scheme`: the
+  tokens set it now.
+- The titles of the groups in a `NavList`'s phone list touched the edge of their card.
 - A `Calendar` could not be reached with Tab when today was outside `minDate` and `maxDate`, or after a button had turned the month, and
   the arrow keys lost focus at a day that cannot be chosen.
 - What is in a `Collapsible` had the focus rings of its fields cut off at the sides.

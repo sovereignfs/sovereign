@@ -172,7 +172,7 @@ look. `Resizable`, `ScrollArea`, `Message`, `MessageScroller` and `Marker` are u
 **Notes:** `InputOTP` grew out of the sign-in form's boxes, which now use it, and not out of shadcn/ui's, which needs the `input-otp` package. The buttons are native
 ones: `aria-pressed` is all the behaviour there is.
 
-#### 📋 23.12 — Ours, fitted to the new base
+#### ✅ 23.12 — Ours, fitted to the new base
 
 **Goal:** The frame, the sidebar and the larger components look made of the same parts.
 
@@ -180,6 +180,8 @@ ones: `aria-pressed` is all the behaviour there is.
 vault's screens looked over and corrected. The sidebar's behaviour does not change: only its own buttons change its width.
 
 **Dependencies:** 23.10
+
+**Notes:** These are ours alone and stay on CSS Modules; they were looked at in both themes and two widths, beside the rebuilt ones, and only what differed was changed.
 
 #### 📋 23.13 — Core, checked and released
 

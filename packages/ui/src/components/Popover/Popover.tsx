@@ -9,11 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import {
-  isTopmostOpenOverlay,
-  registerOpenOverlay,
-  unregisterOpenOverlay,
-} from '../../overlay-shell';
+import { claimEscape, useOverlayStack } from '../../overlay-shell';
 import styles from './Popover.module.css';
 
 export interface PopoverProps {
@@ -151,7 +147,6 @@ export function Popover({
   // `align` never reads it.
   const [autoSide, setAutoSide] = useState<'left' | 'right'>('right');
   const side = align === 'auto' ? autoSide : align;
-  const overlayIdRef = useRef<string | null>(null);
 
   // Registers into the same open-overlay stack Dialog/Drawer/Sheet/
   // ConfirmDialog use (overlay-shell.ts) purely so a Dialog this Popover was
@@ -162,15 +157,7 @@ export function Popover({
   // only on `open`, matching useOverlayKeyboardTrap's own pattern — identity
   // churn on `onClose` shouldn't re-register and bump this popover back to
   // the top of the stack.
-  useEffect(() => {
-    if (!open) return;
-    const id = registerOpenOverlay();
-    overlayIdRef.current = id;
-    return () => {
-      unregisterOpenOverlay(id);
-      overlayIdRef.current = null;
-    };
-  }, [open]);
+  const overlayIdRef = useOverlayStack(open);
 
   // width="trigger": measure the trigger's own rendered width and keep the
   // panel matching it, including live resizes (e.g. rotating the device, or
@@ -304,13 +291,12 @@ export function Popover({
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
-      const id = overlayIdRef.current;
-      if (id !== null && !isTopmostOpenOverlay(id)) return;
+      if (!claimEscape(overlayIdRef.current, e)) return;
       onClose();
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, overlayIdRef]);
 
   return (
     <div ref={containerRef} className={[styles.container, className].filter(Boolean).join(' ')}>

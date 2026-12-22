@@ -84,14 +84,6 @@ describe('checkDesignTokens', () => {
     expect(checkDesignTokens(root).violations).toEqual([]);
   });
 
-  it('reads a token defined by the allowed extra file', () => {
-    write(
-      'packages/ui/src/components/Dialog/Dialog.module.css',
-      '.d { --sv-page-gutter: 0; }\n.e { padding: var(--sv-page-gutter); }\n',
-    );
-    expect(checkDesignTokens(root).violations).toEqual([]);
-  });
-
   it('copes with a repository that has no apps yet', () => {
     expect(checkDesignTokens(root).violations).toEqual([]);
   });

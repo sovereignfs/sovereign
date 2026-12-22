@@ -84,7 +84,7 @@
   max-height: 50dvh;
 }
 
-/* See Dialog.module.css's identical rule for why 0.01ms rather than 0. */
+/* 0.01ms and not 0: some engines skip a transition of no length, and the panel would not reach its end. */
 @media (prefers-reduced-motion: reduce) {
   .scrim,
   .panel {

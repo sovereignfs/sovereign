@@ -86,7 +86,7 @@ kept outside the repository; `pnpm ui:upstream` and the kept originals; shadcn's
 **Done:** `pnpm ui:size` holds the limits and runs with `pnpm packages:check`; it reads 1.3, 17.4 and 20.3 KB before the move. Seven originals
 are kept (`button`, `dialog`, `dropdown-menu`, `field`, `input`, `label`, `separator`).
 
-#### 📋 23.5 — The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog`
+#### ✅ 23.5 — The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog`
 
 **Goal:** The owner sees and measures the new base on real pages before the rest is built.
 
@@ -100,6 +100,11 @@ with the overlays not yet moved; a playground page that shows the choices of RFC
 - Core's Settings page runs under its production policy with nothing blocked, on a built core
 - An old `ConfirmDialog` over a new `Dialog`, and a new `Menu` in an old `Drawer`: Escape closes one at a time and focus returns
 - The owner has settled the look and accepted the weight
+
+**Result:** a form downloads 2.1 KB of script from the package, a form with a menu and dialogs 60.2 KB (the limit is 80), and a real Next.js page with
+the same 64.3 KB. The four choices of the look stay as they were, so there is no page that compares them. What changed on purpose: a field that is wrong
+has a red border, and a label stands 6px from its field, not 4. The browser run found what the unit tests had not: focus going back to the trigger of a
+menu opened from the keyboard, and an endless loop on closing a dialog in Safari's engine; both have a rule in `overlay-shell.ts` now.
 
 #### 📋 23.6 — Controls
 

@@ -42,13 +42,6 @@ const TOKEN_ALLOWLIST: ReadonlySet<string> = new Set([
   '--sv-dialog-inset-left',
 ]);
 
-/**
- * Files outside packages/ui/src/tokens that legitimately declare tokens.
- * Dialog sets --sv-page-gutter: an ancestor's signal that a descendant
- * PageContainer must stand down its own padding.
- */
-const EXTRA_TOKEN_FILES = ['packages/ui/src/components/Dialog/Dialog.module.css'];
-
 /** `file:line` entries allowed to hardcode a colour. Keep empty unless there is a documented reason. */
 const LITERAL_ALLOWLIST: ReadonlySet<string> = new Set();
 
@@ -90,10 +83,7 @@ function filesUnder(root: string, dir: string, extensions: readonly string[]): s
 }
 
 function definedTokens(root: string): Set<string> {
-  const files = [
-    ...filesUnder(root, 'packages/ui/src/tokens', ['.css']),
-    ...EXTRA_TOKEN_FILES.filter((file) => existsSync(path.join(root, file))),
-  ];
+  const files = filesUnder(root, 'packages/ui/src/tokens', ['.css']);
   const tokens = new Set<string>(TOKEN_ALLOWLIST);
   for (const file of files) {
     const content = readFileSync(path.join(root, file), 'utf8');

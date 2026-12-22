@@ -16,7 +16,7 @@
   box-sizing: border-box;
 }
 
-/* iOS Safari auto-zooms on focused inputs under 16px — see Input.module.css
+/* iOS Safari auto-zooms on focused inputs under 16px — see Input.tsx
    for the full rationale; kept in sync here since this isn't built on Input. */
 @media (pointer: coarse) {
   .input {

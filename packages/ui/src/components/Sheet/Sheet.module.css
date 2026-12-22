@@ -39,7 +39,7 @@
   transform: translateY(-100%);
 }
 
-/* See Dialog.module.css's identical rule for why 0.01ms rather than 0. */
+/* 0.01ms and not 0: some engines skip a transition of no length, and the panel would not reach its end. */
 @media (prefers-reduced-motion: reduce) {
   .panel {
     transition-duration: 0.01ms;
@@ -64,7 +64,7 @@
      `position: sticky` header inside a Sheet on mobile, and pulling down at
      the top of its scroll content dragged that header down with the bounce,
      exposing blank panel background above it — the identical symptom
-     Dialog.module.css's own `.content` already documents and fixes with
+     `Dialog`'s own content already fixes with
      `none` ("the panel itself still bounces, which reveals white
      panel-background between OverlayHeader and the sticky tab strip on iOS
      PWA"). A bounded overlay panel has no legitimate reason to bounce at

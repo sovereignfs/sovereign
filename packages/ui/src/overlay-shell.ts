@@ -51,6 +51,33 @@ export function isTopmostOpenOverlay(id: string): boolean {
   return openOverlayIds.at(-1) === id;
 }
 
+// The Escape presses that already closed something. An overlay's listener can run after the one above it has closed and left the
+// stack, in the same press, and would then find itself on top and close too.
+const claimedEscapes = new WeakSet<Event>();
+
+/** Whether this press of Escape is for the overlay `id`: it is on top, and nothing else has answered the press. Answering claims it. */
+export function claimEscape(id: string | null, event: Event): boolean {
+  if (claimedEscapes.has(event)) return false;
+  if (id !== null && !isTopmostOpenOverlay(id)) return false;
+  claimedEscapes.add(event);
+  return true;
+}
+
+/** Puts an overlay on the stack while it is open. For one that has its own Escape handling (Base UI's), which asks `claimEscape`. */
+export function useOverlayStack(open: boolean): RefObject<string | null> {
+  const idRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const id = registerOpenOverlay();
+    idRef.current = id;
+    return () => {
+      unregisterOpenOverlay(id);
+      idRef.current = null;
+    };
+  }, [open]);
+  return idRef;
+}
+
 // The shell's stable root id, set by the app that owns the shell — also the
 // element `usePublishShellChromeHeight` writes its measured chrome heights
 // onto. Duplicated as a literal there rather than imported: this package is
@@ -122,6 +149,40 @@ const MODAL_SELECTOR = '[aria-modal="true"], dialog[open]';
 // a drawer that opens a dialog) has nothing left to go back to, and takes the other's place instead.
 const focusReturns = new WeakMap<HTMLElement, () => HTMLElement | null>();
 
+/** Says where focus goes when what is in `panel` is gone: for an overlay that returns focus itself, as a menu does. */
+export function setFocusReturn(panel: HTMLElement, returnTo: () => HTMLElement | null): void {
+  focusReturns.set(panel, returnTo);
+}
+
+/** The nearest overlay `element` is in. */
+function overlayAround(element: HTMLElement | null): HTMLElement | null {
+  let at = element;
+  while (at && !focusReturns.has(at)) at = at.parentElement;
+  return at;
+}
+
+/** Whether focus is by now in a modal other than `panel`, and is not to be taken from it. */
+function focusIsInAnotherModal(panel: HTMLElement | null): boolean {
+  const holder = document.activeElement?.closest<HTMLElement>(MODAL_SELECTOR);
+  return !!holder && holder !== panel && !(panel && holder.contains(panel));
+}
+
+// Where focus is about to go back to, from a panel that has just left the page. One that opens in the same moment finds focus nowhere,
+// and takes this for what opened it.
+let returningTo: HTMLElement | null = null;
+
+/** Gives focus back from a floating panel that is not modal, once it is gone; not when a press or another overlay has taken it by then. */
+export function returnFocus(panel: HTMLElement, target: HTMLElement | null): void {
+  returningTo = target;
+  queueMicrotask(() => {
+    returningTo = null;
+    // Still there: React runs an effect's end and start once more in development.
+    if (panel.isConnected) return;
+    const holder = document.activeElement;
+    if (!holder || holder === document.body || panel.contains(holder)) target?.focus();
+  });
+}
+
 /**
  * Captures the element focused before the overlay opened, moves focus into
  * the panel when `active` becomes true, and restores the original focus on
@@ -140,11 +201,13 @@ export function useOverlayFocusCapture(
 ): void {
   useEffect(() => {
     if (!active) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const outer = previous?.closest<HTMLElement>(MODAL_SELECTOR);
+    const panel = panelRef.current;
+    const focused = document.activeElement as HTMLElement | null;
+    // Focus that is nowhere (Safari gives a pressed button none), or already in here (an `autoFocus`), says nothing of what opened it.
+    const previous = focused === document.body || panel?.contains(focused) ? returningTo : focused;
+    const outer = overlayAround(previous);
     const returnTo = (): HTMLElement | null =>
       previous?.isConnected ? previous : ((outer && focusReturns.get(outer)?.()) ?? null);
-    const panel = panelRef.current;
     if (panel) focusReturns.set(panel, returnTo);
     // A form's first field, and not the close button before it, where the overlay marks where its fields are.
     const first =
@@ -154,8 +217,7 @@ export function useOverlayFocusCapture(
       panel?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR);
     (first ?? panel)?.focus();
     return () => {
-      const holder = document.activeElement?.closest(MODAL_SELECTOR);
-      if (holder && holder !== panel) return;
+      if (focusIsInAnotherModal(panel)) return;
       returnTo()?.focus();
     };
   }, [active, panelRef]);
@@ -184,24 +246,13 @@ export function useOverlayKeyboardTrap(
   open: boolean,
   onClose: () => void,
 ): void {
-  const overlayIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const id = registerOpenOverlay();
-    overlayIdRef.current = id;
-    return () => {
-      unregisterOpenOverlay(id);
-      overlayIdRef.current = null;
-    };
-  }, [open]);
+  const overlayIdRef = useOverlayStack(open);
 
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        const id = overlayIdRef.current;
-        if (id !== null && !isTopmostOpenOverlay(id)) return;
+        if (!claimEscape(overlayIdRef.current, e)) return;
         e.stopPropagation();
         onClose();
         return;
@@ -227,5 +278,5 @@ export function useOverlayKeyboardTrap(
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose, panelRef]);
+  }, [open, onClose, panelRef, overlayIdRef]);
 }

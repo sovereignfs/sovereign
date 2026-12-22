@@ -331,7 +331,9 @@ For a bare control outside `FormField` (e.g. `Input` used standalone), pair it w
 1. `pnpm ui:upstream add <name>` keeps shadcn's original in `packages/ui/upstream/`. Copy
    from it into `src/components/<Name>/`, under our name and our props.
 2. **Classes take the prefix `ui:`** (`ui:flex ui:hover:bg-muted`) and are joined with `cn`
-   from `src/lib/cn`. Remove every `dark:` class: the tokens change with the theme.
+   from `src/lib/cn`. Two classes that set the same thing on one element are a mistake, and any
+   test that draws the component fails on it: write the one or the other. Remove every `dark:`
+   class: the tokens change with the theme.
 3. **The theme is our tokens** (`packages/ui/tailwind.css`): shadcn's names (`bg-primary`,
    `text-muted-foreground`, `rounded-lg`) are mapped to them, and Tailwind's palette and
    breakpoints are switched off. `ui:phone:` is the one breakpoint. A control's height is
@@ -808,7 +810,7 @@ hover)` so the element defaults to visible when hover isn't available.
 - **`loading`** — new boolean prop. Disables the button, sets `aria-busy`,
   and renders a small `currentColor` spinner before the children (children
   stay mounted and visible — the spinner doesn't replace them). The spinner
-  is a self-contained token-only element in `Button.module.css`, not a reuse
+  is a self-contained token-only element in `Button`, not a reuse
   of the `Spinner` component: `Spinner`'s border colors are semantic-fixed
   (`--sv-color-accent`), which would be invisible against a `primary`
   button's accent background, and overriding one CSS module's rule from a
@@ -1849,7 +1851,7 @@ overlays fill the space between, never cover it.
 | `ConfirmDialog`          | Small content-sized centered card                           | Same centered card (decision D4 — not a full-screen sheet)                                       | Destructive / confirm prompts                                                                |
 | `Drawer`                 | Bottom sheet (rare on desktop)                              | Partial-height bottom sheet (half screen or less), grab handle, swipe-down dismiss, `snapHeight` | Navigation or options revealed by tapping a trigger (Apps button, `Menu` on mobile)          |
 | `Sheet`                  | n/a — desktop shows the same content inline (columns/panes) | Full-page slide-in page replacement                                                              | Detail views inside an app (task detail, list edit)                                          |
-| `Menu` (adaptive)        | `Popover`                                                   | `Drawer`                                                                                         | Context / `⋯` action menus                                                                   |
+| `Menu` (adaptive)        | Floating menu                                               | `Drawer`                                                                                         | Context / `⋯` action menus                                                                   |
 
 `Dialog`, `FormDialog` and `ConfirmDialog` have one look: a 14px radius, 16px of room, a 16px title, and the buttons in a tinted footer
 under a line. The scrim is light because what is behind it is blurred: a scrim of your own takes both `--sv-color-scrim` and
@@ -2131,10 +2133,10 @@ import { Menu } from '@sovereignfs/ui';
 />;
 ```
 
-Adaptive: `Popover` on desktop, `Drawer` on mobile — the same `items` list
-renders in both. Selecting an item both closes the menu and calls its
+Adaptive: a floating menu on desktop, `Drawer` on mobile — the same `items` list
+renders in both. The arrow keys, Home, End and an item's first letters move through it. Selecting an item both closes the menu and calls its
 `onSelect`; a consumer's `onSelect` never needs to call `onClose` itself.
-Replaces the desktop-Popover/mobile-Drawer fork a `⋯` action menu otherwise
+Replaces the desktop/mobile fork a `⋯` action menu otherwise
 re-derives per screen.
 
 `items` accepts three entry shapes, mixed freely in one list — enough to

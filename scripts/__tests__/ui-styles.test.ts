@@ -19,7 +19,10 @@ const walk = (dir: string): string[] =>
     const file = path.join(dir, entry);
     return statSync(file).isDirectory() ? walk(file) : [file];
   });
-const sources = walk(path.join(root, 'packages/ui/src')).filter((file) => /\.tsx?$/.test(file));
+const sources = walk(path.join(root, 'packages/ui/src')).filter(
+  // A test's classes are examples, right and wrong.
+  (file) => /\.tsx?$/.test(file) && !file.includes('__tests__'),
+);
 
 const work = mkdtempSync(path.join(tmpdir(), 'sv-ui-styles-'));
 afterAll(() => {

@@ -17,8 +17,8 @@ describe('ButtonLink', () => {
       </ButtonLink>,
     );
     const link = screen.getByRole('link', { name: 'Go' });
-    expect(link.className).toContain('secondary');
-    expect(link.className).toContain('sm');
+    expect(link.dataset.variant).toBe('secondary');
+    expect(link.dataset.size).toBe('sm');
     expect(link.className).toContain('mine');
   });
 
@@ -38,7 +38,7 @@ describe('ButtonLink', () => {
     );
     const link = screen.getByRole('link', { name: 'Open x' });
     expect(link.getAttribute('data-router')).toBe('yes');
-    expect(link.className).toContain('primary');
+    expect(link.dataset.variant).toBe('primary');
     expect(link.textContent).toBe('Go');
   });
 });

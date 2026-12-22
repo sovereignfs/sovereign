@@ -9,25 +9,25 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Click me' })).toBeDefined();
   });
 
-  it('applies the variant and size classes', () => {
+  it('says its variant and size', () => {
     render(
       <Button variant="ghost" size="sm">
         Go
       </Button>,
     );
     const button = screen.getByRole('button', { name: 'Go' });
-    expect(button.className).toContain('ghost');
-    expect(button.className).toContain('sm');
+    expect(button.dataset.variant).toBe('ghost');
+    expect(button.dataset.size).toBe('sm');
   });
 
-  it('applies the lg size class', () => {
+  it('takes the lg size', () => {
     render(<Button size="lg">Upgrade</Button>);
-    expect(screen.getByRole('button', { name: 'Upgrade' }).className).toContain('lg');
+    expect(screen.getByRole('button', { name: 'Upgrade' }).dataset.size).toBe('lg');
   });
 
-  it('defaults to the md size class', () => {
+  it('is md by default', () => {
     render(<Button>Confirm</Button>);
-    expect(screen.getByRole('button', { name: 'Confirm' }).className).toContain('md');
+    expect(screen.getByRole('button', { name: 'Confirm' }).dataset.size).toBe('md');
   });
 
   it('defaults to type="button"', () => {
@@ -40,9 +40,9 @@ describe('Button', () => {
     expect((screen.getByRole('button', { name: 'Nope' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('applies destructive variant class', () => {
+  it('takes the destructive variant', () => {
     render(<Button variant="destructive">Delete</Button>);
-    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('destructive');
+    expect(screen.getByRole('button', { name: 'Delete' }).dataset.variant).toBe('destructive');
   });
 
   it('disables the button and sets aria-busy when loading', () => {
@@ -70,6 +70,6 @@ describe('Button', () => {
         <svg />
       </Button>,
     );
-    expect(screen.getByRole('button', { name: 'Search' }).className).toContain('iconOnly');
+    expect(screen.getByRole('button', { name: 'Search' }).className).toContain('ui:aspect-square');
   });
 });

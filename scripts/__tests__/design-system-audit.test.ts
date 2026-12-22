@@ -39,7 +39,7 @@ const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : 
  * the rule; and a line goes when its gap does.
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  'focus-visible:ButtonLink': 'It draws with Button’s own stylesheet, which shows the focus ring.',
+  'focus-visible:ButtonLink': 'It draws with Button’s own classes, which show the focus ring.',
   'control-height:Avatar': 'A picture, not a control: its sizes are its own.',
   'control-height:UserMenu':
     'A picture that opens a menu; what a finger may press is the touch target around it.',
@@ -63,11 +63,15 @@ const gaps = (): Gap[] => [
     const dir = path.join(src, 'components', name);
     const css = read(path.join(dir, `${name}.module.css`));
     const tsx = read(path.join(dir, `${name}.tsx`));
+    // How it is drawn may be in a file beside it, such as `variants.ts`.
+    const drawn = readdirSync(dir)
+      .filter((file) => file.endsWith('.ts'))
+      .map((file) => read(path.join(dir, file)));
     return [
       ...hoverGaps(name, css),
       ...motionGaps(name, css),
       ...breakpointGaps(name, css),
-      ...focusGaps(name, tsx, css),
+      ...focusGaps(name, [tsx, ...drawn].join('\n'), css),
       ...speedGaps(name, css),
       ...fixedColourGaps(name, css),
       ...heightGaps(name, css),

@@ -96,3 +96,29 @@
 .secondRow {
   padding: 0 var(--sv-space-2) var(--sv-space-2);
 }
+
+@media not all and (max-width: 768px) {
+  .onDialog {
+    background: transparent;
+  }
+
+  .dialog {
+    border-bottom: none;
+  }
+
+  .dialog .row {
+    padding: var(--sv-space-2) var(--sv-space-2) var(--sv-space-2) var(--sv-space-4);
+  }
+
+  .dialog .title {
+    font-size: var(--sv-font-size-md);
+    font-weight: var(--sv-font-weight-medium);
+  }
+
+  .dialog .closeButton {
+    width: var(--sv-control-height-sm);
+    height: var(--sv-control-height-sm);
+    margin-right: 0;
+    color: var(--sv-color-text-primary);
+  }
+}

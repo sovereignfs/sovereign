@@ -1,6 +1,6 @@
 /**
  * Compiles the design system's Tailwind classes (RFC 0013): `packages/ui/tailwind.css` and the `ui:` classes in `packages/ui/src` in,
- * a stylesheet and the class helper's table out. Both are committed, so core, the playground and an app need no Tailwind, and
+ * a stylesheet out, and the table the tests find clashing classes with. Both are committed, so core, the playground and an app need no Tailwind, and
  * `scripts/__tests__/ui-styles.test.ts` fails when they are out of date.
  */
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -13,7 +13,7 @@ const bin = (name: string) => path.join(ui, 'node_modules/.bin', name);
 const run = promisify(execFile);
 
 export const STYLESHEET = path.join(ui, 'src/tokens/components.css');
-export const TABLES = path.join(ui, 'src/lib/cn-tables.ts');
+export const TABLES = path.join(ui, 'src/__tests__/cn-tables.ts');
 
 const stylesheetArgs = (input: string, output: string) => ['-i', input, '-o', output];
 
@@ -22,7 +22,7 @@ export async function compileStyles(output: string, input = path.join(ui, 'tailw
   await run(bin('tailwindcss'), stylesheetArgs(input, output), { cwd: ui });
 }
 
-/** `cn`'s table of which class overrides which, for the classes the package uses and no others. */
+/** The table of which class overrides which, for the classes the package uses, which only the tests read (`checked-cn.ts`). */
 export async function compileTables(output: string) {
   await run(
     bin('cn'),

@@ -139,8 +139,8 @@ Every component MUST have a story, and tests of what it does. Every component an
 
 ## 7. Dependencies
 
-- Its runtime `dependencies` MUST be only what the components from shadcn stand on: `@base-ui/react`, `class-variance-authority` and
-  `cn` (RFC 0013). Tailwind is a tool of the build and MUST NOT be one.
+- Its runtime `dependencies` MUST be only what the components from shadcn stand on: `@base-ui/react` and
+  `class-variance-authority` (RFC 0013). Tailwind is a tool of the build and MUST NOT be one.
 - It MUST depend on no other Sovereign package, on no framework such as Next.js, and MUST work in any React app.
 - Its peer dependencies are `react` and `react-dom` at version 19. Anything else MUST be an optional peer, needed only by the
   components that use it, as `@dnd-kit` is for reordering and `maplibre-gl` for the map (which has an entry of its own,

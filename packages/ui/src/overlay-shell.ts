@@ -116,6 +116,12 @@ export function useOverlayScrollLock(mounted: boolean): void {
   }, [mounted]);
 }
 
+const MODAL_SELECTOR = '[aria-modal="true"], dialog[open]';
+
+// Where each open overlay's focus goes back to, by its panel. An overlay opened from inside another one that then closes (a row in
+// a drawer that opens a dialog) has nothing left to go back to, and takes the other's place instead.
+const focusReturns = new WeakMap<HTMLElement, () => HTMLElement | null>();
+
 /**
  * Captures the element focused before the overlay opened, moves focus into
  * the panel when `active` becomes true, and restores the original focus on
@@ -124,19 +130,29 @@ export function useOverlayScrollLock(mounted: boolean): void {
  * rather than on the raw `open` transition) — each ANDed with their resolved
  * `useOverlayPortalTarget`, since the panel only exists in the DOM once the
  * portal has somewhere to mount into.
+ *
+ * Focus is not put back when it is by then in another overlay: one that closes as it opens another must not pull focus out from
+ * under it.
  */
 export function useOverlayFocusCapture(
   panelRef: RefObject<HTMLElement | null>,
   active: boolean,
 ): void {
-  const previouslyFocused = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!active) return;
-    previouslyFocused.current = document.activeElement as HTMLElement | null;
+    const previous = document.activeElement as HTMLElement | null;
+    const outer = previous?.closest<HTMLElement>(MODAL_SELECTOR);
+    const returnTo = (): HTMLElement | null =>
+      previous?.isConnected ? previous : ((outer && focusReturns.get(outer)?.()) ?? null);
     const panel = panelRef.current;
+    if (panel) focusReturns.set(panel, returnTo);
     const first = panel?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR);
     (first ?? panel)?.focus();
-    return () => previouslyFocused.current?.focus();
+    return () => {
+      const holder = document.activeElement?.closest(MODAL_SELECTOR);
+      if (holder && holder !== panel) return;
+      returnTo()?.focus();
+    };
   }, [active, panelRef]);
 }
 

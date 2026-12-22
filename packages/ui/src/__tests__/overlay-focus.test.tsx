@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Dialog } from '../components/Dialog/Dialog';
 import { Drawer } from '../components/Drawer/Drawer';
 import { Sheet } from '../components/Sheet/Sheet';
+import { OVERLAY_MOTION_DURATION_MS } from '../overlay-shell';
 
 /**
  * §6.2 of the design-system specification: a modal overlay takes focus on opening, traps it, and returns it on closing. Each is
@@ -92,6 +93,70 @@ describe.each(overlays)('%s', (_name, overlay) => {
       // Unmounting follows on the next tick, since the exit animation has no length.
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+});
+
+/** A row in a phone's drawer that opens a dialog and closes the drawer at once, as `AppFrame`'s _New …_ row does. */
+function DrawerThenDialog() {
+  const [drawer, setDrawer] = useState(false);
+  const [dialog, setDialog] = useState(false);
+  return (
+    <>
+      <button onClick={() => setDrawer(true)}>Open</button>
+      <Drawer open={drawer} onClose={() => setDrawer(false)} aria-label="Drawer">
+        <button
+          onClick={() => {
+            setDialog(true);
+            setDrawer(false);
+          }}
+        >
+          New list
+        </button>
+      </Drawer>
+      <Dialog open={dialog} onClose={() => setDialog(false)} aria-label="Dialog">
+        <input aria-label="Name" />
+      </Dialog>
+    </>
+  );
+}
+
+describe('an overlay that closes as it opens another', () => {
+  // With motion, the first is still leaving when the second takes focus, and gives focus back after it: that is the case that broke.
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  });
+  const settle = () =>
+    new Promise<void>((resolve) => setTimeout(resolve, OVERLAY_MOTION_DURATION_MS + 100));
+
+  it('leaves focus in the one that opened, which gives it back to what opened the first', async () => {
+    render(<DrawerThenDialog />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    opener.focus();
+    await act(async () => {
+      fireEvent.click(opener);
+    });
+    const row = screen.getByRole('button', { name: 'New list' });
+    row.focus();
+    await act(async () => {
+      fireEvent.click(row);
+    });
+    // Apart from the click: what one `act` holds is applied together, and the two would never be on the screen at once.
+    await act(settle);
+    const dialog = screen.getByRole('dialog', { name: 'Dialog' });
+    expect(screen.queryByRole('dialog', { name: 'Drawer' })).toBeNull();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    // The row that opened it is gone with the drawer, so focus goes where the drawer would have put it.
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    });
+    await act(settle);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
   });

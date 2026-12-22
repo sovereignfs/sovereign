@@ -31,7 +31,7 @@ describe('MessageScroller', () => {
         <div>message 1</div>
       </MessageScroller>,
     );
-    const scrollEl = container.querySelector('[class*="scrollContainer"]') as HTMLElement;
+    const scrollEl = container.querySelector('[data-slot="message-list"]') as HTMLElement;
     stubScrollMetrics(scrollEl, { scrollHeight: 500, clientHeight: 200, scrollTop: 0 });
 
     rerender(
@@ -51,7 +51,7 @@ describe('MessageScroller', () => {
         <div>message 1</div>
       </MessageScroller>,
     );
-    const scrollEl = container.querySelector('[class*="scrollContainer"]') as HTMLElement;
+    const scrollEl = container.querySelector('[data-slot="message-list"]') as HTMLElement;
     // Simulate the user having scrolled up, far from the bottom.
     stubScrollMetrics(scrollEl, { scrollHeight: 500, clientHeight: 200, scrollTop: 0 });
     fireEvent.scroll(scrollEl);
@@ -72,7 +72,7 @@ describe('MessageScroller', () => {
         <div>message 1</div>
       </MessageScroller>,
     );
-    const scrollEl = container.querySelector('[class*="scrollContainer"]') as HTMLElement;
+    const scrollEl = container.querySelector('[data-slot="message-list"]') as HTMLElement;
     stubScrollMetrics(scrollEl, { scrollHeight: 500, clientHeight: 200, scrollTop: 450 });
     fireEvent.scroll(scrollEl);
 
@@ -85,7 +85,7 @@ describe('MessageScroller', () => {
         <div>message 1</div>
       </MessageScroller>,
     );
-    const scrollEl = container.querySelector('[class*="scrollContainer"]') as HTMLElement;
+    const scrollEl = container.querySelector('[data-slot="message-list"]') as HTMLElement;
     stubScrollMetrics(scrollEl, { scrollHeight: 500, clientHeight: 200, scrollTop: 0 });
     fireEvent.scroll(scrollEl);
     rerender(

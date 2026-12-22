@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, UIEvent } from 'react';
-import styles from './MessageScroller.module.css';
+import { cn } from '../../lib/cn';
+import { focusRing } from '../../lib/focus';
+import { thinScrollbar } from '../../lib/scrollbar';
 
 export interface MessageScrollerProps {
   children: ReactNode;
@@ -69,13 +71,30 @@ export function MessageScroller({ children, className }: MessageScrollerProps) {
   }
 
   return (
-    <div className={[styles.root, className].filter(Boolean).join(' ')}>
-      <div className={styles.scrollContainer} ref={containerRef} onScroll={handleScroll}>
-        <div className={styles.spacer} aria-hidden="true" />
+    <div data-slot="message-scroller" className={cn('ui:relative ui:h-full ui:min-h-0', className)}>
+      <div
+        data-slot="message-list"
+        className={cn(
+          'ui:flex ui:h-full ui:flex-col ui:gap-3 ui:overflow-y-auto ui:overscroll-contain ui:p-3',
+          thinScrollbar,
+        )}
+        ref={containerRef}
+        onScroll={handleScroll}
+      >
+        <div className="ui:min-h-0 ui:flex-[1_0_0%]" aria-hidden="true" />
         {children}
       </div>
       {hasNewMessages && (
-        <button type="button" className={styles.jumpButton} onClick={scrollToBottom}>
+        <button
+          type="button"
+          className={cn(
+            focusRing,
+            'ui:absolute ui:bottom-3 ui:left-1/2 ui:min-h-control-sm ui:cursor-pointer ui:rounded-full ui:border ui:border-border ui:bg-card ui:px-3',
+            'ui:font-sans ui:text-caption ui:font-medium ui:whitespace-nowrap ui:text-foreground ui:hover:bg-accent',
+            'ui:[transform:translateX(-50%)] ui:[box-shadow:var(--sv-shadow-popover)]',
+          )}
+          onClick={scrollToBottom}
+        >
           New messages ↓
         </button>
       )}

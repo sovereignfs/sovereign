@@ -148,7 +148,7 @@ our own list (`lib/options.ts`): Base UI's combobox is 12 KB more on every page 
 
 **Dependencies:** 23.8
 
-#### 📋 23.10 — The rest
+#### ✅ 23.10 — The rest
 
 **Goal:** No common component is left on the old base.
 
@@ -156,6 +156,10 @@ our own list (`lib/options.ts`): Base UI's combobox is 12 KB more on every page 
 `MessageScroller`, `Marker`. For the ones no app uses, the owner is asked whether to keep them.
 
 **Dependencies:** 23.9
+
+**Notes:** The calendars keep our own grid: shadcn/ui's stands on react-day-picker, which would be a new dependency for what one file does here
+(`Calendar/MonthGrid.tsx`, now shared by both calendars). `Collapsible`, `Resizable` and `ScrollArea` keep our logic or the browser's own, and take the
+look. `Resizable`, `ScrollArea`, `Message`, `MessageScroller` and `Marker` are used by no app; they are kept until the owner says otherwise.
 
 #### 📋 23.11 — What was missing `[parallel]`
 

@@ -10,15 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
-import { useMountTransition, usePrefersReducedMotion } from '../../motion';
-import {
-  OVERLAY_MOTION_DURATION_MS,
-  useOverlayFocusCapture,
-  useOverlayKeyboardTrap,
-  useOverlayPortalTarget,
-  useOverlayScrollLock,
-} from '../../overlay-shell';
+import { Surface } from '../Dialog/Surface';
 import { Icon } from '../Icon/Icon';
 import {
   MIN_SCALE,
@@ -85,18 +77,8 @@ export function PhotoViewer({
   onClose,
   label = 'Photos',
 }: PhotoViewerProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
-  const { mounted, phase } = useMountTransition(
-    open,
-    reducedMotion ? 0 : OVERLAY_MOTION_DURATION_MS,
-  );
-  const portalTarget = useOverlayPortalTarget();
-  useOverlayScrollLock(mounted);
-  useOverlayFocusCapture(panelRef, mounted && portalTarget !== null);
-  useOverlayKeyboardTrap(panelRef, open, onClose);
 
   const count = photos.length;
   const current = clamp(index, 0, Math.max(0, count - 1));
@@ -324,88 +306,84 @@ export function PhotoViewer({
     event.preventDefault();
   }
 
-  if (!mounted || !portalTarget || !photo) return null;
-  const isOpenPhase = phase === 'open';
+  if (!photo) return null;
   const fade = clamp(1 - drag.y / 400, 0.3, 1);
   const transform = `translate3d(${pan.x + drag.x}px, ${pan.y + drag.y}px, 0) scale(${scale})`;
 
-  return createPortal(
-    <div
-      className={[styles.scrim, isOpenPhase ? styles.scrimOpen : ''].filter(Boolean).join(' ')}
+  return (
+    <Surface
+      open={open}
+      onClose={onClose}
+      layer="viewer"
+      data-slot="photo-viewer"
+      aria-label={label}
+      aria-roledescription="photo viewer"
+      backdropClassName={null}
+      viewportClassName="ui:inset-0"
+      className={styles.panel}
       style={{ ['--photo-fade' as string]: String(fade) }}
     >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        aria-roledescription="photo viewer"
-        tabIndex={-1}
-        className={styles.panel}
-      >
-        <div className={styles.bar}>
-          <span className={styles.count} aria-live="polite" aria-atomic="true">
-            {current + 1} of {count}
-          </span>
-          <button type="button" className={styles.control} aria-label="Close" onClick={onClose}>
-            <Icon name="x" size="md" aria-hidden />
-          </button>
-        </div>
-
-        {/* The stage is a pointer surface for gestures; the keyboard has its own, equal controls (the arrows, plus and minus, the buttons). */}
-        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- gesture surface; every gesture has a keyboard and button equivalent */}
-        <div
-          ref={stageRef}
-          className={styles.stage}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onWheel={onWheel}
-          onKeyDown={onStageKeyDown}
-        >
-          {failed ? (
-            <p className={styles.failed} role="status">
-              This photo could not be shown.
-            </p>
-          ) : (
-            <img
-              ref={imageRef}
-              key={photo.id}
-              src={photo.src}
-              alt={photo.alt}
-              draggable={false}
-              className={[styles.image, dragging ? styles.dragging : ''].filter(Boolean).join(' ')}
-              style={{ transform }}
-              onError={() => setFailed(true)}
-            />
-          )}
-        </div>
-
-        {current > 0 ? (
-          <button
-            type="button"
-            className={[styles.control, styles.previous].join(' ')}
-            aria-label="Previous photo"
-            onClick={() => go(-1)}
-          >
-            <Icon name="chevron-left" size="md" aria-hidden />
-          </button>
-        ) : null}
-        {current < count - 1 ? (
-          <button
-            type="button"
-            className={[styles.control, styles.next].join(' ')}
-            aria-label="Next photo"
-            onClick={() => go(1)}
-          >
-            <Icon name="chevron-right" size="md" aria-hidden />
-          </button>
-        ) : null}
-
-        {photo.caption ? <div className={styles.caption}>{photo.caption}</div> : null}
+      <div className={styles.bar}>
+        <span className={styles.count} aria-live="polite" aria-atomic="true">
+          {current + 1} of {count}
+        </span>
+        <button type="button" className={styles.control} aria-label="Close" onClick={onClose}>
+          <Icon name="x" size="md" aria-hidden />
+        </button>
       </div>
-    </div>,
-    portalTarget,
+
+      {/* The stage is a pointer surface for gestures; the keyboard has its own, equal controls (the arrows, plus and minus, the buttons). */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- gesture surface; every gesture has a keyboard and button equivalent */}
+      <div
+        ref={stageRef}
+        className={styles.stage}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onWheel={onWheel}
+        onKeyDown={onStageKeyDown}
+      >
+        {failed ? (
+          <p className={styles.failed} role="status">
+            This photo could not be shown.
+          </p>
+        ) : (
+          <img
+            ref={imageRef}
+            key={photo.id}
+            src={photo.src}
+            alt={photo.alt}
+            draggable={false}
+            className={[styles.image, dragging ? styles.dragging : ''].filter(Boolean).join(' ')}
+            style={{ transform }}
+            onError={() => setFailed(true)}
+          />
+        )}
+      </div>
+
+      {current > 0 ? (
+        <button
+          type="button"
+          className={[styles.control, styles.previous].join(' ')}
+          aria-label="Previous photo"
+          onClick={() => go(-1)}
+        >
+          <Icon name="chevron-left" size="md" aria-hidden />
+        </button>
+      ) : null}
+      {current < count - 1 ? (
+        <button
+          type="button"
+          className={[styles.control, styles.next].join(' ')}
+          aria-label="Next photo"
+          onClick={() => go(1)}
+        >
+          <Icon name="chevron-right" size="md" aria-hidden />
+        </button>
+      ) : null}
+
+      {photo.caption ? <div className={styles.caption}>{photo.caption}</div> : null}
+    </Surface>
   );
 }

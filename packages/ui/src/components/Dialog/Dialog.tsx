@@ -1,25 +1,10 @@
 'use client';
 
-import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import {
-  createContext,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { cn } from '../../lib/cn';
-import {
-  claimEscape,
-  useOverlayFocusCapture,
-  useOverlayPortalTarget,
-  useOverlayScrollLock,
-  useOverlayStack,
-} from '../../overlay-shell';
 import { Icon } from '../Icon/Icon';
 import { OverlayHeader } from '../OverlayHeader/OverlayHeader';
+import { Surface, surfaceCard, surfaceMove, surfaceWindow } from './Surface';
 
 // undefined (the default, outside any Provider) means "no Dialog ancestor" —
 // distinct from a real setter function, so useOverlaySecondRow can silently
@@ -136,13 +121,6 @@ export interface DialogProps {
   children: ReactNode;
 }
 
-/** What lasts as long as the panel is in the page, its way out included: the page behind does not scroll, and focus is in here. */
-function WhileShown({ panelRef }: { panelRef: RefObject<HTMLDivElement | null> }) {
-  useOverlayScrollLock(true);
-  useOverlayFocusCapture(panelRef, true);
-  return null;
-}
-
 /**
  * The panel's width and height for each size on a wide screen. `sm` and `md` are as tall as their content, up to a limit, and the content
  * then scrolls; `auto` is as wide as its content too; `lg` and `fixed` hold still whatever is in them. None is larger than the window
@@ -156,13 +134,6 @@ const sizes: Record<DialogSize, string> = {
   lg: 'ui:w-full ui:h-full',
 };
 
-const FADE =
-  'ui:transition-opacity ui:duration-[var(--sv-motion-duration-base)] ui:ease-[var(--sv-motion-ease-out)]';
-const MOVE =
-  'ui:transition-[opacity,transform] ui:duration-[var(--sv-motion-duration-base)] ui:ease-[var(--sv-motion-ease-out)]';
-const CARD =
-  'ui:rounded-2xl ui:border ui:border-input ui:bg-card ui:[box-shadow:var(--sv-shadow-dialog)] ' +
-  'ui:data-starting-style:opacity-0 ui:data-starting-style:[transform:scale(0.96)] ui:data-ending-style:opacity-0 ui:data-ending-style:[transform:scale(0.96)]';
 /** On a phone the whole of the screen the frame leaves, which slides up as a page does. */
 const PHONE_PAGE =
   'ui:phone:h-full ui:phone:w-full ui:phone:min-w-0 ui:phone:max-w-none ui:phone:max-h-none ui:phone:rounded-none ui:phone:border-0 ui:phone:bg-background ui:phone:[box-shadow:none] ' +
@@ -193,129 +164,95 @@ export function Dialog({
   phone = 'sheet',
   children,
 }: DialogProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
   const [secondRow, setSecondRow] = useState<ReactNode | null>(null);
-  const portalTarget = useOverlayPortalTarget();
-  const overlayId = useOverlayStack(open);
   const card = phone === 'card';
 
   return (
-    <DialogPrimitive.Root
-      open={open && portalTarget !== null}
-      // Focus is kept in and the rest hidden from a screen reader; the page's scroll is locked by `WhileShown`, with every other overlay's.
-      modal="trap-focus"
-      onOpenChange={(next, details) => {
-        if (next) return;
-        if (details.reason === 'escape-key' && !claimEscape(overlayId.current, details.event)) {
-          details.cancel();
-          return;
-        }
-        onClose();
-      }}
+    <Surface
+      open={open}
+      onClose={onClose}
+      aria-label={ariaLabel ?? title}
+      data-slot="dialog"
+      data-size={size}
+      backdropClassName={cn(surfaceWindow, !card && 'ui:phone:hidden')}
+      viewportClassName={cn(
+        surfaceWindow,
+        'ui:items-center ui:justify-center',
+        // Past a fixed sidebar on the left, and over a phone's footer, where the frame says it has them.
+        'ui:p-8 ui:pl-[calc(var(--sv-dialog-inset-left,0px)+var(--sv-space-8))]',
+        'ui:phone:bottom-[var(--sv-shell-footer-height,0)]',
+        card ? 'ui:phone:items-start ui:phone:p-4' : 'ui:phone:p-0',
+      )}
+      className={cn(
+        'ui:relative ui:text-card-foreground',
+        surfaceCard,
+        surfaceMove,
+        sizes[size],
+        card ? 'ui:phone:h-auto ui:phone:max-h-full' : PHONE_PAGE,
+      )}
     >
-      <DialogPrimitive.Portal container={portalTarget}>
-        <DialogPrimitive.Backdrop
-          data-slot="dialog-overlay"
-          className={cn(
-            'ui:fixed ui:inset-0 ui:top-[var(--sv-dialog-inset-top,0)] ui:z-[100] ui:bg-scrim ui:backdrop-blur-[var(--sv-overlay-blur)]',
-            'ui:data-starting-style:opacity-0 ui:data-ending-style:opacity-0',
-            FADE,
-            !card && 'ui:phone:hidden',
-          )}
+      {header ? (
+        <OverlayHeader
+          title={header}
+          onClose={onClose}
+          secondRow={secondRow}
+          variant={flush ? 'dialog-bar' : 'dialog'}
+          rowClassName={rowClassName}
+          titleClassName={titleClassName}
         />
-        <DialogPrimitive.Viewport
-          data-slot="dialog-viewport"
-          className={cn(
-            // Past a fixed sidebar on the left, and under a phone's header and over its footer, where the frame says it has them.
-            'ui:fixed ui:inset-0 ui:top-[var(--sv-dialog-inset-top,0)] ui:z-[100] ui:flex ui:items-center ui:justify-center',
-            'ui:p-8 ui:pl-[calc(var(--sv-dialog-inset-left,0px)+var(--sv-space-8))]',
-            'ui:phone:bottom-[var(--sv-shell-footer-height,0)]',
-            card ? 'ui:phone:items-start ui:phone:p-4' : 'ui:phone:p-0',
+      ) : (
+        <>
+          {/* On a phone the title and the close button are the bar of a page; on a wide screen there is only the button, in the corner. */}
+          {!card && (
+            <OverlayHeader
+              title={title}
+              onClose={onClose}
+              secondRow={secondRow}
+              className="ui:hidden ui:phone:block"
+              rowClassName={rowClassName}
+              titleClassName={titleClassName}
+            />
           )}
-        >
-          <DialogPrimitive.Popup
-            ref={panelRef}
-            data-slot="dialog"
-            data-size={size}
-            aria-modal="true"
-            aria-label={ariaLabel ?? title}
-            // `WhileShown` moves focus, and back.
-            initialFocus={false}
-            finalFocus={false}
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
             className={cn(
-              'ui:relative ui:flex ui:flex-col ui:overflow-hidden ui:text-card-foreground ui:outline-none',
-              CARD,
-              MOVE,
-              sizes[size],
-              card ? 'ui:phone:h-auto ui:phone:max-h-full' : PHONE_PAGE,
+              // Over a header of the content's own that stays in place while it scrolls.
+              'ui:absolute ui:top-2 ui:right-2 ui:z-[2] ui:inline-flex ui:size-control-sm ui:items-center ui:justify-center ui:rounded-md',
+              'ui:text-foreground ui:cursor-pointer ui:hover:bg-muted',
+              'ui:focus-visible:outline-2 ui:focus-visible:outline-offset-2 ui:focus-visible:outline-ring',
+              !card && 'ui:phone:hidden',
             )}
           >
-            <WhileShown panelRef={panelRef} />
-            {header ? (
-              <OverlayHeader
-                title={header}
-                onClose={onClose}
-                secondRow={secondRow}
-                variant={flush ? 'dialog-bar' : 'dialog'}
-                rowClassName={rowClassName}
-                titleClassName={titleClassName}
-              />
-            ) : (
-              <>
-                {/* On a phone the title and the close button are the bar of a page; on a wide screen there is only the button, in the corner. */}
-                {!card && (
-                  <OverlayHeader
-                    title={title}
-                    onClose={onClose}
-                    secondRow={secondRow}
-                    className="ui:hidden ui:phone:block"
-                    rowClassName={rowClassName}
-                    titleClassName={titleClassName}
-                  />
-                )}
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={onClose}
-                  className={cn(
-                    // Over a header of the content's own that stays in place while it scrolls.
-                    'ui:absolute ui:top-2 ui:right-2 ui:z-[2] ui:inline-flex ui:size-control-sm ui:items-center ui:justify-center ui:rounded-md',
-                    'ui:text-foreground ui:cursor-pointer ui:hover:bg-muted',
-                    'ui:focus-visible:outline-2 ui:focus-visible:outline-offset-2 ui:focus-visible:outline-ring',
-                    !card && 'ui:phone:hidden',
-                  )}
-                >
-                  <Icon name="x" size="sm" aria-hidden={true} />
-                </button>
-              </>
-            )}
-            <div
-              data-slot="dialog-content"
-              className={cn(
-                // The panel gives the page's gutter, so a `PageContainer` in it stands its own down.
-                'ui:flex-auto ui:[--sv-page-gutter:0px] ui:overscroll-none',
-                flush
-                  ? 'ui:flex ui:min-h-0 ui:flex-col ui:overflow-hidden'
-                  : 'ui:overflow-x-hidden ui:overflow-y-auto ui:p-4 ui:[scrollbar-width:thin] ui:[scrollbar-color:var(--sv-color-border-strong)_transparent]',
-                // Under a header that has no line, only what a first field's focus ring needs.
-                header !== undefined && !flush && 'ui:not-phone:pt-1',
-              )}
-            >
-              <OverlaySecondRowContext.Provider value={setSecondRow}>
-                {children}
-              </OverlaySecondRowContext.Provider>
-            </div>
-            {footer && (
-              <div
-                data-slot="dialog-footer"
-                className="ui:shrink-0 ui:border-t ui:border-border ui:bg-tint ui:p-4"
-              >
-                {footer}
-              </div>
-            )}
-          </DialogPrimitive.Popup>
-        </DialogPrimitive.Viewport>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+            <Icon name="x" size="sm" aria-hidden={true} />
+          </button>
+        </>
+      )}
+      <div
+        data-slot="dialog-content"
+        className={cn(
+          // The panel gives the page's gutter, so a `PageContainer` in it stands its own down.
+          'ui:flex-auto ui:[--sv-page-gutter:0px] ui:overscroll-none',
+          flush
+            ? 'ui:flex ui:min-h-0 ui:flex-col ui:overflow-hidden'
+            : 'ui:overflow-x-hidden ui:overflow-y-auto ui:p-4 ui:[scrollbar-width:thin] ui:[scrollbar-color:var(--sv-color-border-strong)_transparent]',
+          // Under a header that has no line, only what a first field's focus ring needs.
+          header !== undefined && !flush && 'ui:not-phone:pt-1',
+        )}
+      >
+        <OverlaySecondRowContext.Provider value={setSecondRow}>
+          {children}
+        </OverlaySecondRowContext.Provider>
+      </div>
+      {footer && (
+        <div
+          data-slot="dialog-footer"
+          className="ui:shrink-0 ui:border-t ui:border-border ui:bg-tint ui:p-4"
+        >
+          {footer}
+        </div>
+      )}
+    </Surface>
   );
 }

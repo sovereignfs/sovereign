@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { IconName } from '../../Icon/Icon';
 import { IconPicker } from '../IconPicker';
 
@@ -89,9 +89,7 @@ describe('IconPicker', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
-  it('gives its panel the side asked for, and chooses one by default', () => {
-    // An explicit side is the panel's own class; with none, the picker asks the Popover to choose (`auto`), which keeps the
-    // default side where nothing has been laid out, as in this document (the Popover's own tests measure the choice).
+  it('gives its panel the side asked for, and chooses one by default', async () => {
     const { rerender } = render(
       <IconPicker
         value="house"
@@ -102,7 +100,7 @@ describe('IconPicker', () => {
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Icon' }));
-    expect(screen.getByRole('dialog').className).toContain('left');
+    expect(screen.getByRole('dialog').dataset.align).toBe('start');
     rerender(
       <IconPicker
         value="house"
@@ -112,9 +110,9 @@ describe('IconPicker', () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.getByRole('dialog').className).toContain('right');
+    await waitFor(() => expect(screen.getByRole('dialog').dataset.align).toBe('end'));
     rerender(<IconPicker value="house" options={OPTIONS} aria-label="Icon" onChange={() => {}} />);
-    expect(screen.getByRole('dialog').className).toContain('right');
+    await waitFor(() => expect(screen.getByRole('dialog').dataset.align).toBe('end'));
     expect(screen.getByRole('dialog').className).not.toContain('left');
   });
 });

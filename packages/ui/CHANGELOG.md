@@ -17,6 +17,7 @@ reaches into a component's markup should look at.
   container that scrolls.
 - `OverlayHeader` has a `variant` for the header of a dialog.
 - `SegmentedControl` answers the keyboard as native radios do: one stop for Tab, and the arrow keys, Home and End choose.
+- A toast may have an `action`, such as `Undo`, and its time stands still while the pointer or focus is on it.
 
 ### Changed
 
@@ -25,12 +26,19 @@ reaches into a component's markup should look at.
 - Rebuilt too: `Textarea`, `Label`, `Select`, `Checkbox`, `RadioGroup`, `Toggle`, `SegmentedControl`, `Slider`, `ButtonGroup`, `Alert`,
   `Badge`, `Avatar`, `Card`, `EmptyState`, `Item`, `Kbd`, `Progress`, `Spinner`, `Table`, `Pagination`, `Breadcrumb`, `Typography`,
   `AspectRatio`. A chosen radio is filled, as a ticked checkbox is, and the icon of an `EmptyState` stands on a tile.
+- Rebuilt on the same ground as `Dialog`: `ConfirmDialog`, `FormDialog`, `Drawer`, `Sheet` and `PhotoViewer`; and `Popover`, `HoverCard`,
+  `Tooltip`, `Toast` and `OverlayHeader`. A `ConfirmDialog` starts on Cancel. A `Tooltip` is dark on light, waits a moment, keeps
+  inside the window and wraps when it is long. A panel under a `Popover`'s trigger is 4px from it, not 8.
+- A `ConfirmDialog` is no longer the browser's `<dialog>`: a test finds it by `role="dialog"`.
 - A floating `Menu` is a `menu` and no longer a `dialog` with a `menu` in it, for a screen reader and for a test that looks for it.
 - The package has two dependencies, `@base-ui/react` and `class-variance-authority`, which install with it.
 
 ### Fixed
 
 - Closing an overlay whose own content took focus first did not end, in Safari above all.
+- A `Popover` was cut off by a container that scrolls, and closed when something opened from it was pressed.
+- Focus left in a `Popover` that closed was lost, and now goes back to its trigger.
+- A `Tooltip`'s words were tied to a wrapper and not to the control, so a screen reader did not read them.
 - One press of Escape could close two overlays, one over the other.
 - Under a finger, the part of a `Checkbox` that can be pressed stood beside the box and not over it: pressing the box itself did nothing.
   It is now a full touch target, centred on the box, and a `RadioGroup`'s is too.

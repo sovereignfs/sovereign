@@ -34,20 +34,11 @@ beforeEach(() => {
   remove.mockReset();
   getSession.mockReset();
   listConnectedApps.mockReset().mockResolvedValue([]);
-  // jsdom does not implement the dialog's showModal and close.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
 });
 afterEach(cleanup);
 
 const dialog = () => {
-  const open = document.querySelector('dialog[open]');
+  const open = document.querySelector('[role="dialog"]');
   if (!open) throw new Error('no dialog is open');
   return open as HTMLElement;
 };
@@ -85,7 +76,7 @@ describe('the list of connected apps', () => {
     fireEvent.click(within(asked).getByRole('button', { name: 'Remove access' }));
     expect(await screen.findByText('The app no longer has access to your account.')).toBeTruthy();
     expect(remove.mock.calls[0]?.[0]).toBe('2');
-    await waitFor(() => expect(asked.hasAttribute('open')).toBe(false));
+    await waitFor(() => expect(asked.isConnected).toBe(false));
   });
 
   it('keeps the question open to show a refusal', async () => {
@@ -94,7 +85,7 @@ describe('the list of connected apps', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove access' }));
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Remove access' }));
     expect(await within(dialog()).findByText('Something went wrong.')).toBeTruthy();
-    expect(dialog().hasAttribute('open')).toBe(true);
+    expect(dialog().isConnected).toBe(true);
   });
 });
 

@@ -107,7 +107,7 @@ describe('Drawer', () => {
         Body
       </Drawer>,
     );
-    expect(screen.getByRole('dialog').className).toMatch(/panelHalf/);
+    expect(screen.getByRole('dialog').dataset.size).toBe('half');
   });
 
   it('does not apply the half snapHeight class by default (content-sized)', () => {
@@ -116,7 +116,7 @@ describe('Drawer', () => {
         Body
       </Drawer>,
     );
-    expect(screen.getByRole('dialog').className).not.toMatch(/panelHalf/);
+    expect(screen.getByRole('dialog').dataset.size).toBe('content');
   });
 
   it('does not render OverlayHeader when title is omitted (hidden by default)', () => {
@@ -259,7 +259,7 @@ describe('Drawer', () => {
           </Drawer>
         </Drawer>,
       );
-      const outer = screen.getByRole('dialog', { name: 'Outer' });
+      const outer = screen.getByRole('dialog', { name: 'Outer', hidden: true });
       const inner = screen.getByRole('dialog', { name: 'Inner' });
       expect(outer.contains(inner)).toBe(false);
       expect(document.body.contains(inner)).toBe(true);

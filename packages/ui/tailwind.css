@@ -44,6 +44,10 @@
   --color-destructive-border: var(--sv-color-error-border);
   --color-destructive-surface: var(--sv-color-error-surface);
   --color-destructive-pressed: color-mix(in srgb, var(--sv-color-error-surface) 85%, black);
+  --color-destructive-solid: var(--sv-color-error-solid);
+  --color-destructive-solid-hover: color-mix(in srgb, var(--sv-color-error-solid) 85%, black);
+  --color-destructive-solid-pressed: color-mix(in srgb, var(--sv-color-error-solid) 80%, black);
+  --color-destructive-solid-foreground: var(--sv-color-text-on-error);
   --color-info: var(--sv-color-info-text);
   --color-info-border: var(--sv-color-info-border);
   --color-info-surface: var(--sv-color-info-surface);

@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { Dialog } from '../components/Dialog/Dialog';
 import { Drawer } from '../components/Drawer/Drawer';
 import { Sheet } from '../components/Sheet/Sheet';
-import { OVERLAY_MOTION_DURATION_MS } from '../overlay-shell';
 
 /**
  * §6.2 of the design-system specification: a modal overlay takes focus on opening, traps it, and returns it on closing. Each is
@@ -130,8 +129,7 @@ describe('an overlay that closes as it opens another', () => {
       removeEventListener: () => undefined,
     }));
   });
-  const settle = () =>
-    new Promise<void>((resolve) => setTimeout(resolve, OVERLAY_MOTION_DURATION_MS + 100));
+  const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 350));
 
   it('leaves focus in the one that opened, which gives it back to what opened the first', async () => {
     render(<DrawerThenDialog />);

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn';
 import { Icon } from '../Icon/Icon';
-import styles from './OverlayHeader.module.css';
 
 export interface OverlayHeaderProps {
   /** Overlay title, shown between the optional back button and the trailing
@@ -37,6 +37,12 @@ export interface OverlayHeaderProps {
   titleClassName?: string;
 }
 
+const BUTTON = cn(
+  'ui:inline-flex ui:shrink-0 ui:items-center ui:justify-center ui:rounded-md ui:bg-transparent ui:cursor-pointer',
+  'ui:hover:bg-muted ui:hover:text-foreground',
+  'ui:focus-visible:outline-2 ui:focus-visible:-outline-offset-2 ui:focus-visible:outline-ring',
+);
+
 /**
  * OverlayHeader — the shared fixed secondary header for `Dialog`'s mobile
  * mode, `Sheet`, and `Drawer`: title + close (+ optional back button /
@@ -62,30 +68,63 @@ export function OverlayHeader({
   rowClassName,
   titleClassName,
 }: OverlayHeaderProps) {
+  const onDialog = variant !== 'bar';
+  const block = variant === 'dialog';
   return (
     <div
-      className={[
-        styles.header,
-        variant !== 'bar' && styles.onDialog,
-        variant === 'dialog' && styles.dialog,
+      data-slot="overlay-header"
+      className={cn(
+        'ui:shrink-0 ui:border-border',
+        onDialog ? 'ui:bg-transparent ui:phone:bg-background' : 'ui:bg-background',
+        block ? 'ui:phone:border-b' : 'ui:border-b',
         className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      )}
     >
-      <div className={[styles.row, rowClassName].filter(Boolean).join(' ')}>
+      <div
+        className={cn(
+          'ui:flex ui:items-center ui:gap-2',
+          block ? 'ui:py-2 ui:pr-2 ui:pl-4 ui:phone:px-4 ui:phone:py-3' : 'ui:px-4 ui:py-3',
+          rowClassName,
+        )}
+      >
         {onBack && (
-          <button type="button" className={styles.backButton} aria-label="Back" onClick={onBack}>
+          // The buttons are a finger's size, and their margins take back what that adds around the picture.
+          <button
+            type="button"
+            className={cn(BUTTON, 'ui:-ms-3 ui:-me-2 ui:size-touch ui:text-muted-foreground')}
+            aria-label="Back"
+            onClick={onBack}
+          >
             <Icon name="chevron-left" size="md" aria-hidden />
           </button>
         )}
-        <span className={[styles.title, titleClassName].filter(Boolean).join(' ')}>{title}</span>
-        {action && <div className={styles.action}>{action}</div>}
-        <button type="button" className={styles.closeButton} aria-label="Close" onClick={onClose}>
+        <span
+          className={cn(
+            'ui:min-w-0 ui:flex-1 ui:truncate ui:text-foreground',
+            block
+              ? 'ui:text-base ui:font-medium ui:phone:text-xl ui:phone:font-semibold'
+              : 'ui:text-xl ui:font-semibold',
+            titleClassName,
+          )}
+        >
+          {title}
+        </span>
+        {action && <div className="ui:shrink-0">{action}</div>}
+        <button
+          type="button"
+          className={cn(
+            BUTTON,
+            block
+              ? 'ui:size-control-sm ui:text-foreground ui:phone:-me-3.5 ui:phone:size-touch ui:phone:text-muted-foreground'
+              : 'ui:-me-3.5 ui:size-touch ui:text-muted-foreground',
+          )}
+          aria-label="Close"
+          onClick={onClose}
+        >
           <Icon name="x" size="sm" aria-hidden />
         </button>
       </div>
-      {secondRow && <div className={styles.secondRow}>{secondRow}</div>}
+      {secondRow && <div className="ui:px-2 ui:pb-2">{secondRow}</div>}
     </div>
   );
 }

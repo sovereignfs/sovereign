@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '../Button/Button';
 import { ToastProvider, useToast } from './Toast';
 
 const meta = {
@@ -27,8 +28,8 @@ type Story = StoryObj<typeof meta>;
 function ToastTrigger({ category, label }: { category: string; label: string }) {
   const { show } = useToast();
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
       onClick={() =>
         show({
           title: label,
@@ -36,19 +37,9 @@ function ToastTrigger({ category, label }: { category: string; label: string }) 
           category,
         })
       }
-      style={{
-        padding: '8px 16px',
-        borderRadius: 'var(--sv-radius-md)',
-        border: '1px solid var(--sv-color-border)',
-        background: 'var(--sv-color-surface)',
-        color: 'var(--sv-color-text-primary)',
-        fontFamily: 'var(--sv-font-family)',
-        fontSize: 'var(--sv-font-size-sm)',
-        cursor: 'pointer',
-      }}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -81,22 +72,12 @@ export const TitleOnly: Story = {
     function Trigger() {
       const { show } = useToast();
       return (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={() => show({ title: 'Session expires in 5 minutes', category: 'warning' })}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 'var(--sv-radius-md)',
-            border: '1px solid var(--sv-color-border)',
-            background: 'var(--sv-color-surface)',
-            color: 'var(--sv-color-text-primary)',
-            fontFamily: 'var(--sv-font-family)',
-            fontSize: 'var(--sv-font-size-sm)',
-            cursor: 'pointer',
-          }}
         >
           Show title-only toast
-        </button>
+        </Button>
       );
     }
     return (
@@ -113,8 +94,8 @@ export const Persistent: Story = {
     function Trigger() {
       const { show } = useToast();
       return (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={() =>
             show({
               title: 'Maintenance mode active',
@@ -123,19 +104,9 @@ export const Persistent: Story = {
               duration: 0,
             })
           }
-          style={{
-            padding: '8px 16px',
-            borderRadius: 'var(--sv-radius-md)',
-            border: '1px solid var(--sv-color-border)',
-            background: 'var(--sv-color-surface)',
-            color: 'var(--sv-color-text-primary)',
-            fontFamily: 'var(--sv-font-family)',
-            fontSize: 'var(--sv-font-size-sm)',
-            cursor: 'pointer',
-          }}
         >
           Show persistent toast
-        </button>
+        </Button>
       );
     }
     return (
@@ -153,8 +124,8 @@ export const Stacked: Story = {
       const { show } = useToast();
       const [fired, setFired] = useState(false);
       return (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           disabled={fired}
           onClick={() => {
             show({ title: 'Plugin installed', category: 'success' });
@@ -166,20 +137,38 @@ export const Stacked: Story = {
             show({ title: 'Backup failed', message: 'Check storage quota.', category: 'error' });
             setFired(true);
           }}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 'var(--sv-radius-md)',
-            border: '1px solid var(--sv-color-border)',
-            background: 'var(--sv-color-surface)',
-            color: 'var(--sv-color-text-primary)',
-            fontFamily: 'var(--sv-font-family)',
-            fontSize: 'var(--sv-font-size-sm)',
-            cursor: fired ? 'default' : 'pointer',
-            opacity: fired ? 0.5 : 1,
-          }}
         >
           Fire 3 toasts
-        </button>
+        </Button>
+      );
+    }
+    return (
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>
+    );
+  },
+};
+
+/** One thing to do about it. It stays a little longer, and waits while the pointer or focus is on it. */
+export const WithAction: Story = {
+  render: (_args) => {
+    function Trigger() {
+      const { show } = useToast();
+      return (
+        <Button
+          variant="secondary"
+          onClick={() =>
+            show({
+              title: 'List deleted',
+              message: 'Groceries and its 12 items.',
+              category: 'success',
+              action: { label: 'Undo', onClick: () => show({ title: 'List is back' }) },
+            })
+          }
+        >
+          Delete the list
+        </Button>
       );
     }
     return (

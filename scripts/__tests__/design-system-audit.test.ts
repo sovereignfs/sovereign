@@ -39,7 +39,6 @@ const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : 
  * the rule; and a line goes when its gap does.
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  'focus-visible:ButtonLink': 'It draws with Button’s own classes, which show the focus ring.',
   'control-height:UserMenu':
     'A picture that opens a menu; what a finger may press is the touch target around it.',
   'reduced-motion:Table': 'The fade at its end follows the scrolling, and moves nothing by itself.',
@@ -70,6 +69,9 @@ const gaps = (): Gap[] => [
       ...[...tsx.matchAll(/from '\.\.\/\.\.\/lib\/([\w-]+)'/g)].map(([, shared = '']) =>
         path.join(src, 'lib', `${shared}.ts`),
       ),
+      ...(tsx.includes("from '../Button/variants'")
+        ? [path.join(src, 'components/Button/variants.ts')]
+        : []),
     ].map(read);
     return [
       ...hoverGaps(name, css),

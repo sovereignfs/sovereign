@@ -1,22 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fillUnannounced } from '../../../__tests__/fill-unannounced';
 import { ExportPanel } from '../ExportPanel';
 
 afterEach(cleanup);
-
-// jsdom has no HTMLDialogElement.showModal()/close(): the minimum ConfirmDialog needs (see its own test).
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
-});
 
 const props = {
   downloadAction: (id: string) => `/api/exports/${id}?kind=person`,
@@ -52,7 +40,7 @@ describe('ExportPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Get my data' }));
     // Also past the browser's own check of a required box.
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
-    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(onStart).not.toHaveBeenCalled();
   });
 
@@ -62,7 +50,7 @@ describe('ExportPanel', () => {
     const box = () => screen.getByLabelText(/Your password/) as HTMLInputElement;
     fillUnannounced(box(), 'secret words');
     fireEvent.click(screen.getByRole('button', { name: 'Get my data' }));
-    expect(document.querySelector('dialog[open]')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Get my data' }).at(-1) as HTMLElement);
     await waitFor(() => expect(onStart).toHaveBeenCalledWith('secret words'));
     await waitFor(() => expect(box().value).toBe(''));

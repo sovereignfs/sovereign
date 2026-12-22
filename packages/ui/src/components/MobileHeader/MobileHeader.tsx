@@ -83,7 +83,7 @@ export function MobileHeader({
       </div>
       <div className={styles.right}>
         {bell}
-        {avatarMenu}
+        {avatarMenu && <div className={styles.avatar}>{avatarMenu}</div>}
       </div>
     </div>
   );

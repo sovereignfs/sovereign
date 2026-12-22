@@ -57,6 +57,9 @@ history and tags.
 
 ## [0.111.2] - 2026-12-16
 
+- `Header` and `MobileHeader`: the avatar stands as far from the bell as the bell from the launcher. `NotificationsPanel`'s bell is the size of
+  the launcher's icon, and its count sits on the bell and not in the corner of its button.
+
 ### Changed
 
 - 27 icons are drawn as Lucide 1.88 draws them (among them `apple`, `credit-card`, `database`, `eye-off`, `inbox`, `link`, `send`,

@@ -29,7 +29,10 @@ export function Progress({ value, label, id, className }: ProgressProps) {
       aria-valuemax={100}
       aria-label={label}
       data-slot="progress"
-      className={cn('ui:w-full ui:h-2 ui:overflow-hidden ui:rounded-full ui:bg-muted', className)}
+      className={cn(
+        'ui:w-full ui:h-2 ui:overflow-hidden ui:rounded-full ui:bg-primary/10',
+        className,
+      )}
     >
       <div
         className="ui:h-full ui:rounded-full ui:bg-primary ui:transition-[width] ui:duration-[var(--sv-motion-duration-base)]"

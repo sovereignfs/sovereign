@@ -25,7 +25,7 @@ const DZ = (s: string): Int32Array => {
     }
     return out
 }
-const GROUP_COUNT = 148
+const GROUP_COUNT = 149
 const customValidatorNames: string[] = []
 const edgeStart = PS(U("B3000300212000200002002012000120022000920100020000000300107000000020132000032000030020000"))
 const labelStart = PS(U("111841115111111111465<114411145332314411113523113111111171165671111111461111111533732257"))
@@ -62,7 +62,7 @@ const nodeVlist = (() => {
     for (let i = 0; i < A.length; i++) out[A[i]!] = V[i]!
     return out
 })()
-const SETS = " block contents flow-root hidden inline inline-block inline-flex inline-grid inline-table table table-caption table-cell table-column table-column-group table-footer-group table-header-group table-row table-row-group|object- contain cover fill none scale-down|overflow- auto clip hidden scroll visible|overflow-x- auto clip hidden scroll visible|overflow-y- auto clip hidden scroll visible|overscroll- auto contain none| absolute fixed relative static sticky|justify- around baseline between center center-safe end end-safe evenly normal start stretch|items- baseline baseline-last center center-safe end end-safe start stretch|self- auto baseline baseline-last center center-safe end end-safe start stretch| proportional-nums tabular-nums| line-through no-underline overline underline| capitalize lowercase normal-case uppercase|truncate |whitespace- break-spaces normal nowrap pre pre-line pre-wrap|appearance- auto none|pointer-events- auto none|resize  -none -x -y|touch- auto manipulation none|select- all auto none text| baseline bottom middle sub super text-bottom text-top top| bounce none ping pulse spin| auto square video|none | dashed dotted double hidden none solid| collapse separate| auto control-lg control-md control-sm full px touch| alias all-scroll auto cell col-resize context-menu copy crosshair default e-resize ew-resize grab grabbing help move n-resize ne-resize nesw-resize no-drop none not-allowed ns-resize nw-resize nwse-resize pointer progress row-resize s-resize se-resize sw-resize text vertical-text w-resize wait zoom-in zoom-out|initial | in in-out initial linear out| col col-reverse row row-reverse| nowrap wrap wrap-reverse| auto initial none| black bold extrabold extralight light medium normal semibold thin| control-lg control-md control-sm px touch| none subgrid| auto control-lg control-md control-sm dvh dvw fit full lh lvh lvw max min px screen svh svw touch| control-lg control-md control-sm loose none normal px relaxed snug tight touch|item | decimal disc none| auto control-lg control-md control-sm px touch| auto control-lg control-md control-sm dvh dvw fit full lh lvh lvw max min none px screen svh svw touch| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min none prose px svh svw touch| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min none px screen svh svw touch| bottom bottom-left bottom-right center left left-bottom left-top right right-bottom right-top top top-left top-right| 2xl full lg md none sm xl| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min px svh svw touch| 2xl 2xs base caption label lg sm xl xs| center end justify left right start| clip ellipsis| normal tight tighter wide wider widest| all colors none opacity shadow transform| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min px screen svh svw touch|auto ".split('|').map((s) => {
+const SETS = " block contents flow-root hidden inline inline-block inline-flex inline-grid inline-table table table-caption table-cell table-column table-column-group table-footer-group table-header-group table-row table-row-group|object- contain cover fill none scale-down|overflow- auto clip hidden scroll visible|overflow-x- auto clip hidden scroll visible|overflow-y- auto clip hidden scroll visible|overscroll- auto contain none| absolute fixed relative static sticky|justify- around baseline between center center-safe end end-safe evenly normal start stretch|items- baseline baseline-last center center-safe end end-safe start stretch|self- auto baseline baseline-last center center-safe end end-safe start stretch| proportional-nums tabular-nums| line-through no-underline overline underline| capitalize lowercase normal-case uppercase|truncate |whitespace- break-spaces normal nowrap pre pre-line pre-wrap|wrap- anywhere break-word normal|appearance- auto none|pointer-events- auto none|resize  -none -x -y|touch- auto manipulation none|select- all auto none text| baseline bottom middle sub super text-bottom text-top top| bounce none ping pulse spin| auto square video|none | dashed dotted double hidden none solid| collapse separate| auto control-lg control-md control-sm full px touch| alias all-scroll auto cell col-resize context-menu copy crosshair default e-resize ew-resize grab grabbing help move n-resize ne-resize nesw-resize no-drop none not-allowed ns-resize nw-resize nwse-resize pointer progress row-resize s-resize se-resize sw-resize text vertical-text w-resize wait zoom-in zoom-out|initial | in in-out initial linear out| col col-reverse row row-reverse| nowrap wrap wrap-reverse| auto initial none| black bold extrabold extralight light medium normal semibold thin| control-lg control-md control-sm px touch| none subgrid| auto control-lg control-md control-sm dvh dvw fit full lh lvh lvw max min px screen svh svw touch| control-lg control-md control-sm loose none normal px relaxed snug tight touch|item | decimal disc none| auto control-lg control-md control-sm px touch| auto control-lg control-md control-sm dvh dvw fit full lh lvh lvw max min none px screen svh svw touch| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min none prose px svh svw touch| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min none px screen svh svw touch| bottom bottom-left bottom-right center left left-bottom left-top right right-bottom right-top top top-left top-right| 2xl full lg md none sm xl| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min px svh svw touch| 2xl 2xs base caption label lg sm xl xs| center end justify left right start| clip ellipsis| normal tight tighter wide wider widest| all colors none opacity shadow transform| auto control-lg control-md control-sm dvh dvw fit full lvh lvw max min px screen svh svw touch|auto ".split('|').map((s) => {
     const tails = s.split(' ')
     const prefix = tails.shift()!
     for (let i = 0; i < tails.length; i++) {
@@ -70,14 +70,14 @@ const SETS = " block contents flow-root hidden inline inline-block inline-flex i
     }
     return tails
 })
-const AA = DZ("000000000000000000004224608622400246222426220242424222222624222222242622262440024222")
-const AG = DZ("¼2222222222222222222á222Þ2Ñ422Ì2Ë2422222222222222222222422222222222222242pGS2222")
-const AS = DZ("02222222222222222222222222222222222202C00FEH22223024500008WD0000000?V0000[FH222]`222")
-const litAnchor = new Int32Array(568)
-const litGroup = new Int32Array(568)
-const litPool = new Int32Array(568)
+const AA = DZ("0000000000000000000004224608622400246222426220242424222222624222222242622262440024222")
+const AG = DZ("¼22222222222222222222ã222à2Ó422Î2Í2422222222222222222222422222222222222242rIS2222")
+const AS = DZ("022222222222222222222222222222222222202C00FEH22223024500008WD0000000?V0000[FH222]`222")
+const litAnchor = new Int32Array(571)
+const litGroup = new Int32Array(571)
+const litPool = new Int32Array(571)
 let poolText = ''
-const poolOffsets = new Int32Array(488)
+const poolOffsets = new Int32Array(494)
 {
     const tailRef = new Map()
     let nextRef = 0
@@ -100,12 +100,12 @@ const poolOffsets = new Int32Array(488)
     }
 }
 // conflict adjacency (engine builds claim bitmask CSR at init)
-const adjGid = DZ(":2B68228D2<<2462442B6:@")
+const adjGid = DZ(":2B68228D2<<2462442B6:B")
 const adjStart = PS(U("::32:44:44:44>224212213"))
-const adjTgt = DZ("Ħ22222ğĢģĦ222222ĭİ22y22Ó2Ä222wGPÄ2eÀ2sh257Ê2ÁÄÏ827ÎÇÄ2Á;X2¥¨2£154¤¥41¦2£7¶22¡¤¥¨22222³1´³¶³Ø222Å82\\2Np22")
+const adjTgt = DZ("Ĩ22222ġĤĥĨ222222įĲ22y22Õ2Æ222yGPÆ2eÂ2uh257Ì2ÃÆÑ827ÐÉÆ2Ã;X2§ª2¥154¦§41¨2¥7¸22£¦§ª22222µ1¶µ¸µÚ222Ç82^2Np22")
 const patGid = U("o")
 const patTgt = U("I")
-const postfixLookupGroups = U("Ã")
+const postfixLookupGroups = U("Ä")
 const orderSensitiveModifiers = "* ** after backdrop before details-content file first-letter first-line marker placeholder selection"
 export default {
     GROUP_COUNT, customValidatorNames, edgeStart, labelStart, labelText,

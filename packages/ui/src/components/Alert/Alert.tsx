@@ -66,7 +66,7 @@ export function Alert({ variant, heading, icon, children, id, className }: Alert
         // Level with the first line of the text, and not with the middle of the box.
         <Icon name={resolvedIcon} size="sm" className="ui:shrink-0 ui:mt-0.5" aria-hidden />
       )}
-      <div className="ui:flex ui:flex-col ui:gap-1 ui:min-w-0">
+      <div className="ui:flex ui:flex-col ui:gap-1 ui:min-w-0 ui:wrap-anywhere">
         {heading && <p className="ui:m-0 ui:font-semibold">{heading}</p>}
         <div>{children}</div>
       </div>

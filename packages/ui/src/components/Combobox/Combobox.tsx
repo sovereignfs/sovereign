@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useIsMobile } from '../../hooks';
 import { cn } from '../../lib/cn';
-import { fieldBase, fieldBox, fieldTouchText } from '../../lib/field';
+import { pickerField } from '../../lib/field';
 import {
   optionClass,
   optionsListClass,
@@ -95,13 +95,7 @@ export function Combobox({
     <button
       type="button"
       data-slot="combobox"
-      className={cn(
-        fieldBase,
-        fieldBox,
-        fieldTouchText,
-        'ui:h-control-md ui:cursor-pointer ui:rounded-md ui:px-3 ui:py-1 ui:text-start',
-        className,
-      )}
+      className={cn(pickerField, className)}
       disabled={disabled}
       aria-label={ariaLabel}
       aria-haspopup="listbox"

@@ -21,6 +21,8 @@ reaches into a component's markup should look at.
 - `Tabs` is one stop for Tab: the arrow keys, Home and End move between the tabs, and Enter or Space chooses.
 - `NavigationMenu`: the arrow keys reach its links too, and the down arrow goes into a panel. `renderLink` is also given the link's class.
 - `Combobox` opens on what is chosen, and with the arrow keys; in it, `Command` and `SuggestionInput` the marked option is scrolled into view.
+- `DatePicker` and `DateRangePicker` open with focus on the chosen day, or today, and give it back to the field. `Calendar` has
+  `focusOnMount` for one that an app opens itself.
 - A toast may have an `action`, such as `Undo`, and its time stands still while the pointer or focus is on it.
 
 ### Changed
@@ -36,6 +38,9 @@ reaches into a component's markup should look at.
 - Rebuilt on the same ground as `Menu`: `ContextMenu`, `Menubar` and `UserMenu`; and `Tabs`, `NavTabs`, `NavigationMenu`, `Combobox`, `Command`
   and `SuggestionInput`. All tabs have one weight, so that choosing one moves none. `Command` is a panel near the top of the window, on a
   phone too, and no longer a dialog with a header. The list of a narrow `Combobox` or `SuggestionInput` is at least 224px wide.
+- Rebuilt too: `Accordion`, `Collapsible`, `Calendar`, `DatePicker`, `DateRangePicker`, `DataTable`, `Resizable`, `ScrollArea`, `Message`,
+  `MessageScroller` and `Marker`. The line between two `Resizable` panels is 1px, with a grip on it, and no longer 12px; what can be
+  pressed is 13px.
 - The panel of a `UserMenu` is a `menu` with the person's name as its description, and no longer a `dialog`. A `Menubar` is a `menubar` of
   `menuitem`s, and no longer a `navigation` of buttons.
 - A `ConfirmDialog` is no longer the browser's `<dialog>`: a test finds it by `role="dialog"`.
@@ -48,6 +53,10 @@ reaches into a component's markup should look at.
 - On a phone, a row of `Tabs` or `NavTabs` that scrolls starts with the chosen tab in view.
 - `Command` went through its items in the order given and not as grouped, so that the arrow keys jumped about.
 - Enter that ends a word of an input method (Japanese, Chinese) chose an option in `Combobox`, `Command` and `SuggestionInput`.
+- A `Calendar` could not be reached with Tab when today was outside `minDate` and `maxDate`, or after a button had turned the month, and
+  the arrow keys lost focus at a day that cannot be chosen.
+- What is in a `Collapsible` had the focus rings of its fields cut off at the sides.
+- The panels of a `Resizable` were wider together than what they are in, by the lines between them.
 - A `Popover` was cut off by a container that scrolls, and closed when something opened from it was pressed.
 - Focus left in a `Popover` that closed was lost, and now goes back to its trigger.
 - A `Tooltip`'s words were tied to a wrapper and not to the control, so a screen reader did not read them.

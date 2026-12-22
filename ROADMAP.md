@@ -488,7 +488,7 @@ workstream [0014](docs/workstreams/0014-shadcn-base.md)
 | 0.151.0 | 7        | Display `[parallel]`                                        | ✅     | [23.7](docs/epics/shadcn-base.md)  |
 | 0.151.0 | 8        | Overlays                                                    | ✅     | [23.8](docs/epics/shadcn-base.md)  |
 | 0.151.0 | 9        | Menus and choosing                                          | ✅     | [23.9](docs/epics/shadcn-base.md)  |
-| —       | 10       | The rest                                                    | 📋     | [23.10](docs/epics/shadcn-base.md) |
+| 0.151.0 | 10       | The rest                                                    | ✅     | [23.10](docs/epics/shadcn-base.md) |
 | —       | 11       | What was missing `[parallel]`                               | 📋     | [23.11](docs/epics/shadcn-base.md) |
 | —       | 12       | Ours, fitted to the new base                                | 📋     | [23.12](docs/epics/shadcn-base.md) |
 | —       | 13       | Core, checked and released                                  | 📋     | [23.13](docs/epics/shadcn-base.md) |

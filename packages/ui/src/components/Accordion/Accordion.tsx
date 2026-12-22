@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn';
 import { Collapsible } from '../Collapsible/Collapsible';
-import styles from './Accordion.module.css';
 
 export interface AccordionItem {
   id: string;
@@ -21,12 +21,8 @@ export interface AccordionProps {
 }
 
 /**
- * Accordion — one or more `Collapsible` sections.
- *
- * Keyboard support (Enter/Space toggles the focused trigger) comes from
- * `Collapsible`'s real `<button>` — no arrow-key roving-tabindex handling
- * here, since accordion sections aren't a roving-tabindex widget per the
- * WAI-ARIA accordion pattern (each trigger is independently Tab-focusable).
+ * Accordion — sections one under the other, each a heading that shows and hides what is under it. The caller holds which are open. Each
+ * heading is a stop for Tab. Looks as shadcn/ui's `accordion`.
  */
 export function Accordion({ items, type, openIds, onOpenIdsChange, className }: AccordionProps) {
   function handleOpenChange(id: string, open: boolean) {
@@ -38,7 +34,7 @@ export function Accordion({ items, type, openIds, onOpenIdsChange, className }: 
   }
 
   return (
-    <div className={[styles.root, className].filter(Boolean).join(' ')}>
+    <div data-slot="accordion" className={cn('ui:border-t ui:border-border', className)}>
       {items.map((item) => (
         <Collapsible
           key={item.id}

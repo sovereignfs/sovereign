@@ -433,12 +433,29 @@ repository for you to see, pushes, deploys or rolls back only when you ask, each
 anyone's data: those commands stay yours. Its last section is yours, for what is particular to your instance. An instance made before
 the toolkit wrote it can take the file from a new one (`npm create @sovereignfs instance` in an empty folder), and `sv push` commits it.
 
+Beside it are **skills**: step-by-step procedures for the common tasks (adding, updating and removing apps, upgrades, backups, secrets, what to do
+when something is wrong), for any AI agent. They are in `.agents/skills/`, with a copy in `.claude/skills/` for Claude Code, which looks only there.
+
+```bash
+./sv skills            # write them, or bring them up to date; an instance made before has none until you run it
+./sv skills --check    # only say whether they are up to date
+```
+
+- Those named `sv-infra-…` are the toolkit's, and `./sv upgrade` updates them. Put what is particular to your instance in the last section of
+  `AGENTS.md`, or in a skill of your own under any other name, which `sv` never touches.
+- If you change one, it is yours: `sv` leaves it alone from then on, and says so. To take the toolkit's again, delete the file and run `./sv skills`.
+- `./sv push` commits both folders, your own skills included, so keep secrets out of them.
+
+An `AGENTS.md` written before toolkit 0.32.0 names three commands that do not exist (`sv backups`, `sv app upgrade`, `sv rollback --list`), and says that
+every version change is backed up and that a rollback answers any failed change. Neither is so: an app update takes no backup, and after a
+deployment that failed a rollback goes one release too far. Take those lines from a new one.
+
 ## What lives where
 
 ```text
 Your computer
   ~/.config/sovereign/age.key   your key: opens your secrets and your backups
-  my-instance/                   suite.yml, suite.lock, secrets.age.yml, overrides/, files/, package.json
+  my-instance/                   suite.yml, suite.lock, secrets.age.yml, overrides/, files/, package.json, skills
 
 The machine, in /var/lib/sovereign
   releases/       the files of each deployment (the last five)

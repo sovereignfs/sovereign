@@ -209,6 +209,13 @@ export async function createInstance(
     ['ci', '--ignore-scripts', '--no-audit', '--no-fund'],
     `Run ./sv in ${request.dir}: it installs the toolkit if it is missing.`,
   );
+  // The skills for an agent are the toolkit's, so the one just installed writes them, and sv upgrade keeps them up to date.
+  await step(
+    'Writing the skills for an agent',
+    'node',
+    [path.join('node_modules', '@sovereignfs', 'cli', 'dist', 'sv.mjs'), 'skills'],
+    `Run ./sv skills in ${request.dir}, then commit by hand.`,
+  );
   if (request.remote) {
     await step(
       'git remote add',
@@ -216,6 +223,12 @@ export async function createInstance(
       ['remote', 'add', 'origin', request.remote],
       'Add it later with git remote add origin <url>.',
     );
+  }
+  // Someone who ignores an agent's folder on their whole machine keeps the skills there without committing them: git add would fail.
+  const skills: string[] = [];
+  for (const folder of ['.agents/skills', '.claude/skills']) {
+    const ignored = await exec('git', ['check-ignore', '-q', '--', folder], { cwd: target });
+    if (ignored.code !== 0) skills.push(folder);
   }
   await step(
     'git add',
@@ -230,6 +243,7 @@ export async function createInstance(
       'README.md',
       'AGENTS.md',
       'CLAUDE.md',
+      ...skills,
     ],
     '',
   );

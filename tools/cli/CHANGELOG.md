@@ -5,6 +5,23 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.32.0] - 2026-12-22
+
+### Added
+
+- **Skills for an AI agent.** `sv skills` writes 14 step-by-step procedures into an instance repository, for any agent, in `.agents/skills/`
+  with a copy in `.claude/skills/`: adding, updating, configuring and removing apps, hosting other software, health checks, troubleshooting, upgrades,
+  backups, restores, secrets, keys, database connections and rebuilding the server. `sv upgrade` keeps those named `sv-infra-…` up to date where
+  they were written before; one you changed, and any under another name, is left alone. `sv skills --check` only says whether they are current.
+- `npm create @sovereignfs instance` writes them into a new instance. **In one made before, run `./sv skills`.**
+- `sv push` commits both folders, your own skills included. It leaves out a folder that git ignores, and says so.
+
+### Fixed
+
+- The `AGENTS.md` of a new instance named commands that do not exist (`sv backups`, `sv app upgrade`, `sv rollback --list`), said that every version
+  change is backed up, and offered a rollback after any failure. An app update takes no backup, and after a deployment that failed a rollback goes one
+  release too far. `sv` never rewrites an `AGENTS.md`: correct yours by hand ([Operating](https://github.com/sovereignfs/sovereign/blob/main/docs/operating.md#handing-it-to-an-ai-agent)).
+
 ## [0.31.0] - 2026-12-16
 
 ### Changed

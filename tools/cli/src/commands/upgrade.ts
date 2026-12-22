@@ -11,6 +11,7 @@ import { SuiteFile, readLock, writeLock } from '../suite/files.js';
 import { refreshedLock } from '../suite/lock.js';
 import { DEPLOY_WORKFLOW, pinnedWorkflowVersion, repinWorkflow } from '../suite/workflow.js';
 import { newestPublishedCore } from '../core-version.js';
+import { applySkills, describeSkills, keptNotice, planSkills } from '../suite/skills.js';
 
 const PACKAGE = '@sovereignfs/cli';
 
@@ -172,6 +173,12 @@ async function finish(ctx: Context): Promise<void> {
     );
   }
 
+  // The toolkit's skills describe its commands, so they follow it. A repository without them did not ask for any: sv skills adds them.
+  const skills = await planSkills(ctx.root);
+  if (skills.present) changes.push(...describeSkills(skills));
+  const kept = keptNotice(skills);
+  if (skills.present && kept) ctx.io.err(kept);
+
   if (changes.length === 0) {
     ctx.io.err(
       `Already at toolkit ${RELEASE.version}, core ${before.core.version}. Nothing to change.`,
@@ -182,6 +189,7 @@ async function finish(ctx: Context): Promise<void> {
   if (workflowText !== undefined && repinned !== undefined && repinned !== workflowText)
     await writeFile(workflowFile, repinned);
   await writeLock(ctx.root, refreshed);
+  if (skills.present) await applySkills(ctx.root, skills);
   ctx.io.err('Changed:');
   for (const line of changes) ctx.io.err(`  ${line}`);
   ctx.io.err(

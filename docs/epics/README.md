@@ -53,6 +53,7 @@ the task is corrected.
 | 20  | [Suite alignment](suite-alignment.md)         | 📋 Planned     | The apps in development on the template's design, and what core's packages lack for them ([research 0014](../research/0014-suite-alignment.md))                          |
 | 21  | [The app frame](app-frame.md)                 | ✅ Complete    | `SettingsDialog`, `Header`'s brand, `AppSidebar`, `AppFrame`, `Barcode`, the launcher's apps for an app: every app's frame, once                                         |
 | 22  | [Device vault](device-vault.md)               | ⏳ In Progress | An installed app's offline data kept encrypted, opened by a passkey: `@sovereignfs/pwa/device-vault` ([RFC 0012](../rfcs/0012-device-vault.md))                          |
+| 23  | [shadcn/ui as the base](shadcn-base.md)       | 📋 Planned     | The common components of `@sovereignfs/ui` rebuilt from shadcn/ui, with the same names and props ([RFC 0013](../rfcs/0013-shadcn-as-the-base.md))                        |
 
 _Status key: ✅ Complete · ⏳ In Progress · 📋 Planned · 🚧 Parked · ❌ Rejected_
 

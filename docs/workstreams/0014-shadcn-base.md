@@ -1,6 +1,6 @@
 # Workstream 0014 — shadcn/ui as the base
 
-**Status:** 📋 Planned\
+**Status:** ⏳ In Progress (leg 1 done)\
 **Date:** December 2026\
 **Author:** Claude Code\
 **Goal owner:** kasunben\
@@ -37,7 +37,7 @@ every app without their pages being rewritten.
 ## Prerequisites
 
 - RFC 0013 accepted by the owner (done, 2026-12-22).
-- `feat/shared-ui-and-playground` merged and `ui` 0.112.0 published: the last version on the old base, and what apps stay on meanwhile.
+- `feat/shared-ui-and-playground` merged and `ui` 0.113.0 published (with leg 1, which changes no look): the last version on the old base, and what apps stay on meanwhile.
 
 ## Legs
 
@@ -73,7 +73,7 @@ every app without their pages being rewritten.
 **Why here:** each is small, and forms are where a mixed look shows first.
 
 **Technical notes:** core is not promoted to `main` between here and the end of leg 4, unless the owner accepts a mixed look; an urgent repair to `ui`
-goes on a branch from `ui-v0.112.0`.
+goes on a branch from `ui-v0.113.0`.
 
 ### Leg 4 — Overlays and menus
 
@@ -106,3 +106,4 @@ components from shadcn's source, which is research 0019's option B; the five go 
 | Version | Date       | Change                               |
 | ------- | ---------- | ------------------------------------ |
 | 0.1     | 2026-12-22 | Initial draft; accepted with Base UI |
+| 0.2     | 2026-12-22 | Leg 1 done                           |

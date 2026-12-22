@@ -29,7 +29,7 @@ order. Every task that rebuilds components does the same things, written here on
 
 ## Tasks
 
-#### 📋 23.1 — The rules allow it
+#### ✅ 23.1 — The rules allow it
 
 **Goal:** Nobody working here is told both to use Tailwind and not to.
 
@@ -38,7 +38,7 @@ building a component, all as RFC 0013 §7 says.
 
 **Dependencies:** RFC 0013 accepted (it is)
 
-#### 📋 23.2 — The package is built file by file
+#### ✅ 23.2 — The package is built file by file
 
 **Goal:** A page downloads the components it uses.
 
@@ -52,7 +52,11 @@ peers, server entries) hold for the new shape; a Next.js page with one `Button` 
 - The page with one `Button` carries under 2 KB from the package (29 KB before)
 - `pnpm packages:check` passes; the app template builds against the tarball
 
-#### 📋 23.3 — Tailwind, compiled inside the package
+**Done:** a Next page with one `Button` carries what a page without it does (171.5 KB of script in all, 200.5 before), and an app made from the
+template type-checks and builds against the tarball. Fourteen files used a hook or a handler without saying `'use client'`, which the one bundle
+had hidden; a test now finds such a file.
+
+#### ✅ 23.3 — Tailwind, compiled inside the package
 
 **Goal:** A component can be written with Tailwind, and nobody outside the package notices.
 
@@ -67,7 +71,10 @@ checks that refuse `dark:`, a colour that is not a token, and Tailwind outside `
 - A link drawn as a button is readable on a page with `a { color: inherit }`
 - Each new check was seen to fail
 
-#### 📋 23.4 — Before, measured and photographed
+**Done:** Tailwind's prefix is set on the theme, not on the import, where it has no effect: every `hidden` in the source would have become a
+rule in every app. The three runtime dependencies are added with the first component that needs them; until then a test holds the list.
+
+#### ✅ 23.4 — Before, measured and photographed
 
 **Goal:** Every later task can show what it changed.
 
@@ -75,6 +82,9 @@ checks that refuse `dark:`, a colour that is not a token, and Tailwind outside `
 kept outside the repository; `pnpm ui:upstream` and the kept originals; shadcn's MIT notice in the package.
 
 **Dependencies:** 23.2, 23.3
+
+**Done:** `pnpm ui:size` holds the limits and runs with `pnpm packages:check`; it reads 1.3, 17.4 and 20.3 KB before the move. Seven originals
+are kept (`button`, `dialog`, `dropdown-menu`, `field`, `input`, `label`, `separator`).
 
 #### 📋 23.5 — The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog`
 

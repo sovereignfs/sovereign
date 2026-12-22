@@ -114,9 +114,15 @@ overrides:
 #   picomatch is reached only by development tooling (lint-staged, typescript-eslint, tsup, vitest), never by what is
 #   published or the image (`pnpm audit --prod` finds nothing); the globs it matches are this repository's own, not
 #   anyone's input. Added 2026-11-17, with the goal owner's approval.
+# - GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (domutils: slow removeSubsets() and getFeed(), high): fixed in 4.1.0 only,
+#   while htmlparser2 10, which html-to-text and mailparser ask for, takes 3.x. domutils is in the image, through the
+#   mailer's @react-email/render, but nothing the mailer uses calls either function. Added 2026-12-22, with the goal
+#   owner's approval.
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
 
 # pnpm blocks dependency build scripts by default; list the ones that must run.
 # esbuild (via tsx) needs its postinstall to link the platform binary.

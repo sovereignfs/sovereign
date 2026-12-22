@@ -1,0 +1,26 @@
+{
+  "style": "base-nova",
+  "components": {
+    "button": {
+      "taken": "2026-12-22"
+    },
+    "dialog": {
+      "taken": "2026-12-22"
+    },
+    "dropdown-menu": {
+      "taken": "2026-12-22"
+    },
+    "field": {
+      "taken": "2026-12-22"
+    },
+    "input": {
+      "taken": "2026-12-22"
+    },
+    "label": {
+      "taken": "2026-12-22"
+    },
+    "separator": {
+      "taken": "2026-12-22"
+    }
+  }
+}

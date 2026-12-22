@@ -5,6 +5,22 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.113.0] - 2026-12-22
+
+The ground for components taken from shadcn/ui (RFC 0013). Nothing looks or behaves differently, and an app changes nothing.
+
+### Changed
+
+- The package is published file by file, in place of one bundle. A page loads the components it uses and no others: a page with one
+  `Button` carried 29 KB of script (gzipped) from the package, and now carries almost none; its styles went from 4.0 KB to 0.9 KB.
+- A component that needs no browser is no longer marked `'use client'`, so it stays on the server when a Server Component uses it.
+
+### Added
+
+- `tokens.css` also brings the stylesheet the components from shadcn/ui will be drawn with. It is compiled here: an app needs no
+  Tailwind, and its classes all begin `ui:`, which are internal.
+- shadcn/ui's licence, in `NOTICE`.
+
 ## [0.112.0] - 2026-12-22
 
 ### Added

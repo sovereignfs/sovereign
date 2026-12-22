@@ -392,9 +392,13 @@ promises: `docs/specs/design-system.md`. How to use it: `docs/design-system.md`.
 - **Tokens** are CSS custom properties prefixed `--sv-*`, two tiers (primitives →
   semantic). Pages reference **semantic colour tokens only**; scale tokens
   (`--sv-space-*`, `--sv-radius-*`, `--sv-font-size-*`) are used directly.
-- **Components** are React + CSS Modules, RSC-safe. **No Tailwind, no runtime
-  CSS-in-JS, no third-party component framework.** Components never hard-code
-  values.
+- **Components** are React, RSC-safe, and never hard-code values. **One that
+  [shadcn/ui](https://ui.shadcn.com/) has is started from its source** (RFC 0013), on
+  Base UI, with Tailwind classes prefixed `ui:`, on our tokens and never `dark:`, keeping
+  our names and props; one that is ours alone uses CSS Modules. **Tailwind and Base UI
+  stay inside `packages/ui`**: core and apps use neither. After changing a `ui:` class,
+  run `pnpm generate:ui-styles` (the playground and Storybook do it as you save). No
+  runtime CSS-in-JS and no other component library.
 - **DS-first:** reusable UI capability is built in `packages/ui` and consumed by
   core — never implemented locally "to be promoted later".
 - **One frame for every app:** `AppFrame`. A layout it cannot draw is a gap in `packages/ui`, listed and closed in
@@ -469,6 +473,9 @@ pnpm storybook / build-storybook # the design system's Storybook (dev server on 
 pnpm design:tokens:check         # every --sv-* token used is defined; no hard-coded colours
 pnpm packages:check              # pack the published packages, check the tarballs, dry-run the publish (after a build)
 pnpm generate:icons              # regenerate the Icon components from scripts/icon-list.ts
+pnpm generate:ui-styles          # recompile packages/ui's Tailwind classes into src/tokens/components.css
+pnpm ui:upstream                 # what shadcn/ui changed in the components taken from it (packages/ui/upstream)
+pnpm ui:size                     # what pages download from @sovereignfs/ui, against RFC 0013's limits (needs a build)
 pnpm generate:theme-presets      # regenerate tokens/theme-presets.css from theme-presets.ts
 pnpm docs:check-links            # every relative Markdown link resolves
 pnpm promotion:draft             # the title and body of the develop → main pull request (--release <ids>|all)

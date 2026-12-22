@@ -115,7 +115,9 @@ export function isInteractive(tsx: string): boolean {
 /** An interactive component whose own stylesheet never shows `:focus-visible` (§6.2, Focus). */
 export function focusGaps(subject: string, tsx: string, css: string): Gap[] {
   if (!isInteractive(tsx)) return [];
-  return /:focus-visible/.test(css) || /:focus-within/.test(css)
+  return /:focus-visible/.test(css) ||
+    /:focus-within/.test(css) ||
+    /\bui:focus-(visible|within):/.test(tsx)
     ? []
     : [{ rule: 'focus-visible', subject }];
 }

@@ -1407,6 +1407,64 @@ content region is already padded. Wrap the page in `PageContainer` as usual; a
 its own, so the same tree is correctly padded exactly once in both hosts. This
 is automatic — no prop, no per-context branching in page code.
 
+### Laying out a page: `Stack`, `Row`, `Grid`, `Section`, `FormLayout`, `ListRow`
+
+`PageContainer` is the page's edge; these are what goes inside it. **Reach for them before writing `display: flex` and a `gap` in a
+page's own stylesheet.** Each is right with no props, so most pages choose no spacing at all.
+
+| Component          | For                                                              | Without props                   |
+| ------------------ | ---------------------------------------------------------------- | ------------------------------- |
+| `Stack`            | Parts one under the other                                        | 12px apart, each the full width |
+| `Row`              | Parts side by side: buttons, a heading and its action            | 8px apart, centred, wrapping    |
+| `Grid`             | Equal columns: fields or cards                                   | Two, 12px apart, one on a phone |
+| `Section`          | A titled part of a page, named to a screen reader by its heading | An `h2`, no line above it       |
+| `FormLayout`       | A `<form>`: its fields, then its `actions`, then its `message`   | 12px apart                      |
+| `List` / `ListRow` | A framed list of things, each with what can be done to it        | Text wraps, actions at the end  |
+
+`gap` is one of five names, not a length: `xs` 4px, `sm` 8px, `md` 12px, `lg` 16px, `xl` 20px. Leave it out within one thing; use
+`xl` between the sections of a page and `lg` between the parts of a card or a short page. A part has no margin of its own: the
+layout around it gives the room.
+
+A settings page, whole:
+
+```tsx
+<PageContainer maxWidth="md">
+  <Stack gap="xl">
+    <Typography variant="h1">Settings</Typography>
+    <Section title="Name" divided>
+      <FormLayout
+        action={save}
+        actions={<Button type="submit">Save name</Button>}
+        message={error ? <Alert variant="error">{error}</Alert> : null}
+      >
+        <FormField label="Name">{(field) => <Input {...field} name="name" />}</FormField>
+      </FormLayout>
+    </Section>
+  </Stack>
+</PageContainer>
+```
+
+A list, whole:
+
+```tsx
+<Section title="Shortcuts" action={<Button size="sm">Add a shortcut</Button>}>
+  <List>
+    {shortcuts.map((shortcut) => (
+      <ListRow
+        key={shortcut.id}
+        title={shortcut.name}
+        description={shortcut.url}
+        truncate
+        actions={<ButtonLink href={`/shortcuts/${shortcut.id}`}>Edit</ButtonLink>}
+      />
+    ))}
+  </List>
+</Section>
+```
+
+A row that is itself one button is `Item`, one that is ticked is `CheckableListRow`, and rows with columns to compare are a `Table`.
+`FormLayout` adds no behaviour: how a form is sent, its `method` and its checks stay the page's.
+
 ### `Header`
 
 The web top bar: on the left, an optional `leading` control (an app's sidebar button), then the brand,
@@ -2228,6 +2286,12 @@ Stories live under two roots inside `packages/ui/src/`:
 
 | Story file                         | Key variants and notes                                                                                                                                                                                                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Stack.stories.tsx`                | Default; every gap; as a list                                                                                                                                                                                                                                                                           |
+| `Row.stories.tsx`                  | Buttons; a heading and its action; beside a labelled field; wrapping                                                                                                                                                                                                                                    |
+| `Grid.stories.tsx`                 | Two columns; as many as fit; on a phone                                                                                                                                                                                                                                                                 |
+| `Section.stories.tsx`              | Default; with a description and an action; divided on a page                                                                                                                                                                                                                                            |
+| `FormLayout.stories.tsx`           | One field; fields side by side with a message                                                                                                                                                                                                                                                           |
+| `ListRow.stories.tsx`              | Default; with icons and long text, cut and wrapped; narrow                                                                                                                                                                                                                                              |
 | `Avatar.stories.tsx`               | Initials fallback; image src; sm/md/lg sizes                                                                                                                                                                                                                                                            |
 | `AppTile.stories.tsx`              | A link with tags; a grid with a wrapping name and no tags                                                                                                                                                                                                                                               |
 | `AvatarStack.stories.tsx`          | Beyond the limit ("+N"); a few; one; labelled; sm/md/lg                                                                                                                                                                                                                                                 |

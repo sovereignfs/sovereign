@@ -5,6 +5,16 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.96.0; earlier versions are in the repository's
 history and tags.
 
+## [0.112.0] - 2026-12-22
+
+### Added
+
+- Layout components, so that a page needs no spacing of its own: `Stack` (one under the other), `Row` (side by side, wrapping),
+  `Grid` (equal columns, one on a phone, or as many as fit), `Section` (a titled part of a page, named by its heading),
+  `FormLayout` (a form's fields, its buttons, then what came of it) and `List` with `ListRow` (a framed list, each row with its
+  actions). The gaps are five names, `xs` to `xl` (`LayoutGap`), over `--sv-space-1` to `--sv-space-5`. The guide has a settings page
+  and a list written whole with them.
+
 ## [0.111.2] - 2026-12-16
 
 ### Changed

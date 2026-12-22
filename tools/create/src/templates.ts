@@ -1,6 +1,6 @@
 /**
  * What an instance repository starts with (operator-cli §2.1), the guide for an agent among it. Every file here belongs to the operator from the first commit:
- * nothing upstream owns is copied in, so an update can never conflict with it. `suite.yml`, `suite.lock` and `secrets.age.yml` are
+ * nothing upstream owns is among them, so an update can never conflict with one. The skills are the toolkit's, and `sv skills` writes them (§2.4). `suite.yml`, `suite.lock` and `secrets.age.yml` are
  * not here: `sv setup` writes them.
  */
 
@@ -86,7 +86,7 @@ export function agentsGuide(name: string): string {
   return `# AGENTS.md
 
 Guidance for an AI agent looking after **${name}**, a [Sovereign](https://github.com/sovereignfs/sovereign) instance, when its operator
-asks one to (Claude Code reads it through \`CLAUDE.md\`). The operator stays responsible for the instance: an agent prepares and explains,
+asks one to. It is for any agent; one that reads another file, such as \`CLAUDE.md\`, is pointed here from it. The operator stays responsible for the instance: an agent prepares and explains,
 and changes the server only when asked, each time. The last section is the operator's own.
 
 ## What this repository is
@@ -102,6 +102,8 @@ the server and in its backups.
 | \`package.json\`, lock | The toolkit this repository pins (\`@sovereignfs/cli\`)                     | \`./sv upgrade\`                                              |
 | \`overrides/\`         | Additions to what the toolkit renders                                     | By hand, rarely                                             |
 | \`files/\`             | Configuration files of container apps; never a secret                     | By hand                                                     |
+| \`.agents/skills/\`    | Procedures for common tasks: \`sv-infra-…\` are the toolkit's, the rest yours | \`./sv skills\`, \`./sv upgrade\`; your own by hand             |
+| \`.claude/skills/\`    | A copy, for an agent that looks only there                                | The same                                                    |
 | \`.github/workflows/\` | The deployment workflow, when the instance deploys from GitHub            | \`./sv setup\`                                                |
 | \`sv\`                 | The launcher: runs the pinned toolkit and nothing else                    | Never                                                       |
 
@@ -116,19 +118,35 @@ instance is [Operating](https://github.com/sovereignfs/sovereign/blob/main/docs/
 2. **Change the repository** with the command for it (\`./sv app add\`, \`./sv app update\`, \`./sv database set\`, \`./sv upgrade\`, …), which
    checks what it writes. Show the operator the diff and say what it will do on the server.
 3. **Push and deploy only when the operator says so:** \`./sv push -m "why"\` checks the files, commits them and pushes; \`./sv deploy\`
-   applies the pushed commit on the server, backing up first when a version changes.
-4. **Check it worked:** \`./sv status\` and \`./sv doctor\` again, and the logs of what changed. If it did not, say so, and offer
-   \`./sv rollback\`, which returns the server to the release before.
+   applies the pushed commit on the server, backing up first only when core's version changes, or
+   before a purge: an app update gets no backup, so offer \`./sv backup\` before one.
+4. **Check it worked:** \`./sv status\` and \`./sv doctor\` again, and the logs of what changed. If it did not, say so. Offer
+   \`./sv rollback\` only when the deployment finished and an app misbehaved afterwards, never after one that failed or an attempted core
+   upgrade: the skill \`sv-infra-triage\` says why, and what to do instead.
 
 Every command is run as \`./sv\`, from this repository. Never reach the server around it (\`ssh\`, \`docker\`, \`docker compose\` on the
 server, editing its files): what is not in this repository is undone by the next deployment, and is in no backup's record.
 
+## The procedures are written down
+
+\`.agents/skills/\` holds one skill for each common task, plain Markdown that any agent can follow (\`.claude/skills/\` is a copy). Read the
+\`SKILL.md\` that matches before doing the task, whether or not your agent loads skills by itself:
+
+- **Apps:** \`sv-infra-app-add\` (made for the suite), \`sv-infra-container-app\` (any other software), \`sv-infra-app-update\`,
+  \`sv-infra-app-configure\`, \`sv-infra-app-remove\`.
+- **The instance:** \`sv-infra-health-check\`, \`sv-infra-triage\`, \`sv-infra-core-upgrade\`, \`sv-infra-database\`.
+- **Backups and secrets:** \`sv-infra-backup\`, \`sv-infra-secrets\`.
+- **Run by the operator, with the agent preparing and checking:** \`sv-infra-restore\`, \`sv-infra-keys\`, \`sv-infra-server-rebuild\`.
+
+They come with the toolkit, and \`./sv upgrade\` replaces them. So write what is particular to this instance in the last section below, or in a
+skill under another name, and not in them. One that was changed is left alone, and gets no updates.
+
 ## What an agent may do
 
 - **On its own:** read anything here, and run what only reads: \`./sv status\`, \`./sv doctor\`, \`./sv logs\`, \`./sv app list\`,
-  \`./sv database\`, \`./sv secret list\` (names, never values), \`./sv backups\`, \`./sv rollback --list\`.
+  \`./sv database\`, \`./sv secret list\` (names, never values), \`./sv skills --check\`.
 - **Prepared, then shown:** commands that change only this repository: \`./sv app add\`, \`./sv app update\`, \`./sv app remove\` (without
-  \`--purge\`), \`./sv app upgrade\`, \`./sv database set\`, \`./sv upgrade\`, and edits to \`suite.yml\`. Nothing reaches the server until it is
+  \`--purge\`), \`./sv database set\`, \`./sv skills\`, \`./sv upgrade\`, and edits to \`suite.yml\`. Nothing reaches the server until it is
   pushed and deployed.
 - **Only when the operator asks, for that one time:** \`./sv push\` (it publishes the commit), \`./sv deploy\`, \`./sv rollback\`,
   \`./sv backup\`, \`./sv secret rotate\`, \`./sv server bootstrap\`, \`./sv setup\`, \`./sv key recovery\`. An earlier yes is not a yes for
@@ -146,12 +164,13 @@ When a command refuses, read what it says and the hint it gives; do not work aro
 ## Commits
 
 \`./sv push\` makes the commit. Its message says why, not just what (\`-m "Move Tusk to 0.4.0 for the shared calendar"\`). An agent's
-commit ends with its own model-agnostic trailer, such as \`Co-Authored-By: Claude Code <noreply@anthropic.com>\`. Never rewrite what has
+commit ends with its own trailer, \`Co-Authored-By: <the agent's name> <its no-reply address>\`, which names the agent and not a model. Never rewrite what has
 been pushed: the server deploys from it.
 
 ## Rules of this instance
 
-Say here what is particular to this instance: who uses it, when it may be changed, who to tell, what must never be touched.
+Say here what is particular to this instance, which the skills look for: who uses it and when it may be changed, who runs its DNS, where backups
+are kept, what each container app is and keeps in its volumes, who to tell, what must never be touched.
 `;
 }
 

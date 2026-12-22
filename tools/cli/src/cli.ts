@@ -13,6 +13,7 @@ import { exportCommand } from './commands/export.js';
 import { key } from './commands/key.js';
 import { secret } from './commands/secret.js';
 import { setup } from './commands/setup.js';
+import { skills } from './commands/skills.js';
 import { upgrade } from './commands/upgrade.js';
 import type { Context } from './context.js';
 import { SvError } from './errors.js';
@@ -25,6 +26,7 @@ Usage: sv <command> [options]
 
 Setting up
   setup                         write suite.yml and suite.lock, and make your key
+  skills [--check]              write the toolkit's skills for an AI agent, or bring them up to date
 Apps
   app add|update|remove|list    change which apps the instance has
 Secrets
@@ -53,6 +55,7 @@ type Command = (ctx: Context, argv: string[]) => Promise<void>;
 
 const COMMANDS: Record<string, Command> = {
   setup,
+  skills,
   app,
   secret,
   key,

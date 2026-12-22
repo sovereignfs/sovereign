@@ -75,7 +75,7 @@ npm create @sovereignfs instance my-instance
   MUST ask when there is a terminal, and otherwise use **pnpm**, whatever tool started `create`. Yarn is Yarn 4 with its packages in
   `node_modules`. Any other value, and `--package-manager` with `instance`, is refused.
 
-`instance` MUST, in order: write the files of §2.1 (`package.json`, the launcher, `.gitignore`, `README.md`, `AGENTS.md` and `CLAUDE.md`), run `git init`, install the toolkit from the lockfile it wrote, add
+`instance` MUST, in order: write the files of §2.1 (`package.json`, the launcher, `.gitignore`, `README.md`, `AGENTS.md` and `CLAUDE.md`), run `git init`, install the toolkit from the lockfile it wrote, have that toolkit write its skills (`sv skills`, §2.4), add
 `--remote URL` as `origin` if given, and make the first commit. It MUST NOT push.
 
 ### 2.2 An app
@@ -169,10 +169,13 @@ files/                optional configuration files of container apps (contracts/
 README.md
 AGENTS.md             the guide for an AI agent the operator asks to look after the instance
 CLAUDE.md             Claude Code's way to AGENTS.md
+.agents/skills/       skills for an AI agent: the toolkit's (§2.4) and the operator's own
+.claude/skills/       a copy, for Claude Code, which looks only there
 .backups/             backups sv backup took (§10.2); git-ignored, never committed
 ```
 
-`package.json` MUST pin `@sovereignfs/cli` to an exact version. Every file here belongs to the operator. `.gitignore` MUST
+`package.json` MUST pin `@sovereignfs/cli` to an exact version. Every file here belongs to the operator, except the skills named `sv-infra-…`, which are the toolkit's (§2.4).
+`.gitignore` MUST
 ignore `.backups/`: `create` writes it so, and `sv backup` adds the line to a repository that lacks it.
 
 `AGENTS.md` is written by `create`, once, like the rest: it says what each file is, how a change is made (look, change the repository,
@@ -180,6 +183,28 @@ push and deploy when the operator says so, check), and which commands an agent m
 operator to see (those that change only the repository), run only when asked each time (those that reach the server), and never run
 (those that show a secret's value, destroy data, or read an age key). `CLAUDE.md` imports it. An instance made before has neither, and
 `sv push` commits them when the operator adds them.
+
+### 2.4 Skills for an AI agent
+
+`AGENTS.md` says what an agent may do; a skill says how one task is done, step by step: what to look at first, what a deployment does and
+does not back up, how to check it worked, when to stop and ask. They describe the toolkit's own commands, so a copy that stays behind when the
+toolkit moves is worse than none. That is why they are the one part of the repository the toolkit keeps.
+
+`sv skills` writes them, one folder with a `SKILL.md` for each, in `.agents/skills/`, which agents share, and the same in
+`.claude/skills/`, since Claude Code looks only there.
+
+- **Whose is it:** the toolkit's skills are named `sv-infra-…`. It MUST NOT read, write or remove a skill under any other name.
+- **What it wrote** ends with a line that says so and holds the SHA-256 digest of all before it. A file whose digest still fits is the toolkit's, to
+  update, or to remove when a release no longer has that skill. **One that does not fit, or has no such line, is the operator's:** it MUST be left as it
+  is, and named, with how to take the toolkit's instead (delete it and run `sv skills`). Line endings do not count.
+- **`sv skills --check`** writes nothing, and exits 1 when there is something to write. A skill the operator made their own is not drift.
+- **`sv upgrade`** brings them up to date with the rest (§10.1), but only where `sv` has written some before: a repository that never took them gets
+  none. A single skill that was deleted comes back; to be rid of one, replace its text.
+- **For any agent:** a skill MUST NOT name an agent, or need a tool or feature only one has. It is Markdown and shell commands, which an agent that does not
+  load skills by itself can read as a file; `AGENTS.md` lists them for it.
+- **Contents:** a skill MUST be about any instance. It names no app, host or provider of one, and points to `suite.yml` and to the last section of
+  `AGENTS.md` for those. It MUST name only commands that are built, and hold to what `AGENTS.md` lets an agent do.
+- They are in the npm package and not in the toolkit's image: the server has no use for them, and `sv deploy` does not send them.
 
 ---
 
@@ -206,6 +231,7 @@ Each command MUST state what it changed, and MUST exit as §11 says.
 | Command                                                      | What it does                                                                                                                                                                                                         | Reaches the server |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | `sv setup`                                                   | Asks for the domain, the server, how to deploy and what the instance is for (`--environment`), and writes `suite.yml` on the newest core the toolkit supports (§5). Makes the operator's key if there is none (§9.1) | no                 |
+| `sv skills [--check]`                                        | Writes the toolkit's skills for an AI agent, or brings them up to date (§2.4)                                                                                                                                        |
 | `sv server bootstrap`                                        | Prepares a fresh machine (§8.3) and records its public key in `suite.yml`                                                                                                                                            | yes                |
 | `sv doctor`                                                  | Checks DNS, ports, certificates, the toolkit's versions, the server's Docker and its database connections, and says what to fix. Changes nothing                                                                     | yes, read only     |
 | `sv database [--json]`                                       | Shows the database server's settings and how its connections are shared out: each role's pool and limit, and what is left (below)                                                                                    | no                 |
@@ -836,7 +862,7 @@ to recipients the owner pastes in (core-app §4.7.1); the toolkit gives them and
 2. update `core.version` in `suite.yml` to the newest published core within the range the toolkit supports, as `sv setup` chooses one
    (§5): never older than the toolkit's `newestCore`, and never backward;
 3. rewrite `suite.yml` if its `schema` changed, and only then;
-4. refresh `suite.lock`;
+4. refresh `suite.lock`, and the toolkit's skills where the repository has them (§2.4);
 5. show what changed, for the operator to review before `sv push` and `sv deploy`.
 
 It MUST NOT move an app's version, which `sv app upgrade` does (§4.2.1), or `database.version`. A newer `schema` than the toolkit knows is refused, and an older one is
@@ -1073,3 +1099,4 @@ with a DNS provider's module, which the stock image does not carry.
 | 2026-11-20 | §4.6, §9.6: `sv key export` and `sv export open`, for the owner's export of core (RFC 0008). Not built.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 2026-11-30 | Container apps: images run as they are, on a host of their own, with routes, published ports, files, free variable names and a database (§1.2, §2.1, §4, §6, §7, §8.4, §10.2, §12, §13): [RFC 0011](../rfcs/0011-hosting-other-apps.md).                                                                                                                                                                                                                                                                                |
 | 2026-11-30 | Container apps, as built: a service's container name is at most 63 characters and a variable is given from one place (contracts/suite.md §1.7); `sv restore --app` refuses a container app, as `sv backup --app` does (§10.2).                                                                                                                                                                                                                                                                                          |
+| 2026-12-22 | §2.4: skills for an AI agent, which the toolkit writes (`sv skills`) and `sv upgrade` keeps up to date; `sv push` commits them (§2.1).                                                                                                                                                                                                                                                                                                                                                                                  |

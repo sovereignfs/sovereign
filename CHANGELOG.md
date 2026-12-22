@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.149.0] - 2026-12-22
+
+### Added
+
+- The operator toolkit writes skills for an AI agent into an instance repository and keeps them up to date (toolkit 0.32.0, whose
+  [changelog](tools/cli/CHANGELOG.md) has the detail). Nothing in core changes.
+
 ## [0.148.1] - 2026-12-16
 
 ### Changed

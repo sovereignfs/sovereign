@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -45,6 +46,15 @@ function toolchain(options: { npmFails?: boolean } = {}) {
         writeFileSync(path.join(cwd, 'package-lock.json'), '{"lockfileVersion":3}\n');
       if (args[0] === 'ci')
         mkdirSync(path.join(cwd, 'node_modules', '@sovereignfs', 'cli'), { recursive: true });
+      return { code: 0, stdout: '', stderr: '' };
+    }
+    if (command === 'node') {
+      // What `sv skills` leaves: the same skill where each agent looks.
+      for (const folder of ['.claude', '.agents']) {
+        const skill = path.join(cwd, folder, 'skills', 'sv-infra-triage');
+        mkdirSync(skill, { recursive: true });
+        writeFileSync(path.join(skill, 'SKILL.md'), '# Triage\n');
+      }
       return { code: 0, stdout: '', stderr: '' };
     }
     const done = spawnSync(command, [...args], { cwd, encoding: 'utf8' });
@@ -154,7 +164,10 @@ describe('making an instance repository', () => {
       'git init --initial-branch=main',
       'npm install --package-lock-only --ignore-scripts --no-audit --no-fund',
       'npm ci --ignore-scripts --no-audit --no-fund',
-      'git add -- package.json package-lock.json sv .gitignore README.md AGENTS.md CLAUDE.md',
+      'node node_modules/@sovereignfs/cli/dist/sv.mjs skills',
+      'git check-ignore -q -- .agents/skills',
+      'git check-ignore -q -- .claude/skills',
+      'git add -- package.json package-lock.json sv .gitignore README.md AGENTS.md CLAUDE.md .agents/skills .claude/skills',
       'git commit -m Create the instance',
     ]);
     const files = execFileSync('git', ['ls-files'], { cwd: made.dir, encoding: 'utf8' })
@@ -162,6 +175,8 @@ describe('making an instance repository', () => {
       .split('\n')
       .sort();
     expect(files).toEqual([
+      '.agents/skills/sv-infra-triage/SKILL.md',
+      '.claude/skills/sv-infra-triage/SKILL.md',
       '.gitignore',
       'AGENTS.md',
       'CLAUDE.md',
@@ -193,19 +208,46 @@ describe('making an instance repository', () => {
       './sv restore',
       'writing `suite.lock` or `secrets.age.yml` by hand',
       // Commits, and the operator's own rules.
-      'Co-Authored-By: Claude Code <noreply@anthropic.com>',
+      'Co-Authored-By: <the agent',
       '## Rules of this instance',
     ])
       expect(agents, rule).toContain(rule);
-    // Every command it names is one the toolkit has.
+    // It is for any agent: only a file or folder is named for one.
+    expect(agents.replaceAll(/`(CLAUDE\.md|\.claude\/skills\/)`/g, '')).not.toMatch(
+      /claude|codex|copilot|gemini|anthropic|openai/i,
+    );
+    // Every command it names is one the toolkit has: sv backups, sv app upgrade and sv rollback --list are specified and not built.
+    expect(agents).not.toContain('--list');
     const commands = new Set(
       [...agents.matchAll(/\.\/sv ([a-z]+(?: [a-z]+)?)/g)].map((m) => m[1] as string),
     );
     const known =
-      /^(status|doctor|logs|push|deploy|rollback|backup|backups|restore|seed|setup|upgrade|database( set)?|app (add|update|remove|upgrade|list|show)|secret( list| set| rotate)?|server bootstrap|key recovery)$/;
+      /^(status|doctor|logs|push|deploy|rollback|backup|restore|seed|setup|skills|upgrade|database( set)?|app (add|update|remove|list|show)|secret( list| set| rotate)?|server bootstrap|key recovery)$/;
     for (const command of commands) expect(command, command).toMatch(known);
     const claude = readFileSync(path.join(made.dir, 'CLAUDE.md'), 'utf8');
     expect(claude).toContain('@AGENTS.md');
+  });
+
+  it('lists in the guide exactly the skills the toolkit ships', async () => {
+    const made = await make('my-instance');
+    const agents = readFileSync(path.join(made.dir, 'AGENTS.md'), 'utf8');
+    const listed = [...new Set([...agents.matchAll(/`(sv-infra-[a-z-]+)`/g)].map((m) => m[1]))];
+    const shipped = readdirSync(new URL('../../cli/skills', import.meta.url));
+    expect(listed.sort()).toEqual(shipped.sort());
+  });
+
+  it('leaves out of the commit a skills folder that git ignores, and still finishes', async () => {
+    const tools = toolchain();
+    const exec: Exec = async (command, args, options) => {
+      const done = await tools.exec(command, args, options);
+      if (args[0] === 'init')
+        writeFileSync(path.join(options.cwd, '.git', 'info', 'exclude'), '.claude/\n');
+      return done;
+    };
+    const made = await make('x', { ...tools, exec });
+    const files = execFileSync('git', ['ls-files'], { cwd: made.dir, encoding: 'utf8' });
+    expect(files).toContain('.agents/skills/');
+    expect(files).not.toContain('.claude/');
   });
 
   it('adds the remote as origin when given one, and still does not push', async () => {

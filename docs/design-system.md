@@ -1500,13 +1500,15 @@ link home:
 ### `AppSidebar` and `useAppSidebar`
 
 The sidebar every app has, drawn once: full, a rail of icons or hidden. How it is shown is a choice
-about a screen, so it is kept on the device, per app and per kind of page (the app names its kinds),
-by pure rules (`sidebarStateFor`, `toggleSidebarHidden`, `toggleSidebarRail`, `parseSidebarStored`)
-that `useAppSidebar` reads in an effect, after the first paint, and writes. It is never shown on a
+about a screen, so it is kept on the device, once for the whole app: only the header's button and the
+sidebar's own change it, and going to another page never does. It is kept by pure rules (`sidebarStateFor`, `toggleSidebarHidden`, `toggleSidebarRail`, `parseSidebarStored`)
+that `useAppSidebar` reads and writes. The same choice is in a cookie, `sv.sidebar.<appId>`: pass its
+value from a server layout (`AppFrame`'s `sidebarCookie`) and a page load is drawn right the first
+time. Without it the default is drawn first, and the sidebar is seen to change. On the rail a line stands between the blocks, where the headings were. It is never shown on a
 phone, whose navigation is a drawer.
 
 ```tsx
-const sidebar = useAppSidebar('shopper', pathname === '/' ? 'home' : 'page');
+const sidebar = useAppSidebar('shopper');
 
 <AppSidebar
   aria-label="Shopper"
@@ -1568,7 +1570,6 @@ fit: the first paint is right on either screen before any script runs.
   appId="shopper"
   name="Shopper"
   brand={<Wordmark name="Shopper" renderLink={(props) => <Link {...props} />} />}
-  pageKind={pathname === '/' ? 'home' : 'page'}
   blocks={blocks}
   renderLink={(item, props) => <Link {...props} />}
   avatarMenu={<AccountMenu placement="header" {...userProps} />}
@@ -1583,6 +1584,12 @@ fit: the first paint is right on either screen before any script runs.
 >
   {children}
 </AppFrame>
+```
+
+The server layout around it passes the sidebar's cookie, so that a page load does not show the sidebar wide before it is narrow:
+
+```tsx
+const sidebarCookie = (await cookies()).get('sv.sidebar.shopper')?.value;
 ```
 
 It is the shell root (`#sv-app-shell`) overlays portal into, and it publishes the header's and the

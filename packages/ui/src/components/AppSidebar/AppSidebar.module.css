@@ -180,7 +180,18 @@
   }
 }
 
-/* The rail: the icons alone, centred; headings, labels and counts are left out, and each row is named by its label. */
+/* The rail: the icons alone, centred; headings, labels and counts are left out, and each row is named by its label. With no heading to
+ * say where a block starts, a line does. */
+.rail .blocks {
+  gap: var(--sv-space-3);
+  align-items: center;
+}
+
+.rail .block + .block {
+  padding-top: var(--sv-space-3);
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
+}
+
 .rail .heading,
 .rail .label,
 .rail .count {

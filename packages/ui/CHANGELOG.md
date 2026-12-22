@@ -24,6 +24,8 @@ history and tags.
 - `--sv-control-height-sm`, `-md` and `-lg` (32, 36 and 40px, all 44px where the pointer is a finger): the one height of everything pressed or
   typed in, for an app's own controls too.
 - `Button` and `ButtonLink`: `iconOnly`, a square for one icon.
+- `AppFrame`: `sidebarCookie`, the value of the cookie `sv.sidebar.<appId>` that the sidebar's choice is now also kept in. With it the server
+  draws the sidebar as it was left, and a page load does not show it change.
 - `Textarea`: `bare`, with no box of its own, for a page that is one text to write.
 
 ### Changed
@@ -41,6 +43,10 @@ history and tags.
 - `Tabs` and `NavTabs` look the same, and every control answers a pointer at one speed (`--sv-motion-duration-fast`).
 
 ### Fixed
+
+- **`AppFrame` and `useAppSidebar` keep one sidebar choice for the app**, not one for each kind of page, so only the two sidebar buttons change it.
+  `pageKind` is not used any more and can be left out. A choice made before is forgotten once: the sidebar opens full.
+- `AppSidebar` on the rail has a line between its blocks, and its icons are centred.
 
 - `Table`: the end of the last column was always faded, also when the whole table fitted. The fade, there and in `NavTabs`, is drawn only
   while there is more to scroll to.

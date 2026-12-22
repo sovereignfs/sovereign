@@ -50,10 +50,13 @@ export interface AppFrameProps {
   name: string;
   /** The app's wordmark, already a link home. Drawn in the header on every screen. */
   brand: ReactNode;
-  /** The kind of page shown (`'home'`, `'page'`, as the app names them): the sidebar is remembered per kind. */
-  pageKind: string;
-  /** How the sidebar is shown on a kind of page until a person chooses. `full` by default. */
+  /** @deprecated Not used, and can be left out: the sidebar is remembered for the app as a whole. */
+  pageKind?: string;
+  /** How the sidebar is shown until a person chooses. `full` by default. */
   defaultSidebar?: SidebarState;
+  /** The value of the cookie `sv.sidebar.<appId>`, read by the server: a page load is then drawn with the sidebar as it was left. Without
+   * it the server draws the default and the sidebar is seen to change. */
+  sidebarCookie?: string | undefined;
   /** The sidebar's blocks, which the phone's drawer shows too. */
   blocks: AppSidebarBlock[];
   renderLink?: AppSidebarProps['renderLink'];
@@ -90,8 +93,8 @@ export function AppFrame({
   appId,
   name,
   brand,
-  pageKind,
   defaultSidebar = 'full',
+  sidebarCookie,
   blocks,
   renderLink,
   sidebarFooter,
@@ -114,7 +117,7 @@ export function AppFrame({
   const wide = mobile !== true;
   const wideOnly = mobile === null ? styles.wideOnly : undefined;
   const phoneOnly = mobile === null ? styles.phoneOnly : undefined;
-  const sidebar = useAppSidebar(appId, pageKind, defaultSidebar);
+  const sidebar = useAppSidebar(appId, undefined, defaultSidebar, sidebarCookie);
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = () => setNavOpen(false);
   const beside = secondary

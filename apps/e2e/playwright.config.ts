@@ -23,6 +23,9 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: CORE_URL,
+    // Nothing slides: a box that a section still opening moves between the press and the release of a click is not ticked, and the
+    // step fails on a slow machine. Core's pages do without their transitions for anyone who asks for less motion.
+    contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

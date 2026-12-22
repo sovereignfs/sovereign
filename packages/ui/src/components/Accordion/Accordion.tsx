@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { Collapsible } from '../Collapsible/Collapsible';
 import styles from './Accordion.module.css';

@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Alert } from '../Alert/Alert';
 import { Button } from '../Button/Button';

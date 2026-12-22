@@ -1,3 +1,5 @@
+'use client';
+
 import { useActionState } from 'react';
 import { Alert } from '../Alert/Alert';
 import { Button } from '../Button/Button';

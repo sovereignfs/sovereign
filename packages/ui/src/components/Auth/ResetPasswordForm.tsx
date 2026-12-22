@@ -1,3 +1,5 @@
+'use client';
+
 import type { FormEvent } from 'react';
 import { Input } from '../Input/Input';
 import { AuthField } from './AuthField';

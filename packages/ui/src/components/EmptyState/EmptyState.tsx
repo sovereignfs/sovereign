@@ -22,7 +22,7 @@ export function EmptyState({ icon, heading, description, action, className }: Em
       )}
     >
       {icon && (
-        <span className="ui:flex ui:items-center ui:justify-center ui:size-10 ui:rounded-lg ui:bg-muted ui:text-muted-foreground">
+        <span className="ui:flex ui:items-center ui:justify-center ui:size-10 ui:rounded-lg ui:bg-primary/5 ui:text-muted-foreground">
           <Icon name={icon} size="md" aria-hidden={true} />
         </span>
       )}
@@ -30,7 +30,7 @@ export function EmptyState({ icon, heading, description, action, className }: Em
       {description && (
         <p className="ui:m-0 ui:max-w-[36ch] ui:text-sm ui:text-muted-foreground">{description}</p>
       )}
-      {action}
+      {action && <div className="ui:mt-2">{action}</div>}
     </div>
   );
 }

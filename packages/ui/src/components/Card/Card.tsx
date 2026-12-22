@@ -12,7 +12,7 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
 const PADDING: Record<NonNullable<CardProps['padding']>, string> = {
   sm: 'ui:p-3',
   md: 'ui:p-4',
-  lg: 'ui:p-8',
+  lg: 'ui:p-8 ui:phone:p-5',
 };
 
 /** Card — a raised box. `md` is the inset of a list's row and an alert, so that what is in them starts on one line. From shadcn/ui's `card`. */

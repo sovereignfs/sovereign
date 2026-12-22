@@ -28,6 +28,7 @@ reaches into a component's markup should look at.
 
 ### Changed
 
+- A `Card` with `padding="lg"` has 20px inside on a phone, not 32px, and the button of an `EmptyState` stands clear of its text.
 - The sign-in forms' labels look and sit as `FormField`'s do, and the box for the terms is a `Checkbox`'s. The account panels' text is 14px, as other text
   under a heading is, and the open sessions are a `List`.
 - The code of the second step of signing in is an `InputOTP`: its boxes are joined, the arrow keys go between them, and it takes a code that a phone
@@ -54,6 +55,12 @@ reaches into a component's markup should look at.
 
 ### Fixed
 
+- A `Table` wider than a phone made the whole page that wide when a cell held something placed by its position, such as a heading only a
+  screen reader reads.
+- The code of a `RecoveryKit` ran out of its box in a narrow card, and the white behind a `QrCode` was as wide as the form it was in.
+- In the dark theme the track of a `Progress`, the icon's tile in an `EmptyState`, and the empty profile picture and the backup codes of
+  the account panels could not be told from the card they are on.
+- A long word or address in an `Alert` ran out of it.
 - Closing an overlay whose own content took focus first did not end, in Safari above all.
 - On a phone, a row of `Tabs` or `NavTabs` that scrolls starts with the chosen tab in view.
 - `Command` went through its items in the order given and not as grouped, so that the arrow keys jumped about.

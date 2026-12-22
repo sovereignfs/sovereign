@@ -1,6 +1,8 @@
 /* A QR code is read by a camera, not a person, so it is black on white in every theme. */
 .qr {
   display: inline-block;
+  /* Not as wide as the form it is in. */
+  align-self: flex-start;
   padding: var(--sv-space-2);
   border-radius: var(--sv-radius-md);
   background: var(--sv-white);

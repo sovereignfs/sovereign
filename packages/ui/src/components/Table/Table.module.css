@@ -22,6 +22,9 @@
 }
 
 .scrollContainer {
+  /* What is placed by its position in a cell, such as a heading only a screen reader reads, scrolls with the table: without this it
+     stays where the table would have reached, and makes the page that wide. */
+  position: relative;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;

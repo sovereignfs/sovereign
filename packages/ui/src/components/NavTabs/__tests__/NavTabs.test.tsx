@@ -25,9 +25,8 @@ describe('NavTabs', () => {
     const security = screen.getByRole('link', { name: 'Security' });
     expect(profile.getAttribute('href')).toBe('/profile');
     expect(profile.getAttribute('aria-current')).toBe('page');
-    expect(profile.className).toContain('active');
     expect(security.getAttribute('aria-current')).toBeNull();
-    expect(security.className).not.toContain('active');
+    expect(security.className).not.toBe(profile.className);
   });
 
   it('lets the app draw the links, with the props they need', () => {

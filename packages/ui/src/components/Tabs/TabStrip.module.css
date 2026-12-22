@@ -1,0 +1,49 @@
+/* A fade at an end says there is more to that side, and is there only while there is: it follows the scrolling, so what fits is never
+   faded. A browser without scroll-driven animations draws none. */
+@property --tab-strip-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tab-strip-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes tab-strip-fade {
+  from {
+    --tab-strip-start: 0px;
+    --tab-strip-end: 32px;
+  }
+
+  10%,
+  90% {
+    --tab-strip-start: 32px;
+    --tab-strip-end: 32px;
+  }
+
+  to {
+    --tab-strip-start: 32px;
+    --tab-strip-end: 0px;
+  }
+}
+
+.strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--tab-strip-start),
+    black calc(100% - var(--tab-strip-end)),
+    transparent 100%
+  );
+  animation: tab-strip-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}

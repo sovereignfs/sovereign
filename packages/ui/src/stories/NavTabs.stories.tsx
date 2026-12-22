@@ -20,15 +20,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** On a phone the row scrolls, and starts with the current tab in view. */
 export const ManyTabs: Story = {
   args: {
     items: [
-      { label: 'Profile', href: '#profile', active: true },
+      { label: 'Profile', href: '#profile' },
       { label: 'Security', href: '#security' },
       { label: 'Notifications', href: '#notifications' },
       { label: 'Preferences', href: '#preferences' },
       { label: 'Data & Privacy', href: '#data' },
-      { label: 'Sessions', href: '#sessions' },
+      { label: 'Sessions', href: '#sessions', active: true },
     ],
   },
   parameters: { viewport: { defaultViewport: 'mobile' } },
@@ -44,7 +45,6 @@ export const WithCustomLinkRenderer: Story = {
         className={linkProps.className}
         aria-current={linkProps['aria-current']}
         onClick={() => console.log(`client-side navigate to ${item.href}`)}
-        style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit' }}
       >
         {linkProps.children}
       </button>

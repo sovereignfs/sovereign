@@ -12,7 +12,8 @@ before that is recorded.
 
 Components are drawn from shadcn/ui's source, on Base UI. Names and props are the same, so most apps change nothing. Look at these:
 
-- **A test that finds a menu by `role="dialog"`:** on a wide screen a `Menu` is now `role="menu"`, with its `aria-label`.
+- **A test that finds a menu by `role="dialog"`:** on a wide screen a `Menu` is now `role="menu"`, with its `aria-label`. So is a
+  `UserMenu`, on a phone too. A `Menubar` is a `menubar`, and what opens its menus a `menuitem`.
 - **A stylesheet that reaches into a component** (`[class*='panel']`, `[class*='button']`): the class names inside are ours to change, and
   did. A button says what it is in `data-variant` and `data-size`, a dialog in `data-size`.
 - **A menu is no longer drawn where it stands in the page** but in the shell's root, as dialogs are. A stylesheet that reached it through

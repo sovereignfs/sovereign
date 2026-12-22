@@ -1,10 +1,19 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Dialog } from '../Dialog/Dialog';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  optionClass,
+  optionsListClass,
+  optionsNoteClass,
+  searchFieldClass,
+  searchRowClass,
+  useOptions,
+} from '../../lib/options';
+import { cn } from '../../lib/cn';
+import { focusRingInside } from '../../lib/focus';
+import { Surface, surfaceCard, surfaceMove, surfaceWindow } from '../Dialog/Surface';
 import { Icon, type IconName } from '../Icon/Icon';
-import styles from './Command.module.css';
+import { menuLabelClass } from '../Menu/look';
 
 export interface CommandItem {
   id: string;
@@ -36,12 +45,11 @@ function matches(item: CommandItem, query: string): boolean {
 }
 
 /**
- * Command — a ⌘K-style palette. Opened via `Dialog`, which supplies the
- * modal shell (scrim, panel, mobile full-screen sheet, focus handling) —
- * this only adds the search input, filtering, and arrow-key/Enter
- * selection on top of it. Controlled (`open`/`onClose`): the consumer wires
- * up their own global shortcut listener to flip `open` — a DS primitive
- * shouldn't own a document-level keydown listener itself.
+ * Command — a palette of everything the app can do, opened by a key such as ⌘K: a search, and what matches it under it. The app listens for
+ * the key and holds `open`.
+ *
+ * Typing narrows the list, the arrow keys move through it and Enter does what is marked. Escape closes it. From shadcn/ui's `command`, on
+ * the surface `Dialog` stands on. Its top stays where it is while the list gets shorter under it.
  */
 export function Command({
   open,
@@ -51,50 +59,15 @@ export function Command({
   'aria-label': ariaLabel = 'Command palette',
 }: CommandProps) {
   const [query, setQuery] = useState('');
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listId = useId();
 
-  const filtered = useMemo(() => items.filter((item) => matches(item, query)), [items, query]);
-
-  // Reset on every open, and whenever the query narrows/widens the result
-  // set — the top match should always be the one Enter would select.
-  useEffect(() => {
-    setHighlightedIndex(0);
-  }, [query, open]);
-
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      // Dialog mounts its content in the same tick it flips `open`; focus
-      // needs the next paint to land on an element that actually exists.
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [open]);
-
-  function handleKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex((i) => Math.min(i + 1, filtered.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex((i) => Math.max(i - 1, 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const item = filtered[highlightedIndex];
-      if (item) {
-        onClose();
-        item.onSelect();
-      }
-    }
-  }
+  const matching = useMemo(() => items.filter((item) => matches(item, query)), [items, query]);
 
   // Group items in their original order, without moving an item's position
   // relative to its own group even if groups aren't contiguous in `items`.
   const groups = useMemo(() => {
     const order: (string | undefined)[] = [];
     const byGroup = new Map<string | undefined, CommandItem[]>();
-    for (const item of filtered) {
+    for (const item of matching) {
       let bucket = byGroup.get(item.group);
       if (!bucket) {
         bucket = [];
@@ -104,65 +77,122 @@ export function Command({
       bucket.push(item);
     }
     return order.map((group) => ({ group, items: byGroup.get(group) ?? [] }));
-  }, [filtered]);
+  }, [matching]);
 
-  const highlightedId = filtered[highlightedIndex]
-    ? `${listId}-${filtered[highlightedIndex].id}`
-    : undefined;
+  // As they are drawn, which is by group and may not be the order they came in: the arrow keys go down what is seen.
+  const shown = groups.flatMap((group) => group.items);
+
+  const choose = (index: number) => {
+    const item = shown[index];
+    if (!item) return;
+    onClose();
+    item.onSelect();
+  };
+  const { active, setActive, onKeyDown, listId, optionId, field } = useOptions({
+    count: shown.length,
+    choose,
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    setActive(0);
+  }, [open, setActive]);
 
   return (
-    <Dialog open={open} onClose={onClose} aria-label={ariaLabel} size="sm">
-      <div className={styles.root}>
+    <Surface
+      open={open}
+      onClose={onClose}
+      aria-label={ariaLabel}
+      data-slot="command"
+      backdropClassName={surfaceWindow}
+      viewportClassName={cn(
+        surfaceWindow,
+        'ui:items-start ui:justify-center ui:px-4 ui:pt-[15vh] ui:phone:pt-4',
+      )}
+      className={cn(surfaceCard, surfaceMove, 'ui:w-full ui:max-w-[32rem]')}
+    >
+      <div data-overlay-focus className={cn(searchRowClass, 'ui:phone:pe-0')}>
+        <Icon name="search" size="sm" aria-hidden />
         <input
-          ref={inputRef}
           type="text"
           role="combobox"
-          aria-expanded={filtered.length > 0}
+          aria-expanded={shown.length > 0}
           aria-controls={listId}
-          aria-activedescendant={highlightedId}
-          aria-autocomplete="list"
-          className={styles.input}
+          {...field}
+          aria-label={placeholder}
+          className={searchFieldClass}
           placeholder={placeholder}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={handleKeyDown}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
+          onKeyDown={onKeyDown}
         />
-        <ul id={listId} role="listbox" className={styles.list}>
-          {filtered.length === 0 && <li className={styles.empty}>No matching commands.</li>}
-          {groups.map(({ group, items: groupItems }) => (
-            <li key={group ?? '__ungrouped'}>
-              {group && <div className={styles.groupLabel}>{group}</div>}
-              <ul className={styles.groupList}>
-                {groupItems.map((item) => {
-                  const index = filtered.indexOf(item);
-                  const isHighlighted = index === highlightedIndex;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        id={`${listId}-${item.id}`}
-                        type="button"
-                        role="option"
-                        aria-selected={isHighlighted}
-                        className={[styles.item, isHighlighted ? styles.itemHighlighted : '']
-                          .filter(Boolean)
-                          .join(' ')}
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                        onClick={() => {
-                          onClose();
-                          item.onSelect();
-                        }}
-                      >
-                        {item.icon && <Icon name={item.icon} size="sm" aria-hidden />}
-                        {item.label}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        {/* Escape is the way out, and a phone has none. */}
+        <button
+          type="button"
+          aria-label="Close"
+          className={cn(
+            focusRingInside,
+            'ui:not-phone:hidden ui:inline-flex ui:size-touch ui:shrink-0 ui:cursor-pointer ui:items-center ui:justify-center',
+            'ui:rounded-2xl ui:border-0 ui:bg-transparent ui:p-0 ui:text-muted-foreground',
+          )}
+          onClick={onClose}
+        >
+          <Icon name="x" size="sm" aria-hidden />
+        </button>
       </div>
-    </Dialog>
+      {shown.length === 0 && (
+        <p className={cn('ui:m-0', optionsNoteClass)}>No matching commands.</p>
+      )}
+      <div
+        id={listId}
+        role="listbox"
+        aria-label={ariaLabel}
+        className={cn(
+          optionsListClass,
+          'ui:max-h-[min(50vh,360px)]',
+          shown.length === 0 && 'ui:hidden',
+        )}
+      >
+        {groups.map(({ group, items: groupItems }) => (
+          <div key={group ?? ''} role={group ? 'group' : 'none'} aria-label={group}>
+            {group && (
+              <div aria-hidden className={menuLabelClass}>
+                {group}
+              </div>
+            )}
+            {groupItems.map((item) => {
+              const index = shown.indexOf(item);
+              return (
+                <button
+                  key={item.id}
+                  id={optionId(index)}
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={index === active}
+                  className={optionClass(index === active)}
+                  onMouseMove={() => setActive(index)}
+                  onClick={() => choose(index)}
+                >
+                  {item.icon && (
+                    <Icon
+                      name={item.icon}
+                      size="sm"
+                      aria-hidden
+                      className="ui:text-muted-foreground"
+                    />
+                  )}
+                  <span className="ui:min-w-0 ui:truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </Surface>
   );
 }

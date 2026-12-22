@@ -66,12 +66,20 @@ describe('UserMenu', () => {
   it('defaults to the md (36px sidebar) trigger size', () => {
     render(<UserMenu name="Jamie Doe" items={items} />);
     const trigger = screen.getByRole('button', { name: 'Account' });
-    expect(trigger.className).not.toMatch(/triggerSm/);
+    expect(trigger.dataset.size).toBe('md');
   });
 
   it('applies the sm (32px, Header top-bar) trigger size when requested', () => {
     render(<UserMenu name="Jamie Doe" items={items} size="sm" />);
     const trigger = screen.getByRole('button', { name: 'Account' });
-    expect(trigger.className).toMatch(/triggerSm/);
+    expect(trigger.dataset.size).toBe('sm');
+  });
+
+  it('is a menu that says whose account it is', () => {
+    render(<UserMenu name="Jamie Doe" email="jamie@sovereign.local" items={items} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+    const menu = screen.getByRole('menu', { name: 'Account' });
+    const words = document.getElementById(menu.getAttribute('aria-describedby') ?? '');
+    expect(words?.textContent).toContain('jamie@sovereign.local');
   });
 });

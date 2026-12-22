@@ -159,4 +159,22 @@ describe('Command', () => {
     });
     expect(document.activeElement).toBe(screen.getByRole('combobox'));
   });
+
+  it('goes down the groups as they are drawn, whatever order the items came in', () => {
+    const second = vi.fn();
+    const mixed: CommandItem[] = [
+      { id: 'a', label: 'A1', group: 'A', onSelect: vi.fn() },
+      { id: 'b', label: 'B1', group: 'B', onSelect: vi.fn() },
+      { id: 'c', label: 'A2', group: 'A', onSelect: second },
+    ];
+    render(<Command open onClose={vi.fn()} items={mixed} />);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'A1',
+      'A2',
+      'B1',
+    ]);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(second).toHaveBeenCalledOnce();
+  });
 });

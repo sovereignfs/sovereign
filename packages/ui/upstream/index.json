@@ -31,6 +31,15 @@
     "checkbox": {
       "taken": "2026-12-22"
     },
+    "combobox": {
+      "taken": "2026-12-22"
+    },
+    "command": {
+      "taken": "2026-12-22"
+    },
+    "context-menu": {
+      "taken": "2026-12-22"
+    },
     "dialog": {
       "taken": "2026-12-22"
     },
@@ -61,7 +70,13 @@
     "label": {
       "taken": "2026-12-22"
     },
+    "menubar": {
+      "taken": "2026-12-22"
+    },
     "native-select": {
+      "taken": "2026-12-22"
+    },
+    "navigation-menu": {
       "taken": "2026-12-22"
     },
     "pagination": {
@@ -95,6 +110,9 @@
       "taken": "2026-12-22"
     },
     "table": {
+      "taken": "2026-12-22"
+    },
+    "tabs": {
       "taken": "2026-12-22"
     },
     "textarea": {

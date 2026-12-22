@@ -90,6 +90,8 @@ test('§3.17.9: an app with the directory scope searches by name, resolves by su
     .getByRole('button', { name: 'Remove access' })
     .click();
   await uma.page.getByRole('dialog').getByRole('button', { name: 'Remove access' }).click();
+  // The page behind an open dialog is hidden from `getByRole`, so the list says nothing until the dialog has gone.
+  await expect(uma.page.getByRole('dialog')).toHaveCount(0);
   await expect(uma.page.getByRole('listitem').filter({ hasText: 'Notes' })).toHaveCount(0);
   expect((await call('/users?q=ad', directoryToken)).status).toBe(401);
 

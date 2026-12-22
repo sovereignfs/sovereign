@@ -28,6 +28,9 @@ reaches into a component's markup should look at.
 
 ### Changed
 
+- In the dark theme the backgrounds of `Alert`, `Badge`, `StatusBadge`, `SystemBanner` and what else is an error, a warning, a success or
+  news are quiet, dark tints, not strong blocks of colour. The primitives `--sv-red-950`, `--sv-amber-950`, `--sv-green-950` and
+  `--sv-blue-950` are new.
 - A `Card` with `padding="lg"` has 20px inside on a phone, not 32px, and the button of an `EmptyState` stands clear of its text.
 - The sign-in forms' labels look and sit as `FormField`'s do, and the box for the terms is a `Checkbox`'s. The account panels' text is 14px, as other text
   under a heading is, and the open sessions are a `List`.

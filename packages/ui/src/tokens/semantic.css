@@ -149,19 +149,19 @@
 
   --sv-color-focus-ring: var(--sv-grey-100);
 
-  --sv-color-error-surface: var(--sv-red-900);
+  --sv-color-error-surface: var(--sv-red-950);
   --sv-color-error-text: var(--sv-red-200);
   --sv-color-error-border: var(--sv-red-700);
-  --sv-color-warning-surface: var(--sv-amber-900);
+  --sv-color-warning-surface: var(--sv-amber-950);
   --sv-color-warning-text: var(--sv-amber-200);
-  --sv-color-warning-border: var(--sv-amber-800);
-  --sv-color-success-surface: var(--sv-green-900);
+  --sv-color-warning-border: var(--sv-amber-900);
+  --sv-color-success-surface: var(--sv-green-950);
   --sv-color-success-text: var(--sv-green-200);
-  --sv-color-success-border: var(--sv-green-800);
+  --sv-color-success-border: var(--sv-green-900);
 
-  --sv-color-info-surface: var(--sv-blue-900);
+  --sv-color-info-surface: var(--sv-blue-950);
   --sv-color-info-text: var(--sv-blue-100);
-  --sv-color-info-border: var(--sv-blue-800);
+  --sv-color-info-border: var(--sv-blue-900);
 
   --sv-color-syntax-marker: var(--sv-grey-400);
   --sv-color-syntax-heading: var(--sv-red-200);

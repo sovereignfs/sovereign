@@ -16,6 +16,7 @@
   display: flex;
   align-items: flex-end;
   background: var(--sv-color-scrim);
+  backdrop-filter: blur(var(--sv-overlay-blur));
   /* Entrance/exit fade — same two-phase-mount pattern as Dialog (see motion.ts
      and Drawer.tsx). */
   opacity: 0;

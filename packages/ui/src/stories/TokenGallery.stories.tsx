@@ -147,6 +147,7 @@ const SHADOW_TOKENS = [
   '--sv-shadow-hover',
   '--sv-shadow-popover',
   '--sv-shadow-overlay',
+  '--sv-shadow-dialog',
   '--sv-shadow-control',
 ];
 

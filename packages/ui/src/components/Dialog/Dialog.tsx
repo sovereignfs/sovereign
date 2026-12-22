@@ -245,6 +245,7 @@ export function Dialog({
             title={header}
             onClose={onClose}
             secondRow={secondRow}
+            className={[styles.header, flush && styles.headerFlush].filter(Boolean).join(' ')}
             rowClassName={rowClassName}
             titleClassName={titleClassName}
           />
@@ -274,7 +275,7 @@ export function Dialog({
                 `Dialog` has no per-instance override for its own close
                 button. */}
             <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
-              <Icon name="x" size="md" aria-hidden={true} />
+              <Icon name="x" size="sm" aria-hidden={true} />
             </button>
           </>
         )}

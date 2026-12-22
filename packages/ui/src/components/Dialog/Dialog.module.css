@@ -49,6 +49,7 @@
   padding: var(--sv-space-8);
   padding-left: calc(var(--sv-dialog-inset-left, 0px) + var(--sv-space-8));
   background: var(--sv-color-scrim);
+  backdrop-filter: blur(var(--sv-overlay-blur));
   /* Entrance/exit fade. The Dialog component drives this via a two-phase
      mount (see motion.ts) — .scrimOpen is added one frame after mount so this
      transition has somewhere to animate from, and removed (while staying
@@ -68,9 +69,9 @@
   overflow: hidden;
   background: var(--sv-color-surface-raised);
   color: var(--sv-color-text-primary);
-  border: var(--sv-border-width-hairline) solid var(--sv-color-border);
-  border-radius: var(--sv-radius-lg);
-  box-shadow: var(--sv-shadow-overlay);
+  border: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
+  border-radius: var(--sv-radius-2xl);
+  box-shadow: var(--sv-shadow-dialog);
   /* Desktop entrance: fade + gentle scale-up. Same two-phase-mount pattern as
      .scrim above. Mobile overrides this to a slide-up instead (below). */
   opacity: 0;
@@ -113,7 +114,7 @@
      than an intentional scroll affordance. */
   scrollbar-width: thin;
   scrollbar-color: var(--sv-color-border-strong) transparent;
-  padding: var(--sv-space-6);
+  padding: var(--sv-space-4);
   /* This region already supplies the page gutter, so a PageContainer rendered
      inside it stands its own down (see PageContainer.module.css). Without
      this, an overlay plugin — one page tree rendered into both the Dialog and
@@ -211,8 +212,8 @@
 
 .close {
   position: absolute;
-  top: var(--sv-space-3);
-  right: var(--sv-space-3);
+  top: var(--sv-space-2);
+  right: var(--sv-space-2);
   /* 2, not 1: a plugin's own sticky in-body header (e.g. a card detail
      modal's title row) needs to paint above ordinary scrolling content, so
      it sits at z-index: 1 — if `.close` also sat at 1, tree order would
@@ -228,12 +229,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--sv-space-8);
-  height: var(--sv-space-8);
+  width: var(--sv-control-height-sm);
+  height: var(--sv-control-height-sm);
   border: none;
   border-radius: var(--sv-radius-md);
   background: transparent;
-  color: var(--sv-color-text-muted);
+  color: var(--sv-color-text-primary);
   cursor: pointer;
 }
 
@@ -267,9 +268,10 @@
  * (e.g. a flex row with `justify-content: flex-end` for action buttons). */
 .footer {
   flex-shrink: 0;
-  background: var(--sv-color-surface);
+  /* A tint of the text's colour, since the sunken surface is the panel's own colour in the dark theme. */
+  background: color-mix(in srgb, var(--sv-color-text-primary) 3%, transparent);
   border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
-  padding: var(--sv-space-3) var(--sv-space-4);
+  padding: var(--sv-space-4);
 }
 
 /* Mobile: full-screen sheet (RFC 0001 §3, breakpoint unified to 768px per
@@ -286,6 +288,7 @@
   .scrim {
     padding: 0;
     background: transparent;
+    backdrop-filter: none;
     bottom: var(--sv-shell-footer-height, 0);
   }
 
@@ -343,28 +346,54 @@
   }
 }
 
-/* `phone="card"`: the same box on every screen. The close button is level with the title of what is in it, which starts at the card's own
- * gutter with a row of the button's height. */
-.card .close {
-  top: var(--sv-space-6);
-  right: calc(var(--sv-space-6) - (var(--sv-control-height-sm) - var(--sv-icon-size-md)) / 2);
-  width: var(--sv-control-height-sm);
-  height: var(--sv-control-height-sm);
+/* A `header` on a wide screen: one block with the body, with no line between, and the close button as near the corner as where there is
+ * no header. On a phone it stays the bar of a page. `flush` content is regions of its own, and keeps the line. */
+@media not all and (max-width: 768px) {
+  .header {
+    background: transparent;
+  }
+
+  .header:not(.headerFlush) {
+    border-bottom: none;
+  }
+
+  .header:not(.headerFlush) > :first-child {
+    padding: var(--sv-space-2) var(--sv-space-2) var(--sv-space-2) var(--sv-space-4);
+  }
+
+  .header:not(.headerFlush) > :first-child > span {
+    font-size: var(--sv-font-size-md);
+    font-weight: var(--sv-font-weight-medium);
+  }
+
+  .header:not(.headerFlush) button[aria-label='Close'] {
+    width: var(--sv-control-height-sm);
+    height: var(--sv-control-height-sm);
+    margin-right: 0;
+    color: var(--sv-color-text-primary);
+  }
+
+  /* Not nothing: a first field's focus ring is drawn outside it. */
+  .header:not(.headerFlush) + .content {
+    padding-top: var(--sv-space-1);
+  }
 }
 
+/* `phone="card"`: the same box on every screen. */
 @media (max-width: 768px) {
   .scrimCard {
     align-items: flex-start;
     padding: var(--sv-space-4);
     background: var(--sv-color-scrim);
+    backdrop-filter: blur(var(--sv-overlay-blur));
   }
 
   .card {
     height: auto;
     max-height: 100%;
-    border: var(--sv-border-width-hairline) solid var(--sv-color-border);
-    border-radius: var(--sv-radius-lg);
-    box-shadow: var(--sv-shadow-overlay);
+    border: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
+    border-radius: var(--sv-radius-2xl);
+    box-shadow: var(--sv-shadow-dialog);
     background: var(--sv-color-surface-raised);
     opacity: 0;
     transform: scale(0.96);

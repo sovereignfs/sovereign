@@ -1831,6 +1831,10 @@ overlays fill the space between, never cover it.
 | `Sheet`                  | n/a — desktop shows the same content inline (columns/panes) | Full-page slide-in page replacement                                                              | Detail views inside an app (task detail, list edit)                                          |
 | `Menu` (adaptive)        | `Popover`                                                   | `Drawer`                                                                                         | Context / `⋯` action menus                                                                   |
 
+`Dialog`, `FormDialog` and `ConfirmDialog` have one look: a 14px radius, 16px of room, a 16px title, and the buttons in a tinted footer
+under a line. The scrim is light because what is behind it is blurred: a scrim of your own takes both `--sv-color-scrim` and
+`backdrop-filter: blur(var(--sv-overlay-blur))`. A dialog's shadow is `--sv-shadow-dialog`, `none` unless a theme preset sets it.
+
 All overlay components share `--sv-color-scrim` / `--sv-shadow-overlay` tokens,
 the same focus-trap / Esc / scrim-click dismissal convention (`Sheet` has no
 scrim — see its own doc comment), and the two-phase-mount animation described

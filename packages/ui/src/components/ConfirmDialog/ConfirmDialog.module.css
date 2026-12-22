@@ -3,30 +3,31 @@
  * free). Tokens only. */
 
 .dialog {
-  border: none;
-  border-radius: var(--sv-radius-lg);
-  background: var(--sv-color-surface);
-  box-shadow: var(--sv-shadow-overlay);
+  border: var(--sv-border-width-hairline) solid var(--sv-color-border-strong);
+  border-radius: var(--sv-radius-2xl);
+  background: var(--sv-color-surface-raised);
+  box-shadow: var(--sv-shadow-dialog);
   padding: 0;
-  width: 22rem;
+  width: 24rem;
   max-width: calc(100vw - var(--sv-space-8));
 }
 
 .dialog::backdrop {
   background: var(--sv-color-scrim);
+  backdrop-filter: blur(var(--sv-overlay-blur));
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--sv-space-4);
-  padding: var(--sv-space-6);
+  gap: var(--sv-space-2);
+  padding: var(--sv-space-4);
 }
 
 .title {
   margin: 0;
-  font-size: var(--sv-font-size-lg);
-  font-weight: var(--sv-font-weight-semibold);
+  font-size: var(--sv-font-size-md);
+  font-weight: var(--sv-font-weight-medium);
   color: var(--sv-color-text-primary);
 }
 
@@ -48,8 +49,13 @@
 
 .actions {
   display: flex;
-  gap: var(--sv-space-3);
+  flex-wrap: wrap;
+  gap: var(--sv-space-2);
   justify-content: flex-end;
+  padding: var(--sv-space-4);
+  border-top: var(--sv-border-width-hairline) solid var(--sv-color-border);
+  /* As `Dialog`'s footer. */
+  background: color-mix(in srgb, var(--sv-color-text-primary) 3%, transparent);
 }
 
 /* Matches Button's own .button + .md structural rules exactly (padding,

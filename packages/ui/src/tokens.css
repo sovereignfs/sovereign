@@ -4,3 +4,5 @@
 @import './tokens/fonts.css';
 @import './tokens/primitives.css';
 @import './tokens/semantic.css';
+/* The compiled look of the components taken from shadcn/ui (RFC 0013). */
+@import './tokens/components.css';

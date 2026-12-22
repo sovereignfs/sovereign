@@ -64,7 +64,10 @@ Full reference: `docs/design-system.md`. The load-bearing subset:
 - **DS-first placement:** reusable UI/UX capability (interaction hooks,
   overlay surfaces, motion, controls) goes in `packages/ui`, and core consumes
   it. Never implement it locally "to be promoted later".
-- **CSS Modules + CSS custom properties.** No Tailwind, no runtime CSS-in-JS.
+- **CSS Modules + CSS custom properties** in core and apps: no Tailwind there, no
+  runtime CSS-in-JS. Inside `packages/ui`, a component shadcn/ui has is started
+  from its source, with `ui:` Tailwind classes on our tokens (`docs/design-system.md`,
+  "Building a component").
 - **Mobile:** the canonical breakpoint is 768px — use `useIsMobile` /
   `MOBILE_BREAKPOINT_PX` from `@sovereignfs/ui`, never a local number.
   Respect `--sv-touch-target-min` for tap targets.

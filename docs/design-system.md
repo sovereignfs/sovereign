@@ -292,8 +292,9 @@ For a bare control outside `FormField` (e.g. `Input` used standalone), pair it w
 
 1. **Location:** `src/components/<Name>/<Name>.tsx` with a co-located
    `<Name>.module.css` and `<Name>.test.tsx`.
-2. **CSS Modules only.** Style with a `.module.css` file; no inline styles, no
-   CSS-in-JS, no Tailwind.
+2. **Start from shadcn/ui when it has the component** (RFC 0013); see
+   [Taking a component from shadcn/ui](#taking-a-component-from-shadcnui). Otherwise
+   style it with a `.module.css` file: no inline styles, no CSS-in-JS.
 3. **Tokens only.** Every colour, space, and radius value must be a `--sv-*`
    token reference. `pnpm design:tokens:check` (below) enforces this in CI.
    Documented exceptions — fixed `px` values that are legitimately below the
@@ -324,6 +325,25 @@ For a bare control outside `FormField` (e.g. `Input` used standalone), pair it w
    exposes its key props.
 
 `Button` is the reference implementation of all of the above.
+
+### Taking a component from shadcn/ui
+
+1. `pnpm ui:upstream add <name>` keeps shadcn's original in `packages/ui/upstream/`. Copy
+   from it into `src/components/<Name>/`, under our name and our props.
+2. **Classes take the prefix `ui:`** (`ui:flex ui:hover:bg-muted`) and are joined with `cn`
+   from `src/lib/cn`. Remove every `dark:` class: the tokens change with the theme.
+3. **The theme is our tokens** (`packages/ui/tailwind.css`): shadcn's names (`bg-primary`,
+   `text-muted-foreground`, `rounded-lg`) are mapped to them, and Tailwind's palette and
+   breakpoints are switched off. `ui:phone:` is the one breakpoint. A control's height is
+   `ui:h-control-sm`, `-md` or `-lg`, never a number.
+4. **Use the plain element where no behaviour is needed** (a `<button>`, an `<input>`), and
+   Base UI where it is: menus, dialogs, popovers, tabs.
+5. `pnpm generate:ui-styles` compiles the classes into `src/tokens/components.css`, which is
+   committed and which `tokens.css` brings. `pnpm playground` and `pnpm storybook` do it as
+   you save.
+
+`pnpm ui:upstream` says what shadcn has changed since, for you to judge; it changes nothing
+here.
 
 ### Token validation
 

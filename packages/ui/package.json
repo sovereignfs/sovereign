@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/ui",
-  "version": "0.112.0",
+  "version": "0.113.0",
   "type": "module",
   "description": "Sovereign Design System \u2014 design tokens and React components.",
   "keywords": [
@@ -76,7 +76,7 @@
   ],
   "scripts": {
     "build": "tsup",
-    "storybook": "storybook dev -p 6006",
+    "storybook": "tsx ../../scripts/ui-styles.ts -- storybook dev -p 6006",
     "storybook:visual": "storybook dev -p 6100 --ci --quiet",
     "build-storybook": "storybook build --output-dir storybook-static",
     "test:policy": "playwright test --config=playwright.policy.config.ts",
@@ -163,6 +163,7 @@
     "@dnd-kit/sortable": "catalog:",
     "@playwright/test": "catalog:",
     "@sovereignfs/tsconfig": "workspace:*",
+    "@tailwindcss/cli": "^4.3.5",
     "@storybook/addon-a11y": "catalog:storybook",
     "@storybook/addon-themes": "catalog:storybook",
     "@storybook/react-vite": "catalog:storybook",
@@ -171,6 +172,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "cn": "^0.5.2",
     "maplibre-gl": "catalog:",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm": "3.1.0",
@@ -189,7 +191,9 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:storybook",
+    "tailwindcss": "^4.3.5",
     "tsup": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

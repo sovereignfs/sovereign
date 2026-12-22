@@ -96,12 +96,16 @@ Every token is covered by §4 as if stable, because an app can reference any of 
 
 ### 6.1 How they are built
 
-- A component MUST be React, styled with CSS Modules. Tailwind, runtime CSS-in-JS and third-party component frameworks MUST NOT
-  be used.
+- A component MUST be React. One with a counterpart in [shadcn/ui](https://ui.shadcn.com/) is started from its source (RFC 0013), its
+  behaviour from Base UI and its look from Tailwind classes; one that is ours alone is styled with CSS Modules. Runtime CSS-in-JS and
+  any other component library MUST NOT be used.
+- **Tailwind stays inside this package.** Its classes carry the prefix `ui:` and name only what our tokens give; they are compiled here
+  into the stylesheet `tokens.css` brings, outside any cascade layer. Core and apps MUST NOT need Tailwind, and MUST NOT write an `ui:`
+  class: those are internal, as a CSS Modules class is (§2). `dark:` MUST NOT be used, since the tokens change with the theme (§5).
+- What is taken from shadcn MUST be recorded, with the original kept (`packages/ui/upstream/`), so that its later changes can be seen.
 - A component MUST work in a Server Component unless it needs state or a browser API, in which case it says `'use client'`.
-  The published bundle is one module, so it says `'use client'` as a whole (its first statement): a Server Component imports any
-  component from the package directly and passes it data and children, and each still renders on the server. In this repository,
-  where core builds from `src/`, each file says it for itself.
+  The package is published file by file, each saying it for itself, so a page loads the components it uses and one that needs no
+  browser stays on the server.
 - A client component MUST NOT read a browser global in a `useState` initializer or in render.
 - A component MUST NOT fetch anything, or depend on an asset at a path of the app's.
 - There is one mobile breakpoint, `768px`, `MOBILE_BREAKPOINT_PX`. A component MUST NOT use another.
@@ -135,7 +139,8 @@ Every component MUST have a story, and tests of what it does. Every component an
 
 ## 7. Dependencies
 
-- The package MUST have no runtime `dependencies`.
+- Its runtime `dependencies` MUST be only what the components from shadcn stand on: `@base-ui/react`, `class-variance-authority` and
+  `cn` (RFC 0013). Tailwind is a tool of the build and MUST NOT be one.
 - It MUST depend on no other Sovereign package, on no framework such as Next.js, and MUST work in any React app.
 - Its peer dependencies are `react` and `react-dom` at version 19. Anything else MUST be an optional peer, needed only by the
   components that use it, as `@dnd-kit` is for reordering and `maplibre-gl` for the map (which has an entry of its own,
@@ -156,17 +161,18 @@ could use it unchanged.
 
 ## 9. How this is held
 
-| Rule                                                                                                                                                                       | Held by                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Tokens resolve, and no colour literals                                                                                                                                     | `pnpm design:tokens:check`                         |
-| What a tarball holds, and its entry points                                                                                                                                 | `pnpm packages:check`                              |
-| The stable list exists; providers, dependencies and imports (§3, §6.3, §7)                                                                                                 | `scripts/__tests__/design-system-spec.test.ts`     |
-| One breakpoint (§6.1)                                                                                                                                                      | `scripts/__tests__/design-system-audit.test.ts`    |
-| Focus rings, reduced motion, control heights, transition times, typeface, fixed colours, hover behind `(hover: hover)`, a story and tests for every component (§6.2, §6.4) | `scripts/__tests__/design-system-audit.test.ts`    |
-| A modal overlay takes focus and returns it (§6.2)                                                                                                                          | `packages/ui/src/__tests__/overlay-focus.test.tsx` |
-| Accessibility of what stories show                                                                                                                                         | Storybook's a11y checks                            |
-| Stories bundle                                                                                                                                                             | `pnpm build-storybook`, in CI                      |
-| Versioning (§4), §5's rules on use, and §6                                                                                                                                 | Review                                             |
+| Rule                                                                                                                                                                       | Held by                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Tokens resolve, and no colour literals                                                                                                                                     | `pnpm design:tokens:check`                                          |
+| What a tarball holds, and its entry points                                                                                                                                 | `pnpm packages:check`                                               |
+| The stable list exists; providers, dependencies and imports (§3, §6.3, §7)                                                                                                 | `scripts/__tests__/design-system-spec.test.ts`                      |
+| One breakpoint (§6.1)                                                                                                                                                      | `scripts/__tests__/design-system-audit.test.ts`                     |
+| Focus rings, reduced motion, control heights, transition times, typeface, fixed colours, hover behind `(hover: hover)`, a story and tests for every component (§6.2, §6.4) | `scripts/__tests__/design-system-audit.test.ts`                     |
+| A modal overlay takes focus and returns it (§6.2)                                                                                                                          | `packages/ui/src/__tests__/overlay-focus.test.tsx`                  |
+| Accessibility of what stories show                                                                                                                                         | Storybook's a11y checks                                             |
+| Each file that needs a browser says `'use client'`; Tailwind only here, prefixed, on tokens, with no `dark:`; the compiled stylesheet is current (§6.1)                    | `scripts/__tests__/design-system-spec.test.ts`, `ui-styles.test.ts` |
+| Stories bundle                                                                                                                                                             | `pnpm build-storybook`, in CI                                       |
+| Versioning (§4), §5's rules on use, and §6                                                                                                                                 | Review                                                              |
 
 A rule held only by review is still a rule. It SHOULD gain a check when one is practical.
 
@@ -209,6 +215,7 @@ typed, names where the download posts, and says how to look again.
 
 | Date       | Change                                                                                                                                                                                                                                                                 |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | §6.1, §7, §9: components from shadcn/ui on Base UI, Tailwind inside the package, three runtime dependencies, and a package published file by file (RFC 0013).                                                                                                          |
 | 2026-10-30 | First draft. Breaking changes are a minor bump until `1.0.0`, and everything is experimental unless listed as stable.                                                                                                                                                  |
 | 2026-10-30 | §6.2: focus is trapped and returned by a modal overlay, and a non-modal one takes none. §9: the audit test. §10: nothing the checks can read is left, the three exports that look specific to one app are named, and `NavTabs` and `SplitPane` use the one breakpoint. |
 | 2026-11-16 | §10: a locked state and the recovery kit, specified and not built (core-app §5).                                                                                                                                                                                       |

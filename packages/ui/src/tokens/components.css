@@ -1,0 +1,20 @@
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+:where([class*='ui:']) {
+  box-sizing: border-box;
+  border: 0 solid var(--sv-color-border);
+}
+:where(button[class*='ui:'], input[class*='ui:'], textarea[class*='ui:'], select[class*='ui:']) {
+  margin: 0;
+  padding: 0;
+  background-color: transparent;
+  color: inherit;
+}
+:where(a[class*='ui:']) {
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*='ui:'] {
+    transition: none;
+    animation: none;
+  }
+}

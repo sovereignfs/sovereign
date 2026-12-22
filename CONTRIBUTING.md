@@ -300,6 +300,9 @@ pull requests with a pointer to the commits. Some updates need more than the loc
   (`SV_CAPTURE_AUTH_STORE=1 pnpm vitest run auth-store.capture` in `apps/core`) and keep it beside
   the older captures; run `pnpm test:db` on every dialect and `pnpm e2e`. `@sovereignfs/auth`
   takes a minor (an app moves its better-auth with it), and the toolkit a minor for the template.
+- **shadcn/ui** is no dependency: `@sovereignfs/ui` holds copies. `pnpm ui:upstream` shows what
+  changed there since each was taken; carry over what is worth it, then `pnpm ui:upstream accept
+<name>`. An update of Tailwind or `cn` is followed by `pnpm generate:ui-styles`.
 - **lucide** changes the icons `@sovereignfs/ui` ships: run `pnpm generate:icons`, review the
   whole diff and release `ui` if a drawing changed.
 - **A published package's dependency ranges** (the SDK's `jose` and `openid-client`, say) are

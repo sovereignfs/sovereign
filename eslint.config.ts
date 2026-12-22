@@ -20,6 +20,9 @@ export default defineConfig(
       'tools/create/template/**',
       '.claude/worktrees/**',
       '.remember/**',
+      // Written by `pnpm generate:ui-styles`, and shadcn's files kept as they are.
+      'packages/ui/src/lib/cn-tables.ts',
+      'packages/ui/upstream/**',
     ],
   },
 

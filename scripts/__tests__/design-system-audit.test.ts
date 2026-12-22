@@ -50,6 +50,14 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
     'The knob of a switch that is off, on a grey that is dark enough in both themes.',
 };
 
+/** What the components from shadcn/ui are drawn with (RFC 0013): one stylesheet, held to the same rules. */
+const compiledGaps = (): Gap[] => {
+  const css = read(path.join(src, 'tokens/components.css'));
+  return [hoverGaps, motionGaps, breakpointGaps, speedGaps, fixedColourGaps].flatMap((check) =>
+    check('components.css', css),
+  );
+};
+
 const gaps = (): Gap[] => [
   ...components.flatMap((name) => {
     const dir = path.join(src, 'components', name);
@@ -65,6 +73,7 @@ const gaps = (): Gap[] => [
       ...heightGaps(name, css),
     ];
   }),
+  ...compiledGaps(),
   ...storyGaps(components, files),
   ...testGaps(components, files),
 ];

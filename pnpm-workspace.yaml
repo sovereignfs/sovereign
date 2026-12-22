@@ -122,6 +122,8 @@ auditConfig:
 # esbuild (via tsx) needs its postinstall to link the platform binary.
 # simple-git-hooks is declined: the root `prepare` script installs the git hooks
 # explicitly, so the dependency's own postinstall is redundant.
+# @parcel/watcher (Tailwind's compiler, watching) is declined: it ships built binaries.
 allowBuilds:
   esbuild: true
   simple-git-hooks: false
+  '@parcel/watcher': false

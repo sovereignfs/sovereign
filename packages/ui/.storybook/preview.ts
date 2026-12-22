@@ -4,6 +4,7 @@ import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import '../src/tokens/fonts.css';
 import '../src/tokens/primitives.css';
 import '../src/tokens/semantic.css';
+import '../src/tokens/components.css';
 import '../src/tokens/theme-presets.css';
 import './preview-globals.css';
 import { THEME_PRESETS, type ThemePresetName } from '../src/tokens/theme-presets';

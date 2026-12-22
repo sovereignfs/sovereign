@@ -16,6 +16,7 @@ import {
   type WidthId,
   viewAt,
 } from '../catalogue';
+import { MOVED, type ScreenWindow } from './Navigator';
 import { chooseTheme, currentTheme, type Theme } from './theme';
 import styles from './Workbench.module.css';
 
@@ -59,19 +60,33 @@ function Bench(view: View) {
   };
   const go = (change: Partial<View>) => router.push(addressWith(change));
 
-  // The framed page follows the toolbar here, and the toolbar follows the page when one of its links is followed (`onLoad`). Its first
+  // The framed page follows the toolbar here, and the toolbar follows the page when one of its links is followed (`MOVED`, and `onLoad` for a page load). Its first
   // address is the element's; later ones are given to its window only when it is somewhere else, so that neither loads it twice.
   const src = addressOf(screen, state);
   const [first] = useState(src);
   useEffect(() => {
-    const shown = frame.current?.contentWindow?.location;
-    if (shown && viewAt(shown) && shown.pathname + shown.search !== src) shown.replace(src);
+    const framed: ScreenWindow | null | undefined = frame.current?.contentWindow;
+    const shown = framed?.location;
+    if (!shown || !viewAt(shown) || shown.pathname + shown.search === src) return;
+    if (framed.playgroundGo) framed.playgroundGo(src);
+    else shown.replace(src);
   }, [src]);
   const followPage = () => {
     const shown = frame.current?.contentWindow?.location;
     const at = shown && viewAt(shown);
     if (at && (at.screen !== screen || at.state !== state)) router.replace(addressWith(at));
   };
+
+  // The listener is made once and calls the function of the latest render.
+  const follow = useRef(followPage);
+  useEffect(() => {
+    follow.current = followPage;
+  });
+  useEffect(() => {
+    const moved = () => follow.current();
+    window.addEventListener(MOVED, moved);
+    return () => window.removeEventListener(MOVED, moved);
+  }, []);
 
   const px = WIDTH_LIST.find((each) => each.id === width)?.px;
   return (

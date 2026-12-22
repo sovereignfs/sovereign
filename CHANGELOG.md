@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.150.0] - 2026-12-22
+
+### Changed
+
+- The design system is prepared to take its common components from shadcn/ui (`@sovereignfs/ui` 0.113.0, whose
+  [changelog](packages/ui/CHANGELOG.md) has the detail). Nothing in core looks or behaves differently.
+
 ## [0.149.0] - 2026-12-22
 
 ### Added

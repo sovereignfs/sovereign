@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.149.0 · **Last updated:** 2026-12-22
+**Version:** 0.150.0 · **Last updated:** 2026-12-22
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -479,10 +479,10 @@ workstream [0014](docs/workstreams/0014-shadcn-base.md)
 
 | Version | Priority | Task                                                        | Status | Epic task                          |
 | ------- | -------- | ----------------------------------------------------------- | ------ | ---------------------------------- |
-| —       | 1        | The rules allow it                                          | 📋     | [23.1](docs/epics/shadcn-base.md)  |
-| —       | 2        | The package is built file by file                           | 📋     | [23.2](docs/epics/shadcn-base.md)  |
-| —       | 3        | Tailwind, compiled inside the package                       | 📋     | [23.3](docs/epics/shadcn-base.md)  |
-| —       | 4        | Before, measured and photographed                           | 📋     | [23.4](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 1        | The rules allow it                                          | ✅     | [23.1](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 2        | The package is built file by file                           | ✅     | [23.2](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 3        | Tailwind, compiled inside the package                       | ✅     | [23.3](docs/epics/shadcn-base.md)  |
+| 0.150.0 | 4        | Before, measured and photographed                           | ✅     | [23.4](docs/epics/shadcn-base.md)  |
 | —       | 5        | The pilot: `Button`, `Input`, `FormField`, `Menu`, `Dialog` | 📋     | [23.5](docs/epics/shadcn-base.md)  |
 | —       | 6        | Controls                                                    | 📋     | [23.6](docs/epics/shadcn-base.md)  |
 | —       | 7        | Display `[parallel]`                                        | 📋     | [23.7](docs/epics/shadcn-base.md)  |

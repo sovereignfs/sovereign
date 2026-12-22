@@ -17,6 +17,10 @@ Components are drawn from shadcn/ui's source, on Base UI. Names and props are th
   did. A button says what it is in `data-variant` and `data-size`, a dialog in `data-size`.
 - **A menu is no longer drawn where it stands in the page** but in the shell's root, as dialogs are. A stylesheet that reached it through
   an ancestor does not any more.
+- **A `ConfirmDialog` is no longer a `<dialog>` element.** A test that looks for `dialog[open]`, or stands in for `showModal`, looks for
+  `role="dialog"` instead and needs no stand-in. What is behind an open overlay is hidden from a screen reader, and so from `getByRole`.
+- **A `Tooltip` draws its bubble only while it is shown**, in the shell's root. Its words are always in the page, hidden, as
+  `role="tooltip"`. It does not open under a finger.
 - **A `Checkbox` given no `id` has one made for it,** and no longer `checkbox-` with its label. Give it an `id` if something looks for it.
 - **Two packages install with it:** `@base-ui/react` and `class-variance-authority`.
 

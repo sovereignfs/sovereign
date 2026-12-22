@@ -1,20 +1,12 @@
 'use client';
 
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
-import {
-  type KeyboardEvent,
-  type ReactElement,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { type KeyboardEvent, type ReactElement, type RefObject, useEffect, useRef } from 'react';
 import { useIsMobile } from '../../hooks';
 import {
   claimEscape,
+  GiveFocusBack,
   OVERLAY_FOCUSABLE_SELECTOR,
-  returnFocus,
-  setFocusReturn,
   useOverlayPortalTarget,
   useOverlayStack,
 } from '../../overlay-shell';
@@ -198,32 +190,14 @@ function FloatingItem({ entry, choose }: { entry: MenuItem; choose: () => void }
   );
 }
 
-/** Runs once the menu is in the page. Opened from the keyboard, it starts on its first item; otherwise focus is on the menu itself. */
-function OnOpening({
-  popupRef,
-  opener,
-}: {
-  popupRef: RefObject<HTMLDivElement | null>;
-  opener: () => HTMLElement | null;
-}) {
-  const shown = useRef<HTMLDivElement>(null);
+/** Opened from the keyboard, the menu starts on its first item; otherwise focus is on the menu itself. */
+function StartOnFirstItem({ popupRef }: { popupRef: RefObject<HTMLDivElement | null> }) {
   useEffect(() => {
-    const popup = popupRef.current;
-    if (!popup) return;
-    shown.current = popup;
-    setFocusReturn(popup, opener);
-    if (document.activeElement?.matches(':focus-visible')) {
-      popup.querySelector<HTMLElement>('[role^="menuitem"]:not([data-disabled])')?.focus();
-    }
-    // Only on opening: `opener` is a new function on every render, and reads a ref.
-  }, []);
-  // The end of a layout effect comes before the start of an overlay that an item opened, which asks where focus is going back to.
-  useLayoutEffect(
-    () => () => {
-      if (shown.current) returnFocus(shown.current, opener());
-    },
-    [],
-  );
+    if (!document.activeElement?.matches(':focus-visible')) return;
+    popupRef.current
+      ?.querySelector<HTMLElement>('[role^="menuitem"]:not([data-disabled])')
+      ?.focus();
+  }, [popupRef]);
   return null;
 }
 
@@ -304,7 +278,7 @@ export function Menu({
             <MenuPrimitive.Popup
               ref={popupRef}
               aria-label={ariaLabel}
-              // `OnOpening` gives it back.
+              // `GiveFocusBack` does.
               finalFocus={false}
               className={
                 'ui:max-h-[var(--available-height)] ui:max-w-[var(--available-width)] ui:overflow-y-auto ui:overscroll-contain ui:p-1 ' +
@@ -314,7 +288,8 @@ export function Menu({
               }
               style={{ width: width === 'trigger' ? 'var(--anchor-width)' : width }}
             >
-              <OnOpening popupRef={popupRef} opener={opener} />
+              <GiveFocusBack panelRef={popupRef} opener={opener} />
+              <StartOnFirstItem popupRef={popupRef} />
               {items.map((entry, index) => {
                 // The list does not reorder while it is open, so an index will do for a key.
                 if (entry.type === 'separator') {

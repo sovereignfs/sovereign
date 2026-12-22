@@ -1,9 +1,10 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
-import { registerOpenOverlay, unregisterOpenOverlay } from '../../overlay-shell';
+import { type ReactNode, useId } from 'react';
+import { cn } from '../../lib/cn';
 import { Button } from '../Button/Button';
-import styles from './ConfirmDialog.module.css';
+import { buttonClass } from '../Button/variants';
+import { Surface, surfaceCard, surfaceMove } from '../Dialog/Surface';
 
 export interface ConfirmDialogProps {
   /** Whether the dialog is shown. */
@@ -33,18 +34,8 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * ConfirmDialog — a small, content-sized confirm/cancel prompt. Deliberately
- * NOT built on `Dialog`, which is a fixed-size box by design (so switching
- * views inside it never resizes the panel) — a confirm prompt is the opposite
- * case, sized to its message. Built on the native `<dialog>` element instead,
- * same as the pattern this component replaces (duplicated across the account
- * and console plugins): top-layer rendering and `::backdrop` come from the
- * browser for free, which is what makes a confirm opened *from inside*
- * another overlay (Dialog, Sheet) reliably stack above it without a manual
- * z-index scheme.
- *
- * Same presentation on desktop and mobile — a small centered card, not a
- * full-screen sheet (unlike Dialog/Sheet, which do fork by viewport).
+ * ConfirmDialog — a question with two answers, as tall as its message, in the middle of the window on every screen. It is over anything
+ * else that is open, so any overlay may ask one, and starts on the safe answer. From shadcn/ui's `alert-dialog`.
  */
 export function ConfirmDialog({
   open,
@@ -58,93 +49,66 @@ export function ConfirmDialog({
   pending = false,
   error,
 }: ConfirmDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  // Registers into the same open-overlay stack Dialog/Drawer/Sheet use
-  // (overlay-shell.ts) purely so a Dialog this ConfirmDialog was opened
-  // from inside of knows it is no longer the topmost overlay, and defers
-  // Escape to this one instead of closing itself. ConfirmDialog does not
-  // otherwise adopt useOverlayFocusCapture/useOverlayScrollLock/
-  // useOverlayKeyboardTrap — see this component's own doc comment for why
-  // it stays on the native <dialog> element for everything else.
-  useEffect(() => {
-    if (!open) return;
-    const id = registerOpenOverlay();
-    return () => unregisterOpenOverlay(id);
-  }, [open]);
-
-  useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    if (open) el.showModal();
-    else el.close();
-  }, [open]);
-
-  // The native <dialog> fires its own 'close' event on Esc (built-in, no
-  // listener needed for that) and whenever .close() runs — including the
-  // effect above reacting to `open` going false. Listening for it here is
-  // what makes Esc call the caller's onClose without a manual keydown handler.
-  // It is also the SINGLE call site for onClose: Cancel and backdrop-click
-  // below call dialogRef.current?.close() rather than onClose directly, so
-  // every dismissal path funnels through this one 'close' listener. Calling
-  // onClose directly from those handlers used to double-fire it — the
-  // consumer's onClose sets `open` to false as documented, which re-runs the
-  // effect above, which calls el.close() again, firing this same 'close'
-  // listener a second time for what the user experienced as one click.
-  useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    const handleClose = () => onClose();
-    el.addEventListener('close', handleClose);
-    return () => el.removeEventListener('close', handleClose);
-  }, [onClose]);
-
+  const messageId = useId();
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog
-      ref={dialogRef}
-      className={styles.dialog}
+    <Surface
+      open={open}
+      onClose={onClose}
+      layer="over"
+      data-slot="confirm-dialog"
       aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) dialogRef.current?.close();
-      }}
+      aria-describedby={messageId}
+      backdropClassName="ui:inset-0"
+      viewportClassName="ui:inset-0 ui:items-center ui:justify-center ui:p-4"
+      className={cn(
+        'ui:w-[24rem] ui:max-w-full ui:max-h-full ui:text-card-foreground',
+        surfaceCard,
+        surfaceMove,
+      )}
     >
-      <div className={styles.body}>
-        <h2 className={styles.title}>{title}</h2>
-        <div className={styles.message}>{message}</div>
-        {error && <p className={styles.error}>{error}</p>}
-      </div>
-      <div className={styles.actions}>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => dialogRef.current?.close()}
-          disabled={pending}
+      <div className="ui:flex ui:min-h-0 ui:flex-col ui:gap-2 ui:overflow-y-auto ui:p-4">
+        <h2 className="ui:m-0 ui:text-base ui:font-medium ui:text-foreground ui:[overflow-wrap:anywhere]">
+          {title}
+        </h2>
+        <div
+          id={messageId}
+          className="ui:text-sm ui:text-muted-foreground ui:[overflow-wrap:anywhere]"
         >
+          {message}
+        </div>
+        {error && (
+          <p
+            role="alert"
+            className="ui:m-0 ui:rounded-sm ui:border ui:border-destructive-border ui:bg-destructive-surface ui:px-3 ui:py-2 ui:text-xs ui:text-destructive"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+      <div
+        data-overlay-focus
+        className="ui:flex ui:shrink-0 ui:flex-wrap ui:justify-end ui:gap-2 ui:border-t ui:border-border ui:bg-tint ui:p-4"
+      >
+        <Button variant="secondary" onClick={onClose} disabled={pending}>
           {cancelLabel}
         </Button>
         {destructive ? (
-          // A solid red fill, not Button's own `destructive` variant (an
-          // outlined/ghost style meant for lower-emphasis placements) — a
-          // confirm action should read as strongly as `Button`'s primary
-          // variant does. Uses the same --sv-color-error-solid /
-          // -text-on-error tokens the codebase already introduced for this
-          // exact "reads as a filled action button, not a tinted status
-          // surface" case (see semantic.css).
           <button
             type="button"
-            className={styles.destructiveConfirm}
+            data-slot="button"
+            data-variant="destructive-solid"
+            className={buttonClass({ variant: 'destructive-solid', size: 'md' })}
             onClick={onConfirm}
             disabled={pending}
           >
             {confirmLabel}
           </button>
         ) : (
-          <Button type="button" variant="primary" onClick={onConfirm} disabled={pending}>
+          <Button onClick={onConfirm} disabled={pending}>
             {confirmLabel}
           </Button>
         )}
       </div>
-    </dialog>
+    </Surface>
   );
 }

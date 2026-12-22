@@ -27,6 +27,9 @@ const variants = cva(
           'ui:border-transparent ui:bg-transparent ui:text-foreground ui:hover:not-disabled:bg-muted ui:active:not-disabled:bg-muted-pressed',
         destructive:
           'ui:bg-transparent ui:text-destructive ui:border-destructive-border ui:hover:not-disabled:bg-destructive-surface ui:active:not-disabled:bg-destructive-pressed',
+        /** Filled, for the button that does it in `ConfirmDialog`. `Button` does not offer it: beside other buttons it would shout. */
+        'destructive-solid':
+          'ui:border-transparent ui:bg-destructive-solid ui:text-destructive-solid-foreground ui:hover:not-disabled:bg-destructive-solid-hover ui:active:not-disabled:bg-destructive-solid-pressed',
       },
       size: {
         sm: 'ui:min-h-control-sm ui:font-medium',

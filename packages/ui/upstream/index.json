@@ -4,6 +4,9 @@
     "alert": {
       "taken": "2026-12-22"
     },
+    "alert-dialog": {
+      "taken": "2026-12-22"
+    },
     "aspect-ratio": {
       "taken": "2026-12-22"
     },
@@ -31,6 +34,9 @@
     "dialog": {
       "taken": "2026-12-22"
     },
+    "drawer": {
+      "taken": "2026-12-22"
+    },
     "dropdown-menu": {
       "taken": "2026-12-22"
     },
@@ -38,6 +44,9 @@
       "taken": "2026-12-22"
     },
     "field": {
+      "taken": "2026-12-22"
+    },
+    "hover-card": {
       "taken": "2026-12-22"
     },
     "input": {
@@ -58,6 +67,9 @@
     "pagination": {
       "taken": "2026-12-22"
     },
+    "popover": {
+      "taken": "2026-12-22"
+    },
     "progress": {
       "taken": "2026-12-22"
     },
@@ -67,7 +79,13 @@
     "separator": {
       "taken": "2026-12-22"
     },
+    "sheet": {
+      "taken": "2026-12-22"
+    },
     "slider": {
+      "taken": "2026-12-22"
+    },
+    "sonner": {
       "taken": "2026-12-22"
     },
     "spinner": {
@@ -83,6 +101,9 @@
       "taken": "2026-12-22"
     },
     "toggle-group": {
+      "taken": "2026-12-22"
+    },
+    "tooltip": {
       "taken": "2026-12-22"
     }
   }

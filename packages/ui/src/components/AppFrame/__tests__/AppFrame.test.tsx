@@ -116,13 +116,11 @@ describe('AppFrame on a phone', () => {
       '/l/a',
     );
     fireEvent.click(within(drawer).getByRole('link', { name: 'Groceries' }));
-    expect(screen.getByRole('button', { name: 'Lists' }).getAttribute('aria-expanded')).toBe(
-      'false',
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Lists' }));
-    expect(screen.getByRole('button', { name: 'Lists' }).getAttribute('aria-expanded')).toBe(
-      'true',
-    );
+    // Hidden from a screen reader while the drawer is open, and in sight all the same.
+    const middle = screen.getByRole('button', { name: 'Lists', hidden: true });
+    expect(middle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(middle);
+    expect(middle.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('leaves the middle button to the app when it says what it opens', async () => {

@@ -1,17 +1,9 @@
 'use client';
 
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { useMountTransition, usePrefersReducedMotion } from '../../motion';
-import {
-  OVERLAY_MOTION_DURATION_MS,
-  useOverlayFocusCapture,
-  useOverlayKeyboardTrap,
-  useOverlayPortalTarget,
-  useOverlayScrollLock,
-} from '../../overlay-shell';
+import { cn } from '../../lib/cn';
+import { Surface, surfaceMove } from '../Dialog/Surface';
 import { OverlayHeader } from '../OverlayHeader/OverlayHeader';
-import styles from './Drawer.module.css';
 
 export interface DrawerProps {
   /** Whether the drawer is shown. When false, nothing renders. */
@@ -34,38 +26,19 @@ export interface DrawerProps {
   children: ReactNode;
 }
 
-// Downward drag distance (px) past which releasing dismisses the drawer
-// instead of snapping back open. Distance-only, no velocity tracking — matches
-// the swipe-to-reveal gesture already established in consuming plugins (see
-// the mobile design-system plan), not a separate technique invented here.
+// How far down the handle is drawn before letting go closes the drawer, in pixels.
 const SWIPE_DISMISS_THRESHOLD_PX = 100;
 
+/** Over a phone's footer, where the frame has one, so that the panel is not behind it. */
+const ABOVE_FOOTER = 'ui:inset-0 ui:bottom-[var(--sv-shell-footer-height,0)]';
+
 /**
- * Drawer — a dismissable bottom-sheet panel. Used by the mobile shell for
- * plugin navigation; also available to plugins for any bottom-up surface.
+ * Drawer — a panel from the bottom of the window, over a scrim: a phone's menu, a picker, a short list. Escape, a press on the scrim and
+ * drawing its handle down each call `onClose`.
  *
- * Behaviour: Esc, scrim click, or dragging the grab handle down past
- * `SWIPE_DISMISS_THRESHOLD_PX` all dismiss; focus moves to the first
- * focusable element on open and is restored on close; Tab is trapped within
- * the panel. The panel respects `env(safe-area-inset-bottom)` so it clears
- * the home indicator in standalone/fullscreen mode. Shares dismissal
- * conventions and tokens (`--sv-color-scrim`, `--sv-shadow-overlay`) with
- * `Dialog`.
- *
- * Animated open/close: slides up from the bottom, scrim fades. The `open`/
- * `onClose` API is unchanged — closing stays mounted internally for the exit
- * transition before actually unmounting; `prefers-reduced-motion: reduce`
- * collapses it to near-instant.
- *
- * The grab handle is the *only* drag-initiation region (not the whole panel)
- * — dragging from body content would fight that content's own internal
- * scroll, the same reasoning behind the tasks plugin's edge-zone-only
- * swipe-to-reveal technique.
- *
- * Renders through a portal into the shell root, like `Dialog` — see
- * `useOverlayPortalTarget`. The panel supplies no padding of its own: content
- * that needs a gutter brings it (the pattern `DatePicker`'s own `.drawerBody`
- * already follows).
+ * Only the handle is drawn: a drag that starts in the content scrolls the content. The panel clears the home indicator, and gives no
+ * padding: content that needs a gutter brings it. Look from shadcn/ui's `drawer`. The drag is ours: Base UI's drawer would add its
+ * snap points and nested stacks to every page that has a menu.
  */
 export function Drawer({
   open,
@@ -76,116 +49,70 @@ export function Drawer({
   children,
 }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
-  const { mounted, phase } = useMountTransition(
-    open,
-    reducedMotion ? 0 : OVERLAY_MOTION_DURATION_MS,
-  );
-  // Tracks an in-progress handle drag. Kept in a ref (not state) so pointermove
-  // updates the DOM directly at 60fps instead of re-rendering on every event —
-  // same technique as the tasks plugin's swipe-to-reveal rows.
   const dragStartY = useRef<number | null>(null);
-  const portalTarget = useOverlayPortalTarget();
 
-  useOverlayScrollLock(mounted);
-  // Gated on `mounted` (the panel is in the DOM) and the portal target, not on `open`: when `open` flips true the panel is
-  // not rendered until the next commit, so a capture keyed on `open` would run against a null ref and leave focus on
-  // whatever opened it. Focus goes back when the panel unmounts, after its exit animation.
-  useOverlayFocusCapture(panelRef, mounted && portalTarget !== null);
-  useOverlayKeyboardTrap(panelRef, open, onClose);
-
-  // Swipe-down-to-dismiss, initiated only from the grab handle (see the
-  // component doc comment for why not the whole panel). Drags the panel
-  // directly via inline style while active (transition: none, so it tracks
-  // the finger 1:1 with no lag) and lets go on release: clearing the inline
-  // transform in the same commit that re-enables the CSS transition makes
-  // the panel animate from wherever the drag ended to its resolved position
-  // — open (snap back) or closed (the exit transition, same as a
-  // programmatic close) — rather than jump-cutting there. Same technique as
-  // the tasks plugin's row swipe-to-reveal.
-  function handleHandlePointerDown(e: ReactPointerEvent) {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragStartY.current = e.clientY;
+  function startDrag(event: ReactPointerEvent) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStartY.current = event.clientY;
   }
 
-  function handleHandlePointerMove(e: ReactPointerEvent) {
-    const startY = dragStartY.current;
-    if (startY === null) return;
-    const dy = Math.max(0, e.clientY - startY); // upward drag has no effect — already fully open
+  // Straight onto the element, with no transition: it is under the finger, and a render for each move would lag behind.
+  function drag(event: ReactPointerEvent) {
     const panel = panelRef.current;
-    if (!panel) return;
+    if (dragStartY.current === null || !panel) return;
     panel.style.transition = 'none';
-    panel.style.transform = `translateY(${dy}px)`;
+    panel.style.transform = `translateY(${Math.max(0, event.clientY - dragStartY.current)}px)`;
   }
 
-  // Releases the drag and resolves it to open (snap back) or closed, based on
-  // distance. Shared by pointerup (a completed gesture) and pointercancel
-  // (the browser took the gesture away, e.g. for a system gesture) — cancel
-  // always snaps back rather than honoring the distance, since it wasn't a
-  // deliberate release.
-  function releaseDrag(e: ReactPointerEvent, honorDistance: boolean) {
-    const startY = dragStartY.current;
+  /** Lets go: from where it was left the panel goes on down, or back up. A drag the browser took away (`pointercancel`) never closes it. */
+  function release(event: ReactPointerEvent, mayClose: boolean) {
+    const start = dragStartY.current;
     dragStartY.current = null;
-    if (startY === null) return;
-    const dy = Math.max(0, e.clientY - startY);
+    if (start === null) return;
     const panel = panelRef.current;
     if (panel) {
       panel.style.transform = '';
       panel.style.transition = '';
     }
-    if (honorDistance && dy > SWIPE_DISMISS_THRESHOLD_PX) onClose();
+    if (mayClose && event.clientY - start > SWIPE_DISMISS_THRESHOLD_PX) onClose();
   }
 
-  if (!mounted || !portalTarget) return null;
-  const isOpenPhase = phase === 'open';
-
-  // Rendered into the shell root rather than in place — see
-  // `useOverlayPortalTarget`. This is the component the bug was found
-  // against: a `DatePicker` opened from a form inside a Drawer opens a
-  // Drawer of its own.
-  return createPortal(
-    // role="presentation" removes the scrim from the AT (it is purely visual).
-    // e.target check lets clicks inside the panel bubble without triggering dismiss.
-    // No onKeyDown here — useOverlayKeyboardTrap above already owns Escape via a
-    // document-level listener; a second handler here used to double-fire onClose
-    // per keypress (see Dialog.tsx's identical fix for the full explanation).
-    <div
-      className={[styles.scrim, isOpenPhase ? styles.scrimOpen : ''].filter(Boolean).join(' ')}
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+  return (
+    <Surface
+      open={open}
+      onClose={onClose}
+      panelRef={panelRef}
+      data-slot="drawer"
+      data-size={snapHeight}
+      aria-label={ariaLabel ?? title}
+      backdropClassName={ABOVE_FOOTER}
+      viewportClassName={cn(ABOVE_FOOTER, 'ui:items-end')}
+      className={cn(
+        'ui:w-full ui:bg-card ui:text-card-foreground ui:border-t ui:border-border ui:[border-radius:var(--sv-radius-3xl)_var(--sv-radius-3xl)_0_0] ui:[box-shadow:var(--sv-shadow-overlay)]',
+        'ui:data-starting-style:[transform:translateY(100%)] ui:data-ending-style:[transform:translateY(100%)]',
+        surfaceMove,
+        snapHeight === 'half' ? 'ui:h-[50dvh]' : 'ui:max-h-[80dvh]',
+      )}
     >
+      {/* For a finger or a mouse alone: Escape and the scrim are the ways out for everyone else. */}
       <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={ariaLabel}
-        tabIndex={-1}
-        className={[
-          styles.panel,
-          snapHeight === 'half' ? styles.panelHalf : '',
-          isOpenPhase ? styles.panelOpen : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        data-slot="drawer-handle"
+        className="ui:flex ui:h-touch ui:w-full ui:shrink-0 ui:cursor-grab ui:touch-none ui:items-center ui:justify-center ui:active:cursor-grabbing"
+        aria-hidden="true"
+        onPointerDown={startDrag}
+        onPointerMove={drag}
+        onPointerUp={(event) => release(event, true)}
+        onPointerCancel={(event) => release(event, false)}
       >
-        {/* The only drag-initiation region for swipe-down-to-dismiss — see the
-            component doc comment for why not the whole panel. Decorative +
-            functional, so no aria-label of its own; Esc and the scrim remain
-            the accessible dismiss paths. */}
-        <div
-          className={styles.handle}
-          aria-hidden="true"
-          onPointerDown={handleHandlePointerDown}
-          onPointerMove={handleHandlePointerMove}
-          onPointerUp={(e) => releaseDrag(e, true)}
-          onPointerCancel={(e) => releaseDrag(e, false)}
-        />
-        {title && <OverlayHeader title={title} onClose={onClose} />}
-        <div className={styles.body}>{children}</div>
+        <span className="ui:h-1 ui:w-9 ui:rounded-full ui:bg-input" />
       </div>
-    </div>,
-    portalTarget,
+      {title && <OverlayHeader title={title} onClose={onClose} />}
+      <div
+        data-slot="drawer-content"
+        className="ui:min-h-0 ui:flex-auto ui:overflow-y-auto ui:overscroll-contain ui:pb-[env(safe-area-inset-bottom)] ui:[scrollbar-width:none]"
+      >
+        {children}
+      </div>
+    </Surface>
   );
 }

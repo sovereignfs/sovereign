@@ -27,7 +27,6 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  HTMLDialogElement.prototype.close ??= () => undefined;
   Element.prototype.scrollIntoView ??= () => undefined;
 });
 afterEach(() => {

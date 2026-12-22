@@ -1,46 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ConfirmDialog } from '../ConfirmDialog';
-
-// jsdom does not implement HTMLDialogElement.showModal()/close() (a
-// long-standing, documented gap) — polyfill the minimum behavior the
-// component depends on: the `open` attribute reflecting visibility, and
-// close() dispatching the native 'close' event ConfirmDialog listens for.
-//
-// Two details matter here beyond the minimum, both load-bearing for the
-// double-onClose regression tests below: (1) a no-op when already closed,
-// matching the HTML spec's own early return, and (2) the 'close' event is
-// queued rather than dispatched synchronously ("queue an element task ... to
-// fire an event named close" per spec) — deferring it means a listener
-// (re-)attached during the SAME synchronous React commit that triggered this
-// close() call is still reachable once the event actually fires, exactly as
-// in a real browser. Dispatching synchronously instead (the simpler version
-// this replaced) fires the event in the middle of React's effect
-// cleanup/setup phase, when no listener happens to be attached yet — which
-// made the double-call bug this file guards against silently unreproducible
-// in jsdom regardless of whether the underlying component bug was present.
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
-});
-
-// Flushes any chain of queueMicrotask-deferred dispatches and the React
-// state updates/effects they trigger. A single real macrotask tick is
-// enough: the microtask queue always fully drains — including microtasks
-// newly queued from within an already-running one — before a macrotask runs.
-async function flushDeferredDialogEvents() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
 
 describe('ConfirmDialog', () => {
   afterEach(cleanup);
@@ -76,26 +38,16 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('Example').tagName).toBe('STRONG');
   });
 
-  it('calls onClose on Cancel', async () => {
+  it('calls onClose on Cancel', () => {
     const onClose = vi.fn();
     render(
       <ConfirmDialog open onClose={onClose} onConfirm={() => {}} title="Remove" message="Sure?" />,
     );
-    // Cancel now calls dialogRef.current.close() rather than onClose
-    // directly (see ConfirmDialog.tsx) — onClose only fires once the
-    // resulting (deferred, see the polyfill above) native 'close' event
-    // reaches ConfirmDialog's own listener.
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await flushDeferredDialogEvents();
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  // Statefully wired, unlike the test above: a real consumer's onClose flips
-  // its own `open` state to false, which re-runs ConfirmDialog's internal
-  // `if (open) showModal(); else el.close();` effect and calls el.close()
-  // itself. Pre-fix, Cancel/backdrop-click also called onClose directly,
-  // so this path fired onClose a second time; the test above's static
-  // `open` prop never changes, so it can't exercise that second re-render.
+  // As an app has it: closing sets its own `open`, and that must not count as a second closing.
   function StatefulConfirmDialog({ onCloseSpy }: { onCloseSpy: () => void }) {
     const [open, setOpen] = useState(true);
     return (
@@ -112,19 +64,17 @@ describe('ConfirmDialog', () => {
     );
   }
 
-  it('calls onClose exactly once when a stateful consumer dismisses via Cancel', async () => {
+  it('calls onClose exactly once when a stateful consumer dismisses via Cancel', () => {
     const onCloseSpy = vi.fn();
     render(<StatefulConfirmDialog onCloseSpy={onCloseSpy} />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await flushDeferredDialogEvents();
     expect(onCloseSpy).toHaveBeenCalledOnce();
   });
 
-  it('calls onClose exactly once when a stateful consumer dismisses via backdrop click', async () => {
+  it('calls onClose exactly once when a stateful consumer dismisses via backdrop click', () => {
     const onCloseSpy = vi.fn();
     render(<StatefulConfirmDialog onCloseSpy={onCloseSpy} />);
-    fireEvent.click(screen.getByRole('dialog'));
-    await flushDeferredDialogEvents();
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement);
     expect(onCloseSpy).toHaveBeenCalledOnce();
   });
 
@@ -184,31 +134,25 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('Server error — try again.')).toBeTruthy();
   });
 
-  it('renders a destructive confirm action distinctly from the default variant', () => {
-    const { rerender } = render(
+  it('fills the button of a destructive action, and starts on the safe answer', () => {
+    render(
       <ConfirmDialog
         open
         onClose={() => {}}
         onConfirm={() => {}}
         title="Remove"
-        message="Sure?"
-        confirmLabel="Remove"
-      />,
-    );
-    const defaultClass = screen.getByRole('button', { name: 'Remove' }).className;
-
-    rerender(
-      <ConfirmDialog
-        open
-        onClose={() => {}}
-        onConfirm={() => {}}
-        title="Remove"
-        message="Sure?"
+        message={<a href="/more">More about it</a>}
         confirmLabel="Remove"
         destructive
       />,
     );
-    const destructiveClass = screen.getByRole('button', { name: 'Remove' }).className;
-    expect(destructiveClass).not.toBe(defaultClass);
+    expect(screen.getByRole('button', { name: 'Remove' }).dataset.variant).toBe(
+      'destructive-solid',
+    );
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove' });
+    expect(
+      document.getElementById(dialog.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('More about it');
   });
 });

@@ -3,7 +3,6 @@
 import { cloneElement, useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { Popover } from '../Popover/Popover';
-import styles from './HoverCard.module.css';
 
 export interface HoverCardProps {
   /** The element that opens the card — cloned with hover/focus handlers
@@ -92,7 +91,7 @@ export function HoverCard({
 
   return (
     <div
-      className={styles.root}
+      className="ui:inline-flex"
       onMouseEnter={hoverCapable ? cancelScheduledClose : undefined}
       onMouseLeave={hoverCapable ? scheduleClose : undefined}
     >

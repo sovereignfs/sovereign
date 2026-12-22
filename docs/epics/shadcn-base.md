@@ -123,12 +123,16 @@ menu opened from the keyboard, and an endless loop on closing a dialog in Safari
 
 **Dependencies:** 23.5
 
-#### 📋 23.8 — Overlays
+#### ✅ 23.8 — Overlays
 
 **Goal:** One way of opening, stacking and closing.
 
 **Deliverables:** `ConfirmDialog`, `FormDialog`, `Drawer`, `Sheet`, `Popover`, `Tooltip`, `HoverCard`, `Toast` (with an action); the old shared overlay
 code removed once nothing uses it.
+
+**Notes:** every modal overlay, `PhotoViewer` and `OverlayHeader`'s owners included, stands on one internal `Surface` (`Dialog/Surface.tsx`). `Drawer`
+keeps its own drag, and `Toast` its own queue: Base UI's would add their weight to every page that has a menu or a toast. A `Popover` is
+drawn in its own place, `fixed`, so that Tab goes from its trigger into it.
 
 **Dependencies:** 23.6
 

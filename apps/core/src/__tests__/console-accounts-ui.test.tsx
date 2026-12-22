@@ -26,15 +26,6 @@ const { AccountsPagination } = await import('../../app/console/accounts/accounts
 
 beforeEach(() => {
   for (const mock of [deactivate, reactivate, resetMfa, remove, changeRole, push]) mock.mockReset();
-  // jsdom does not implement the dialog's showModal and close.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
 });
 afterEach(() => {
   cleanup();
@@ -55,7 +46,7 @@ const show = (props: Partial<Parameters<typeof AccountActions>[0]> = {}) =>
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 /** The one that is open: every action has its own, closed until asked. */
 const dialog = () => {
-  const open = document.querySelector('dialog[open]');
+  const open = document.querySelector('[role="dialog"]');
   if (!open) throw new Error('no dialog is open');
   return open as HTMLElement;
 };
@@ -90,7 +81,7 @@ describe('the actions on one account', () => {
     fireEvent.click(within(asked).getByRole('button', { name: 'Deactivate' }));
     expect(await screen.findByText('The account is deactivated.')).toBeTruthy();
     expect(deactivate).toHaveBeenCalledWith('u1', null);
-    await waitFor(() => expect(asked.hasAttribute('open')).toBe(false));
+    await waitFor(() => expect(asked.isConnected).toBe(false));
   });
 
   it('keeps the question open and shows a refusal beside it', async () => {
@@ -104,7 +95,7 @@ describe('the actions on one account', () => {
     expect(
       await within(dialog()).findByText('Only the owner can act on an operator account.'),
     ).toBeTruthy();
-    expect(dialog().hasAttribute('open')).toBe(true);
+    expect(dialog().isConnected).toBe(true);
   });
 
   it('offers reactivation, not deactivation, for an account that is deactivated', async () => {

@@ -810,20 +810,9 @@ hover)` so the element defaults to visible when hover isn't available.
 - **`loading`** — new boolean prop. Disables the button, sets `aria-busy`,
   and renders a small `currentColor` spinner before the children (children
   stay mounted and visible — the spinner doesn't replace them). The spinner
-  is a self-contained token-only element in `Button`, not a reuse
-  of the `Spinner` component: `Spinner`'s border colors are semantic-fixed
-  (`--sv-color-accent`), which would be invisible against a `primary`
-  button's accent background, and overriding one CSS module's rule from a
-  second module on the same element is a cross-module cascade-order gamble
-  (same tradeoff `ConfirmDialog`'s `.destructiveConfirm` already documents).
-  `currentColor` picks up each variant's own text color for free.
+  takes the button's own text colour, so it is seen in every variant.
 - **`touch-action: manipulation`** — removes the ~300ms double-tap-to-zoom
   delay on touch.
-
-`ConfirmDialog`'s `.destructiveConfirm` — a plain `<button>` styled to match
-`Button`'s `.button` + `.md` rules exactly (see the component doc above for
-why it isn't a literal reuse of `Button`) — carries the same touch target,
-hover guard, and active state so the two stay visually identical.
 
 `Checkbox`:
 
@@ -1351,25 +1340,14 @@ other scale tokens (no semantic tier — dark mode does not change motion):
 --sv-motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* emphasis — use sparingly */
 ```
 
-`Dialog` and `Drawer` (and their Phase-B successors: Sheet, ConfirmDialog,
-Menu) use `--sv-motion-duration-base` / `--sv-motion-ease-out` for their
-enter/exit transitions — fade + scale for `Dialog` on desktop, slide-up on
-mobile and for `Drawer` always. Both components' public `open`/`onClose` API
-is unchanged: closing stays internally mounted for the exit transition before
-actually unmounting, so a consumer never needs to coordinate with the
-animation.
+Every overlay moves at `--sv-motion-duration-base` / `--sv-motion-ease-out`: a dialog fades and grows a little, a drawer and a phone's page slide.
+It stays in the page for its way out by itself, so a consumer sets `open` and nothing else.
 
-**Building an animated overlay in `packages/ui`:** use the internal
-`useMountTransition(open, durationMs)` hook (`src/motion.ts`, not exported
-from `index.ts`) — a two-phase-mount state machine (`entering` → `open` on
-open, `closing` → `closed` on close) that both `Dialog` and `Drawer` share, so
-every overlay in the system animates consistently instead of each component
-re-deriving the same rAF-timing logic. Pair it with `usePrefersReducedMotion()`
-(same file) to pass a near-zero `durationMs` when the user has motion
-disabled, **and** add a matching `@media (prefers-reduced-motion: reduce)`
-CSS rule collapsing the same transition to near-instant — the JS unmount timer
-and the CSS transition duration must agree, or the component stays mounted
-(invisibly) for the normal duration even though it already looks closed.
+**Building a modal overlay in `packages/ui`:** use the internal `Surface` (`src/components/Dialog/Surface.tsx`), which `Dialog`,
+`ConfirmDialog`, `Drawer`, `Sheet` and `PhotoViewer` are made on. It gives focus, Escape, the page's scroll, the scrim and where it is drawn;
+the component says where the panel stands and how it looks. The way in and out is classes (`ui:data-starting-style:…`,
+`ui:data-ending-style:…`), and someone who asked for less motion gets none. A floating panel that is not modal uses `useOverlayStack`,
+`claimEscape` and `GiveFocusBack` from `src/overlay-shell.ts`, as `Popover` and `Menu` do.
 
 ### Page layout — `PageContainer`
 
@@ -2094,15 +2072,21 @@ import { ConfirmDialog } from '@sovereignfs/ui';
 />;
 ```
 
-Built on the native `<dialog>` element (top-layer rendering and `::backdrop`
-for free — what makes a confirm opened _from inside_ another overlay reliably
-stack above it with no manual z-index scheme), not `Dialog`, which is a
-fixed-size box by design. `destructive` renders a solid red confirm action
-(via `--sv-color-error-solid` / `--sv-color-text-on-error`, not `Button`'s own
-`destructive` variant, which is an outlined/lower-emphasis style). `pending` +
+It is over anything else that is open, so any overlay may ask one, and it starts on Cancel. `destructive` fills the confirm button in red,
+where `Button`'s own `destructive` is outlined. `pending` +
 `error` support an async `onConfirm` that should keep the dialog open to
 report a failure — `onConfirm` never closes the dialog itself; the caller
 decides via `onClose`/`open`.
+
+### `Toast` with an action
+
+```tsx
+const { show } = useToast();
+show({ title: 'List deleted', category: 'success', action: { label: 'Undo', onClick: restore } });
+```
+
+A toast with an `action` stays 8 seconds and not 5, and the time stands still while the pointer or focus is on it. It goes all the same, so
+what it offers must be possible somewhere that stays.
 
 ### `Menu` component
 

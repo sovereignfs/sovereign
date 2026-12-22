@@ -65,15 +65,6 @@ beforeEach(() => {
   redirect.mockReset();
   confirm.mockReset().mockResolvedValue('ok');
   deleteSelf.mockReset().mockResolvedValue(undefined);
-  // jsdom does not implement the dialog's showModal and close.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    queueMicrotask(() => this.dispatchEvent(new Event('close')));
-  };
 });
 afterEach(cleanup);
 
@@ -191,7 +182,7 @@ describe('the delete account page', () => {
 
 describe('the form', () => {
   const dialog = () => {
-    const open = document.querySelector('dialog[open]');
+    const open = document.querySelector('[role="dialog"]');
     if (!open) throw new Error('no dialog is open');
     return open as HTMLElement;
   };
@@ -206,7 +197,7 @@ describe('the form', () => {
     fireEvent.click(button);
     // Also past the browser's own check of a required box.
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
-    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     fireEvent.change(box, { target: { value: 'pw' } });
     fireEvent.click(button);
     expect(within(dialog()).getByText('Delete your account?')).toBeTruthy();
@@ -236,7 +227,7 @@ describe('the form', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete my account' }));
     expect(await within(dialog()).findByText('That password is not right.')).toBeTruthy();
     expect(confirm.mock.calls[0]?.[3]).toBe('derived:guess:ada@sovereign.local');
-    expect(dialog().hasAttribute('open')).toBe(true);
+    expect(dialog().isConnected).toBe(true);
     expect((screen.getByLabelText(/Your password/) as HTMLInputElement).value).toBe('guess');
     await waitFor(() => expect(deleteSelf).not.toHaveBeenCalled());
   });

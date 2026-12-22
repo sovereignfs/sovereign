@@ -29,7 +29,14 @@ export const KNOWN_FILES = [
   'AGENTS.md',
   'CLAUDE.md',
 ] as const;
-export const KNOWN_DIRECTORIES = ['overrides/', 'files/', '.github/workflows/'] as const;
+export const KNOWN_DIRECTORIES = [
+  'overrides/',
+  'files/',
+  '.github/workflows/',
+  // Skills for an AI agent: the toolkit's (sv skills) and the operator's own.
+  '.agents/skills/',
+  '.claude/skills/',
+] as const;
 
 /** A configuration file of a container app, `files/<app>/…`, in names of letters, digits, `.`, `_` and `-` (contracts/suite.md §6). */
 const FILES_PATH = /^files\/[a-z][a-z0-9-]{0,30}[a-z0-9](?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._-]+)+$/;

@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.148.1 · **Last updated:** 2026-12-16
+**Version:** 0.149.0 · **Last updated:** 2026-12-22
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -463,3 +463,11 @@ Asked for by `kasunben`'s concept, "Passkey-Protected Offline Storage for PWAs";
 | 0.148.0 | 5        | `useDeviceVault` and `DeviceVaultGate`                       | ✅     | [22.5](docs/epics/device-vault.md) |
 | —       | 6        | The device vault, seen on devices                            | 📋     | [22.6](docs/epics/device-vault.md) |
 | —       | 7        | Release, the guide and the template's option                 | 📋     | [22.7](docs/epics/device-vault.md) |
+
+### M25 — An agent looks after an instance by written procedures
+
+Epic [13](docs/epics/operator-cli.md)
+
+| Version | Priority | Task                                     | Status | Epic task                           |
+| ------- | -------- | ---------------------------------------- | ------ | ----------------------------------- |
+| 0.149.0 | 1        | Skills for an agent, kept by the toolkit | ✅     | [13.40](docs/epics/operator-cli.md) |

@@ -72,6 +72,29 @@ describe('sv push', () => {
     expect(remoteFiles()).toEqual(expect.arrayContaining(['AGENTS.md', 'CLAUDE.md']));
   });
 
+  it('commits skills for an agent, the toolkit’s and the operator’s own, and nothing else of an agent’s folder', async () => {
+    await ready();
+    write('.claude/skills/sv-infra-triage/SKILL.md', '# Triage\n');
+    write('.agents/skills/mine/SKILL.md', '# Mine\n');
+    write('.claude/settings.local.json', '{}\n');
+    expect((await sv(world, 'push')).code).toBe(0);
+    const files = remoteFiles();
+    expect(files).toContain('.claude/skills/sv-infra-triage/SKILL.md');
+    expect(files).toContain('.agents/skills/mine/SKILL.md');
+    expect(files).not.toContain('.claude/settings.local.json');
+  });
+
+  it('pushes the rest when git ignores a skills folder, and says it is not committed', async () => {
+    await ready();
+    write('.gitignore', '.claude/\n');
+    write('.claude/skills/mine/SKILL.md', '# Mine\n');
+    const done = await sv(world, 'push');
+    expect(done.code).toBe(0);
+    expect(done.text).toContain('.claude/skills/ is ignored by git');
+    expect(remoteFiles()).toContain('suite.yml');
+    expect(remoteFiles().some((file) => file.startsWith('.claude/'))).toBe(false);
+  });
+
   it('says there is nothing new when nothing changed, and still pushes what is waiting', async () => {
     await ready();
     await sv(world, 'push');

@@ -181,10 +181,19 @@ export async function push(ctx: Context, argv: string[]): Promise<void> {
     );
   }
 
-  const present = [
-    ...KNOWN_FILES.filter((known) => existsSync(path.join(ctx.root, known))),
-    ...KNOWN_DIRECTORIES.filter((dir) => existsSync(path.join(ctx.root, dir))),
-  ];
+  const present: string[] = KNOWN_FILES.filter((known) => existsSync(path.join(ctx.root, known)));
+  for (const dir of KNOWN_DIRECTORIES) {
+    if (!existsSync(path.join(ctx.root, dir))) continue;
+    // Many people ignore an agent's folder everywhere, and git add fails on an ignored path: such skills stay on this machine.
+    if (
+      dir.endsWith('/skills/') &&
+      (await git(ctx, ['check-ignore', '-q', '--', dir])).code === 0
+    ) {
+      ctx.io.err(`${dir} is ignored by git, so it is not committed.`);
+      continue;
+    }
+    present.push(dir);
+  }
   const added = await git(ctx, ['add', '--', ...present]);
   if (added.code !== 0) throw new Failed(`git add failed: ${added.stderr.trim()}`);
 

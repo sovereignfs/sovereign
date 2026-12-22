@@ -17,6 +17,11 @@ cd my-instance
 ./sv deploy            # put it on the server
 ```
 
+## Skills for an AI agent
+
+`./sv skills` writes step-by-step procedures for the common tasks into the repository, for an agent you ask to look after the instance, and
+`./sv upgrade` keeps them up to date. One you change is yours and is left alone.
+
 ## Backups
 
 ```bash

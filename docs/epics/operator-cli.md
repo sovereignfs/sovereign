@@ -1076,3 +1076,28 @@ whose name the server would refuse, stops `sv push`.
 is named to the proxy by its container, not its service name, since the proxy is on several networks. `sv restore --app` refuses a
 container app, as `sv backup --app` does. `containers.docker.test.ts` ran against a real engine: two services behind one host, `h2c`,
 a changed file, secrets read back as written, a database, a published UDP port, removal and purging.
+
+#### ✅ 13.40 — Skills for an agent, kept by the toolkit
+
+**Goal:** An AI agent an operator hands an instance to follows procedures that match the toolkit it runs.
+
+**Deliverables:**
+
+- `tools/cli/skills/`: the procedures, about any instance, in the npm package
+- `sv skills [--check]`; `sv upgrade` refreshes them; `sv push` commits them; `npm create @sovereignfs instance` starts with them
+- the instance's `AGENTS.md` lists them, and names only commands that are built
+
+**Dependencies:** 13.39
+
+**Spec reference:** operator-cli §2.1, §2.4, §10.1
+
+**Review checklist:**
+
+- A skill the operator changed, or wrote, is never overwritten or removed
+- A repository that never took the skills gets none from an upgrade
+- No skill names an app, host or provider of one instance, or a command that is not built
+
+**Done as (0.149.0, toolkit 0.32.0):** written from the procedures of a production instance. A digest in each file's last line, and no list beside
+them, tells what is the toolkit's, so moving or deleting files cannot put the two out of step. Three faults of `sv` that the skills now work around are left
+for tasks of their own: a rollback after a failed deployment goes one release too far (the failed one is not recorded), `sv app update` drops
+the comments inside the entry it changes, and `sv status` calls the server behind when only files it never receives have changed.

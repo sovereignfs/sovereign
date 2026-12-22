@@ -2464,7 +2464,7 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
             <ComponentCard
               name="AppSidebar"
               importLine="import { AppSidebar, useAppSidebar } from '@sovereignfs/ui';"
-              usage="The sidebar every app has: full, a rail of icons or hidden, kept on the device per app and per kind of page. Blocks of rows with an optional heading, an icon in a colour, a count and a trailing + New row."
+              usage="The sidebar every app has: full, a rail of icons or hidden, kept on the device per app. Blocks of rows with an optional heading, an icon in a colour, a count and a trailing + New row."
             >
               <div style={{ display: 'flex', height: 280 }}>
                 <AppSidebar

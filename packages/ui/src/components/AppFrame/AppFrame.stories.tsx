@@ -52,7 +52,6 @@ function Demo({ detail = false, secondary = false }: { detail?: boolean; seconda
       appId="storybook-frame"
       name="Example app"
       brand={brand}
-      pageKind="page"
       blocks={blocks}
       avatarMenu={
         <span

@@ -80,7 +80,7 @@ const initialOf = (label: string): string => (label.trim().charAt(0) || '·').to
 /**
  * AppSidebar — the sidebar every app's frame has, drawn once. Full, a rail of icons (each named by its label, which the pointer
  * shows as the browser's own tooltip: a drawn one would be cut off by the sidebar's scrolling) or hidden,
- * as `useAppSidebar` keeps it per app and per kind of page. Its content is blocks, each with an optional heading, rows with an
+ * as `useAppSidebar` keeps it per app. Its content is blocks, each with an optional heading, rows with an
  * icon in a colour and a count, and an optional trailing _+ New …_ row.
  *
  * Framework-agnostic: links come from `renderLink`, and what is current is the app's to say. It knows nothing of an app's data

@@ -1,8 +1,7 @@
 /**
  * How an app's sidebar is shown: **full**, a **rail** of icons, or **hidden**. It is a choice about a screen, not a person's data,
- * so it is kept on the device, per app and **per kind of page**: the app names its kinds (`'home'` and `'page'`, say), and a
- * person's choice changes that kind's default on this device and nothing else. Every kind opens full unless the app says
- * otherwise.
+ * so it is kept on the device, per app. These rules can keep one choice for each `kind` of page; `useAppSidebar` keeps a single one
+ * for the whole app, so that going from page to page never changes it. It opens full unless the app says otherwise.
  *
  * Pure: what was stored goes in and a state comes out, so the rules are tested with no browser. Taken from Shopper's
  * `src/ui/sidebar.ts`, its first consumer, with the kinds of page left to the app.

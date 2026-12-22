@@ -26,16 +26,16 @@ first, and no longer keeps its own copies.
 
 ## Decisions locked
 
-| Decision                 | Choice                                                                 | Rejected alternative and why                                                                     |
-| ------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Where the frame is built | `@sovereignfs/ui`, released, then used                                 | Shopper's own copy: every app would keep one, as Tusk and Shopper do today                       |
-| What a component knows   | Nothing of an app: labels, icons, destinations and counts are given    | Shopper's words in the component: the next app could not use it                                  |
-| `Header`                 | A `brand` slot, the initial badge the default                          | A second header for apps: core's and the apps' would drift                                       |
-| The sidebar's state      | On the device, per app and per kind of page, by pure exported rules    | With the account: it is a choice about a screen, not a person's data                             |
-| `SettingsDialog`         | A new component on `Dialog`'s `lg` frame                               | A change to `Dialog`: every dialog would carry a navigation it does not use                      |
-| `Barcode`                | Our own encoders, SVG, no dependency                                   | A barcode library: a dependency in a published package for five small encodings                  |
-| Order                    | The design system first, as Shopper's legs need it; core and SDK after | All at once: Shopper's settings and list screens wait only on `SettingsDialog` and the icons     |
-| Committing               | Directly on `develop`, one commit per task, never pushed by the agent  | A branch per leg: the owner's instruction for this run (2026-11-23); the owner releases each leg |
+| Decision                 | Choice                                                                                                 | Rejected alternative and why                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Where the frame is built | `@sovereignfs/ui`, released, then used                                                                 | Shopper's own copy: every app would keep one, as Tusk and Shopper do today                       |
+| What a component knows   | Nothing of an app: labels, icons, destinations and counts are given                                    | Shopper's words in the component: the next app could not use it                                  |
+| `Header`                 | A `brand` slot, the initial badge the default                                                          | A second header for apps: core's and the apps' would drift                                       |
+| The sidebar's state      | On the device, one choice per app (it was per kind of page until `ui` 0.112.0), by pure exported rules | With the account: it is a choice about a screen, not a person's data                             |
+| `SettingsDialog`         | A new component on `Dialog`'s `lg` frame                                                               | A change to `Dialog`: every dialog would carry a navigation it does not use                      |
+| `Barcode`                | Our own encoders, SVG, no dependency                                                                   | A barcode library: a dependency in a published package for five small encodings                  |
+| Order                    | The design system first, as Shopper's legs need it; core and SDK after                                 | All at once: Shopper's settings and list screens wait only on `SettingsDialog` and the icons     |
+| Committing               | Directly on `develop`, one commit per task, never pushed by the agent                                  | A branch per leg: the owner's instruction for this run (2026-11-23); the owner releases each leg |
 
 ## Prerequisites
 

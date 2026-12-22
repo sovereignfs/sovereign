@@ -28,7 +28,7 @@ export const APP_DEPENDENCIES = {
   // has `SourceEditor`, 0.109 `CompareView` and `MergeView`, 0.110 the Markdown round-trip check, 0.111 the device vault's screens,
   // which `@sovereignfs/pwa` 0.4 needs, 0.112 the layout components (`Stack`, `Row`,
   // `Section`), and 0.113 is published file by file.
-  '@sovereignfs/ui': '^0.113.0',
+  '@sovereignfs/ui': '^0.114.0',
   'better-auth': '1.7.30',
   next: '^16.5.2',
   pg: '^8.23.1',

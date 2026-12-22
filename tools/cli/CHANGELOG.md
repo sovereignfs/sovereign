@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.32.2] - 2026-12-22
+
+### Changed
+
+- An app made by `npm create @sovereignfs app` starts on `@sovereignfs/ui` 0.114, whose components are drawn from shadcn/ui's source.
+  **Publish `@sovereignfs/ui` before this version.**
+
 ## [0.32.1] - 2026-12-22
 
 ### Changed

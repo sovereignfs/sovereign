@@ -55,4 +55,13 @@ describe('HeaderFooterLayout', () => {
     expect(screen.getByText('Header').parentElement?.style.height).toBe('48px');
     expect(screen.getByText('Footer').parentElement?.style.height).toBe('72px');
   });
+
+  it("takes its content's height when asked", () => {
+    render(
+      <HeaderFooterLayout header={<span>Header</span>} headerHeight="auto">
+        Main content
+      </HeaderFooterLayout>,
+    );
+    expect(screen.getByText('Header').parentElement?.style.height).toBe('auto');
+  });
 });

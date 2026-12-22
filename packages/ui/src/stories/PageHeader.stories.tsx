@@ -93,3 +93,8 @@ export const MobileWithMenu: Story = {
     onMenuClick: () => undefined,
   },
 };
+
+/** For a column or a page that is closed: a cross on a wide screen, the back button on a phone. */
+export const Closable: Story = {
+  args: { title: 'Oat milk', headingLevel: 2, onClose: () => undefined },
+};

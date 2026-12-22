@@ -42,6 +42,12 @@
   flex-shrink: 0;
 }
 
+.closable {
+  display: flex;
+  align-items: center;
+  gap: var(--sv-space-2);
+}
+
 /* ── Mobile ─────────────────────────────────────────────────────────────── */
 /* A compact single row — back (optional) + title + action (optional) —
    generalized from Kanban's own hand-rolled MobileBoardHeader. Deliberately

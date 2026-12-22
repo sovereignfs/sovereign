@@ -60,6 +60,7 @@ import { FormLayout } from '../components/FormLayout/FormLayout';
 import { List, ListRow } from '../components/ListRow/ListRow';
 import { Popover } from '../components/Popover/Popover';
 import { UserMenu } from '../components/UserMenu/UserMenu';
+import { Wordmark } from '../components/Wordmark/Wordmark';
 import { ResponsiveSurface } from '../components/ResponsiveSurface/ResponsiveSurface';
 import { SwipableMobileCarousel } from '../components/SwipableMobileCarousel/SwipableMobileCarousel';
 import { SwipableMobileCarouselSlide } from '../components/SwipableMobileCarousel/SwipableMobileCarouselSlide';
@@ -3146,6 +3147,15 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                 onMarkAllRead={() => {}}
                 onClearAll={() => {}}
               />
+            </ComponentCard>
+
+            {/* Wordmark */}
+            <ComponentCard
+              name="Wordmark"
+              importLine="import { Wordmark } from '@sovereignfs/ui';"
+              usage="An app's name as its mark and its link home, for the brand of AppFrame and Header: lower case with a dot, the same in every app."
+            >
+              <Wordmark name="Shopper" href="#" />
             </ComponentCard>
 
             {/* UserMenu */}

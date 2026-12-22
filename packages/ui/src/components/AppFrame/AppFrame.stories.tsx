@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Icon } from '../Icon/Icon';
 import type { AppSidebarBlock } from '../AppSidebar/AppSidebar';
+import { Item } from '../Item/Item';
+import { Stack } from '../Stack/Stack';
 import { AppFrame } from './AppFrame';
 
 const blocks: AppSidebarBlock[] = [
@@ -44,7 +46,7 @@ const brand = (
   </a>
 );
 
-function Demo({ detail = false }: { detail?: boolean }) {
+function Demo({ detail = false, secondary = false }: { detail?: boolean; secondary?: boolean }) {
   return (
     <AppFrame
       appId="storybook-frame"
@@ -73,6 +75,19 @@ function Demo({ detail = false }: { detail?: boolean }) {
         launcherLabel: 'Lists',
         launcherIcon: <Icon name="list" size="md" aria-hidden />,
       }}
+      {...(secondary
+        ? {
+            secondary: {
+              label: 'Lists here',
+              content: (close: () => void) => (
+                <Stack gap="xs" style={{ padding: 12 }}>
+                  <Item title="Today" trailing={4} onClick={close} />
+                  <Item title="This week" trailing={9} onClick={close} />
+                </Stack>
+              ),
+            },
+          }
+        : {})}
       detail={detail ? <div style={{ padding: 24 }}>An item, in the right column</div> : undefined}
     >
       <div style={{ padding: 24, color: 'var(--sv-color-text-primary)' }}>The page’s content</div>
@@ -100,5 +115,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithRightColumn: Story = { args: { detail: true } };
+
+/** A second column of navigation; on a phone it is in the drawer, under the sidebar's blocks. */
+export const WithSecondColumn: Story = { args: { secondary: true } };
 
 export const Phone: Story = { parameters: { viewport: { defaultViewport: 'mobile1' } } };

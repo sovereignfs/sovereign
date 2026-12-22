@@ -30,6 +30,11 @@ export interface PageHeaderProps {
   /** Mobile only — shows a back button (calling this) to the left of the
    *  title when provided. Omit it to render without one. */
   onBack?: () => void;
+  /** For something that is closed and not only left, such as `AppFrame`'s right column: a cross at the end of the row on a wide
+   *  screen, and the back button on a phone, where it covers the page. `onBack` is what the phone's button calls when both are given. */
+  onClose?: () => void;
+  /** The cross's accessible name. "Close" by default. */
+  closeLabel?: string;
   /** Mobile only — shows a vertical-ellipsis icon button (calling this) at
    *  the far right when provided, typically to open a drawer/menu. PageHeader
    *  has no opinion on what that menu contains — it only renders the trigger
@@ -47,6 +52,8 @@ interface PageHeaderWebProps {
   icon?: IconName;
   action?: ReactNode;
   headingLevel: 1 | 2 | 3;
+  onClose?: () => void;
+  closeLabel: string;
   className?: string;
 }
 
@@ -57,11 +64,13 @@ function PageHeaderWeb({
   icon,
   action,
   headingLevel,
+  onClose,
+  closeLabel,
   className,
 }: PageHeaderWebProps) {
   const Heading = HEADING_TAG[headingLevel];
   return (
-    <header className={[styles.header, className].filter(Boolean).join(' ')}>
+    <header data-page-header className={[styles.header, className].filter(Boolean).join(' ')}>
       <div className={styles.text}>
         <div className={styles.titleRow}>
           {icon && <Icon name={icon} size="lg" aria-hidden={true} />}
@@ -69,7 +78,16 @@ function PageHeaderWeb({
         </div>
         {description && <p className={styles.description}>{description}</p>}
       </div>
-      {action && <div className={styles.action}>{action}</div>}
+      {(action || onClose) && (
+        <div className={[styles.action, onClose && styles.closable].filter(Boolean).join(' ')}>
+          {action}
+          {onClose && (
+            <Button variant="ghost" size="sm" aria-label={closeLabel} onClick={onClose}>
+              <Icon name="x" size="md" aria-hidden />
+            </Button>
+          )}
+        </div>
+      )}
     </header>
   );
 }
@@ -101,7 +119,7 @@ function PageHeaderMobile({
 }: PageHeaderMobileProps) {
   const Heading = HEADING_TAG[headingLevel];
   return (
-    <header className={[styles.mobileHeader, className].filter(Boolean).join(' ')}>
+    <header data-page-header className={[styles.mobileHeader, className].filter(Boolean).join(' ')}>
       {onBack && (
         <Button
           variant="ghost"
@@ -146,6 +164,8 @@ export function PageHeader({
   className,
   headingLevel = 1,
   onBack,
+  onClose,
+  closeLabel = 'Close',
   onMenuClick,
 }: PageHeaderProps) {
   return (
@@ -157,6 +177,8 @@ export function PageHeader({
           icon={icon}
           action={action}
           headingLevel={headingLevel}
+          onClose={onClose}
+          closeLabel={closeLabel}
           className={className}
         />
       }
@@ -166,7 +188,7 @@ export function PageHeader({
           icon={icon}
           action={action}
           headingLevel={headingLevel}
-          onBack={onBack}
+          onBack={onBack ?? onClose}
           onMenuClick={onMenuClick}
           className={className}
         />

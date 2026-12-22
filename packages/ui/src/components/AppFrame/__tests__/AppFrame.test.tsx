@@ -28,6 +28,15 @@ const blocks: AppSidebarBlock[] = [
   },
 ];
 
+const secondary = {
+  label: 'Lists of the Desk',
+  content: (close: () => void) => (
+    <button type="button" onClick={close}>
+      Today
+    </button>
+  ),
+};
+
 function frame(extra: Partial<Parameters<typeof AppFrame>[0]> = {}) {
   return (
     <AppFrame
@@ -84,6 +93,15 @@ describe('AppFrame on a wide screen', () => {
     expect(screen.getByRole('complementary').textContent).toBe('An item');
     expect(screen.getByText('The page')).toBeTruthy();
   });
+
+  it('draws the second column beside the sidebar, once, and its close does nothing', () => {
+    installMatchMedia(false);
+    render(frame({ secondary }));
+    const column = screen.getByRole('region', { name: 'Lists of the Desk' });
+    expect(column.previousElementSibling).toBe(screen.getByRole('navigation', { name: 'Shopper' }));
+    fireEvent.click(within(column).getByRole('button', { name: 'Today' }));
+    expect(screen.getAllByRole('button', { name: 'Today' })).toHaveLength(1);
+  });
 });
 
 describe('AppFrame on a phone', () => {
@@ -123,5 +141,21 @@ describe('AppFrame on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apps' }));
     expect(onOpenApps).toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('has the second column in the drawer alone, under the blocks, which closes when something in it is chosen', async () => {
+    installMatchMedia(true);
+    render(frame({ secondary }));
+    await act(async () => {});
+    expect(screen.queryByRole('region', { name: 'Lists of the Desk' })).toBeNull();
+    const middle = screen.getByRole('button', { name: 'Lists' });
+    fireEvent.click(middle);
+    const drawer = await screen.findByRole('dialog', { name: 'Shopper' });
+    const column = within(drawer).getByRole('region', { name: 'Lists of the Desk' });
+    expect(column.previousElementSibling).toBe(
+      within(drawer).getByRole('navigation', { name: 'Shopper' }),
+    );
+    fireEvent.click(within(column).getByRole('button', { name: 'Today' }));
+    expect(middle.getAttribute('aria-expanded')).toBe('false');
   });
 });

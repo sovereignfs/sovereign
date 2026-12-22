@@ -5,6 +5,11 @@
   min-width: 0;
 }
 
+/* `PageHeader` has a margin for a page that is not a stack. In one, the gap is the room under it, as it is under everything else. */
+.stack > [data-page-header] {
+  margin-bottom: 0;
+}
+
 /* Used as a list, it is a list to a screen reader and looks like any other stack. */
 .list {
   margin: 0;

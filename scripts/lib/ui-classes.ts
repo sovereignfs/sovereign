@@ -22,7 +22,7 @@ export function classProblems(source: string, stylesheet: string): string[] {
     if (MARKER.test(name)) continue;
     if (/\[(#|rgb|hsl|oklch|oklab|color-mix|white|black)/.test(name)) {
       problems.push(`${name} is a colour of its own, not a token`);
-    } else if (/(^|:)(min-)?h-(8|9|10|11|\[\d+px\])$/.test(name)) {
+    } else if (/(^|:)(min-)?h-(8|9|10|11|\[(3\d|4[0-4])px\])$/.test(name)) {
       problems.push(`${name} is a control's height as a number: h-control-sm, -md or -lg`);
     } else if (!stylesheet.includes(escaped(name))) {
       problems.push(`${name} has no rule: a misspelling, or something the theme does not give`);

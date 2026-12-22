@@ -13,12 +13,12 @@ describe('Badge', () => {
 
   it('defaults to role variant', () => {
     render(<Badge>Admin</Badge>);
-    expect(screen.getByText('Admin').closest('span')?.className).toContain('role');
+    expect(screen.getByText('Admin').closest('span')?.dataset.variant).toBe('role');
   });
 
   it('applies mono variant class', () => {
     render(<Badge variant="mono">platform</Badge>);
-    expect(screen.getByText('platform').closest('span')?.className).toContain('mono');
+    expect(screen.getByText('platform').closest('span')?.dataset.variant).toBe('mono');
   });
 
   it('renders status variant with a dot element', () => {
@@ -29,7 +29,7 @@ describe('Badge', () => {
     );
     const dots = container.querySelectorAll('[aria-hidden]');
     expect(dots.length).toBe(1);
-    expect(dots.item(0).className).toContain('dotGreen');
+    expect(dots.item(0).className).toContain('ui:bg-success');
   });
 
   it('uses red dot for deactivated status', () => {
@@ -38,7 +38,7 @@ describe('Badge', () => {
         Deactivated
       </Badge>,
     );
-    expect(container.querySelector('[aria-hidden]')?.className).toContain('dotRed');
+    expect(container.querySelector('[aria-hidden]')?.className).toContain('ui:bg-destructive');
   });
 
   it('uses amber dot for invited status', () => {
@@ -47,7 +47,7 @@ describe('Badge', () => {
         Invited
       </Badge>,
     );
-    expect(container.querySelector('[aria-hidden]')?.className).toContain('dotAmber');
+    expect(container.querySelector('[aria-hidden]')?.className).toContain('ui:bg-warning');
   });
 
   it('uses grey dot for neutral status', () => {
@@ -56,7 +56,7 @@ describe('Badge', () => {
         Neutral
       </Badge>,
     );
-    expect(container.querySelector('[aria-hidden]')?.className).toContain('dotGrey');
+    expect(container.querySelector('[aria-hidden]')?.className).toContain('ui:bg-muted-foreground');
   });
 
   it('does not render a dot for role variant', () => {
@@ -66,25 +66,25 @@ describe('Badge', () => {
 
   it('defaults to md size', () => {
     render(<Badge>Admin</Badge>);
-    expect(screen.getByText('Admin').closest('span')?.className).toContain('md');
+    expect(screen.getByText('Admin').closest('span')?.dataset.size).toBe('md');
   });
 
   it('applies xs, sm, and lg size classes', () => {
     const { rerender } = render(<Badge size="xs">Admin</Badge>);
-    expect(screen.getByText('Admin').closest('span')?.className).toContain('xs');
+    expect(screen.getByText('Admin').closest('span')?.dataset.size).toBe('xs');
     rerender(<Badge size="sm">Admin</Badge>);
-    expect(screen.getByText('Admin').closest('span')?.className).toContain('sm');
+    expect(screen.getByText('Admin').closest('span')?.dataset.size).toBe('sm');
     rerender(<Badge size="lg">Admin</Badge>);
-    expect(screen.getByText('Admin').closest('span')?.className).toContain('lg');
+    expect(screen.getByText('Admin').closest('span')?.dataset.size).toBe('lg');
   });
 
   it('defaults to uppercase display', () => {
     render(<Badge>Owner</Badge>);
-    expect(screen.getByText('Owner').closest('span')?.className).toContain('uppercase');
+    expect(screen.getByText('Owner').closest('span')?.dataset.uppercase).toBe('true');
   });
 
   it('omits the uppercase class when uppercase is false', () => {
     render(<Badge uppercase={false}>Owner</Badge>);
-    expect(screen.getByText('Owner').closest('span')?.className).not.toContain('uppercase');
+    expect(screen.getByText('Owner').closest('span')?.dataset.uppercase).toBeUndefined();
   });
 });

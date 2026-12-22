@@ -9,7 +9,7 @@ describe('Spinner', () => {
   it('is a status named Loading… at the medium size', () => {
     render(<Spinner />);
     const spinner = screen.getByRole('status', { name: 'Loading…' });
-    expect(spinner.className).toContain('md');
+    expect(spinner.dataset.size).toBe('md');
   });
 
   it('can be named for what is loading', () => {
@@ -20,10 +20,10 @@ describe('Spinner', () => {
   it('takes each size and the caller’s class', () => {
     render(<Spinner size="sm" className="mine" />);
     const spinner = screen.getByRole('status');
-    expect(spinner.className).toContain('sm');
+    expect(spinner.dataset.size).toBe('sm');
     expect(spinner.className).toContain('mine');
     cleanup();
     render(<Spinner size="lg" />);
-    expect(screen.getByRole('status').className).toContain('lg');
+    expect(screen.getByRole('status').dataset.size).toBe('lg');
   });
 });

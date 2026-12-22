@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import styles from './AspectRatio.module.css';
+import { cn } from '../../lib/cn';
 
 export interface AspectRatioProps {
   /** Width / height, e.g. 16 / 9 or 1. */
@@ -12,7 +12,12 @@ export interface AspectRatioProps {
 export function AspectRatio({ ratio, children, className }: AspectRatioProps) {
   return (
     <div
-      className={[styles.root, className].filter(Boolean).join(' ')}
+      data-slot="aspect-ratio"
+      className={cn(
+        'ui:relative ui:w-full ui:overflow-hidden ui:rounded-md',
+        'ui:*:absolute ui:*:inset-0 ui:*:size-full ui:*:object-cover',
+        className,
+      )}
       style={{ aspectRatio: ratio }}
     >
       {children}

@@ -37,11 +37,11 @@ describe('Toggle', () => {
 
   it('applies on class when checked', () => {
     render(<Toggle checked={true} onChange={() => {}} aria-label="Setting" />);
-    expect(screen.getByRole('switch').className).toContain('on');
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
   });
 
   it('applies off class when unchecked', () => {
     render(<Toggle checked={false} onChange={() => {}} aria-label="Setting" />);
-    expect(screen.getByRole('switch').className).toContain('off');
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
   });
 });

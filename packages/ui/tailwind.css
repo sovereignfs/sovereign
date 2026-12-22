@@ -44,6 +44,16 @@
   --color-destructive-border: var(--sv-color-error-border);
   --color-destructive-surface: var(--sv-color-error-surface);
   --color-destructive-pressed: color-mix(in srgb, var(--sv-color-error-surface) 85%, black);
+  --color-info: var(--sv-color-info-text);
+  --color-info-border: var(--sv-color-info-border);
+  --color-info-surface: var(--sv-color-info-surface);
+  --color-success: var(--sv-color-success-text);
+  --color-success-border: var(--sv-color-success-border);
+  --color-success-surface: var(--sv-color-success-surface);
+  --color-warning: var(--sv-color-warning-text);
+  --color-warning-border: var(--sv-color-warning-border);
+  --color-warning-surface: var(--sv-color-warning-surface);
+  --color-subtle-foreground: var(--sv-color-text-subtle);
   --color-border: var(--sv-color-border);
   --color-input: var(--sv-color-border-strong);
   --color-ring: var(--sv-color-focus-ring);
@@ -62,11 +72,15 @@
   --font-weight-normal: var(--sv-font-weight-regular);
   --font-weight-medium: var(--sv-font-weight-medium);
   --font-weight-semibold: var(--sv-font-weight-semibold);
+  --text-2xs: var(--sv-font-size-2xs);
+  --text-label: var(--sv-font-size-label);
   --text-xs: var(--sv-font-size-xs);
   --text-caption: var(--sv-font-size-caption);
   --text-sm: var(--sv-font-size-sm);
   --text-base: var(--sv-font-size-md);
   --text-lg: var(--sv-font-size-lg);
+  --text-xl: var(--sv-font-size-xl);
+  --text-2xl: var(--sv-font-size-2xl);
 
   --radius-sm: var(--sv-radius-sm);
   --radius-md: var(--sv-radius-md);

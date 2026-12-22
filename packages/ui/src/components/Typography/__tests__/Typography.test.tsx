@@ -29,6 +29,6 @@ describe('Typography', () => {
     );
     const el = screen.getByText('Title');
     expect(el.tagName).toBe('DIV');
-    expect(el.className).toContain('h1');
+    expect(el.dataset.variant).toBe('h1');
   });
 });

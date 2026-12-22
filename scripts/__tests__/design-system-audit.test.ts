@@ -40,14 +40,13 @@ const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : 
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   'focus-visible:ButtonLink': 'It draws with Button’s own classes, which show the focus ring.',
-  'control-height:Avatar': 'A picture, not a control: its sizes are its own.',
   'control-height:UserMenu':
     'A picture that opens a menu; what a finger may press is the touch target around it.',
   'reduced-motion:Table': 'The fade at its end follows the scrolling, and moves nothing by itself.',
   'fixed-colour:Barcode': 'Black on white in every theme: a scanner reads contrast.',
   'fixed-colour:QrCode': 'Black on white in every theme: a scanner reads contrast.',
-  'fixed-colour:Toggle':
-    'The knob of a switch that is off, on a grey that is dark enough in both themes.',
+  'fixed-colour:components.css':
+    '`Toggle`’s, and nothing else’s: the knob of a switch that is off, on a grey that is dark enough in both themes.',
 };
 
 /** What the components from shadcn/ui are drawn with (RFC 0013): one stylesheet, held to the same rules. */
@@ -63,10 +62,15 @@ const gaps = (): Gap[] => [
     const dir = path.join(src, 'components', name);
     const css = read(path.join(dir, `${name}.module.css`));
     const tsx = read(path.join(dir, `${name}.tsx`));
-    // How it is drawn may be in a file beside it, such as `variants.ts`.
-    const drawn = readdirSync(dir)
-      .filter((file) => file.endsWith('.ts'))
-      .map((file) => read(path.join(dir, file)));
+    // How it is drawn may be in a file beside it, such as `variants.ts`, or in what several share.
+    const drawn = [
+      ...readdirSync(dir)
+        .filter((file) => file.endsWith('.ts'))
+        .map((file) => path.join(dir, file)),
+      ...[...tsx.matchAll(/from '\.\.\/\.\.\/lib\/([\w-]+)'/g)].map(([, shared = '']) =>
+        path.join(src, 'lib', `${shared}.ts`),
+      ),
+    ].map(read);
     return [
       ...hoverGaps(name, css),
       ...motionGaps(name, css),
@@ -122,6 +126,11 @@ describe('the design system meets the rules it can be checked against', () => {
     expect(fixedColourGaps('X', '.a { color: var(--sv-color-text-on-accent) }')).toEqual([]);
     expect(heightGaps('X', '.input { height: 36px }')).toHaveLength(1);
     expect(heightGaps('X', '.input { height: var(--sv-control-height-md) }')).toEqual([]);
+  });
+
+  it('has one fixed colour among the compiled classes, the knob’s', () => {
+    const fixed = compiledGaps().filter((gap) => gap.rule === 'fixed-colour');
+    expect(fixed.map((gap) => gap.detail)).toEqual(['.ui\\:bg-\\[var\\(--sv-white\\)\\]']);
   });
 
   it('gives every native control the typeface, which a browser would not', () => {

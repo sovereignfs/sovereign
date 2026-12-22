@@ -35,7 +35,7 @@ describe('Avatar', () => {
   it('applies the size and the caller’s class', () => {
     render(<Avatar name="Ada Lovelace" size="lg" className="mine" />);
     const avatar = screen.getByLabelText('Ada Lovelace');
-    expect(avatar.className).toContain('lg');
+    expect(avatar.dataset.size).toBe('lg');
     expect(avatar.className).toContain('mine');
   });
 });

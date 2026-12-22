@@ -12,6 +12,7 @@
   "scripts": {
     "build": "turbo build",
     "dev": "tsx scripts/dev.ts",
+    "playground": "pnpm --filter @sovereignfs/playground dev",
     "storybook": "pnpm --filter @sovereignfs/ui storybook",
     "build-storybook": "pnpm --filter @sovereignfs/ui build-storybook",
     "format": "prettier --write .",

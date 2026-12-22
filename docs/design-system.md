@@ -2251,6 +2251,11 @@ optional peer dependency: install it, 6.17 or later in the 6 line) and imports M
 
 ---
 
+## Whole screens (the playground)
+
+Storybook shows a component; `pnpm playground` shows whole app screens made of them, in the shared frame, in every
+state and at a phone's width. See [the playground](playground.md).
+
 ## Component stories (Storybook)
 
 Every `@sovereignfs/ui` component has a Storybook story. The Storybook instance

@@ -1,0 +1,77 @@
+'use client';
+
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  List,
+  ListRow,
+  Row,
+  Spinner,
+  Stack,
+} from '@sovereignfs/ui';
+import type { StateId } from '../catalogue';
+import { sampleItems, type SampleItem } from '../sample';
+
+/** A list of things in each state it can be in: being read, not read, empty, or there. */
+export function Items({
+  state,
+  limit,
+  onOpen,
+}: {
+  state: StateId;
+  limit?: number;
+  onOpen: (item: SampleItem) => void;
+}) {
+  if (state === 'loading')
+    return (
+      <Row justify="center">
+        <Spinner label="Reading your list" />
+      </Row>
+    );
+  if (state === 'error')
+    return (
+      <Stack align="start">
+        <Alert variant="error" heading="Your list could not be read">
+          The server did not answer. What you had is safe.
+        </Alert>
+        <Button variant="secondary">Try again</Button>
+      </Stack>
+    );
+  const items = sampleItems(state).slice(0, limit);
+  if (items.length === 0)
+    return (
+      <EmptyState
+        icon="list-todo"
+        heading="Nothing to do"
+        description="Add the first thing, and it shows here."
+        action={<Button>Add something</Button>}
+      />
+    );
+  return (
+    <List>
+      {items.map((item) => (
+        <ListRow
+          key={item.id}
+          title={item.title}
+          description={item.description}
+          truncate={state === 'long'}
+          actions={
+            <>
+              {item.done ? <Badge status="active">Done</Badge> : null}
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Open ${item.title}`}
+                onClick={() => onOpen(item)}
+              >
+                Open
+              </Button>
+            </>
+          }
+        />
+      ))}
+    </List>
+  );
+}

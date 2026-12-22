@@ -1,12 +1,11 @@
 'use client';
 
 import { startTransition, useActionState, useState } from 'react';
-import { Alert, Button, Checkbox, FormField, Input } from '@sovereignfs/ui';
+import { Alert, Button, Checkbox, FormField, FormLayout, Grid, Input } from '@sovereignfs/ui';
 import { resetSmtpAction, saveSmtpAction, type SettingsResult } from './actions';
 import type { ShownSmtp } from '../../../src/instance/describe';
 import { sourceNote } from './source-note';
 import { useHydrated } from '../../../src/use-hydrated';
-import styles from './settings.module.css';
 
 /**
  * How email is sent. A blank field falls back to the server's `SV_SMTP_*` setting. The password is never
@@ -61,8 +60,7 @@ export function SmtpForm({ smtp, encryptionReady }: { smtp: ShownSmtp; encryptio
 
   return (
     // POST, should a script of someone else's send it: nothing of it goes in the address (core-app §5.2).
-    <form
-      className={styles.form}
+    <FormLayout
       method="post"
       onSubmit={(event) => {
         // A form action would reset the checkbox when it finished, undoing what a refusal should leave.
@@ -70,8 +68,33 @@ export function SmtpForm({ smtp, encryptionReady }: { smtp: ShownSmtp; encryptio
         const data = new FormData(event.currentTarget);
         startTransition(() => save(data));
       }}
+      actions={
+        <>
+          {/* Off until the page is running: the browser would send the password itself, in the address. */}
+          <Button type="submit" loading={saving} disabled={!hydrated}>
+            {saving ? 'Saving…' : 'Save email settings'}
+          </Button>
+          {anySaved ? (
+            <Button
+              type="button"
+              variant="secondary"
+              loading={resetting}
+              onClick={() => startTransition(() => reset(null))}
+            >
+              Use the server’s settings
+            </Button>
+          ) : null}
+        </>
+      }
+      message={
+        shown ? (
+          <Alert variant={shown.ok ? 'success' : 'error'}>
+            {shown.ok ? shown.message : shown.error}
+          </Alert>
+        ) : null
+      }
     >
-      <div className={styles.grid}>
+      <Grid>
         <FormField label="Mail server" hint={sourceNote(smtp.host.source)}>
           {(field) => (
             <Input
@@ -150,7 +173,7 @@ export function SmtpForm({ smtp, encryptionReady }: { smtp: ShownSmtp; encryptio
             />
           )}
         </FormField>
-      </div>
+      </Grid>
       {smtp.password.source === 'saved' ? (
         <>
           <input type="hidden" name="clearPassword" value={clear ? 'on' : ''} />
@@ -164,24 +187,6 @@ export function SmtpForm({ smtp, encryptionReady }: { smtp: ShownSmtp; encryptio
           keys.
         </Alert>
       ) : null}
-      <div className={styles.buttons}>
-        {/* Off until the page is running: the browser would send the password itself, in the address. */}
-        <Button type="submit" loading={saving} disabled={!hydrated}>
-          {saving ? 'Saving…' : 'Save email settings'}
-        </Button>
-        {anySaved ? (
-          <Button
-            type="button"
-            variant="secondary"
-            loading={resetting}
-            onClick={() => startTransition(() => reset(null))}
-          >
-            Use the server’s settings
-          </Button>
-        ) : null}
-      </div>
-      {shown?.ok ? <Alert variant="success">{shown.message}</Alert> : null}
-      {shown && !shown.ok ? <Alert variant="error">{shown.error}</Alert> : null}
-    </form>
+    </FormLayout>
   );
 }

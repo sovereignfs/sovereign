@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Alert, Button } from '@sovereignfs/ui';
+import { Alert, Button, Row, Stack } from '@sovereignfs/ui';
 import styles from './settings.module.css';
 
 type Kind = 'logo-light' | 'logo-dark' | 'favicon' | 'app-icon' | 'app-icon-maskable';
@@ -82,7 +82,7 @@ export function Pictures({ images, canEdit }: { images: Shown; canEdit: boolean 
   }
 
   return (
-    <div className={styles.pictures}>
+    <Stack>
       {PICTURES.map(({ kind, label, hint, dark, png }) => {
         const image = current[kind];
         const id = `picture-${kind}`;
@@ -95,13 +95,13 @@ export function Pictures({ images, canEdit }: { images: Shown; canEdit: boolean 
                 <span className={styles.previewEmpty}>None set</span>
               )}
             </div>
-            <div className={styles.pictureBody}>
+            <Stack gap="sm" className={styles.pictureBody}>
               <label className={styles.pictureLabel} htmlFor={id}>
                 {label}
               </label>
               <p className={styles.hint}>{hint}</p>
               {canEdit ? (
-                <div className={styles.buttons}>
+                <Row>
                   <input
                     ref={(element) => {
                       inputs.current[kind] = element;
@@ -137,13 +137,13 @@ export function Pictures({ images, canEdit }: { images: Shown; canEdit: boolean 
                       Remove
                     </Button>
                   ) : null}
-                </div>
+                </Row>
               ) : null}
               {problem?.kind === kind ? <Alert variant="error">{problem.message}</Alert> : null}
-            </div>
+            </Stack>
           </div>
         );
       })}
-    </div>
+    </Stack>
   );
 }

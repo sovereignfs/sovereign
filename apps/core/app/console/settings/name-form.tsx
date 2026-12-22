@@ -1,11 +1,10 @@
 'use client';
 
 import { startTransition, useActionState, useState } from 'react';
-import { Alert, Button, FormField, Input } from '@sovereignfs/ui';
+import { Alert, Button, FormField, FormLayout, Input } from '@sovereignfs/ui';
 import type { SettingSource } from '../../../src/settings/store';
 import { resetNameAction, saveNameAction, type SettingsResult } from './actions';
 import { sourceNote } from './source-note';
-import styles from './settings.module.css';
 
 /** The instance's name, as it appears in page titles, the sign-in page and emails. */
 export function NameForm({
@@ -33,7 +32,35 @@ export function NameForm({
   const shown = resetState ?? state;
 
   return (
-    <form className={styles.form} action={save}>
+    <FormLayout
+      action={save}
+      actions={
+        canEdit ? (
+          <>
+            <Button type="submit" loading={saving}>
+              {saving ? 'Saving…' : 'Save name'}
+            </Button>
+            {source === 'saved' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={resetting}
+                onClick={() => startTransition(() => reset(null))}
+              >
+                Use the default
+              </Button>
+            ) : null}
+          </>
+        ) : null
+      }
+      message={
+        shown ? (
+          <Alert variant={shown.ok ? 'success' : 'error'}>
+            {shown.ok ? shown.message : shown.error}
+          </Alert>
+        ) : null
+      }
+    >
       <FormField label="Name" hint={sourceNote(source)}>
         {(field) => (
           <Input
@@ -46,25 +73,6 @@ export function NameForm({
           />
         )}
       </FormField>
-      {canEdit ? (
-        <div className={styles.buttons}>
-          <Button type="submit" loading={saving}>
-            {saving ? 'Saving…' : 'Save name'}
-          </Button>
-          {source === 'saved' ? (
-            <Button
-              type="button"
-              variant="secondary"
-              loading={resetting}
-              onClick={() => startTransition(() => reset(null))}
-            >
-              Use the default
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {shown?.ok ? <Alert variant="success">{shown.message}</Alert> : null}
-      {shown && !shown.ok ? <Alert variant="error">{shown.error}</Alert> : null}
-    </form>
+    </FormLayout>
   );
 }

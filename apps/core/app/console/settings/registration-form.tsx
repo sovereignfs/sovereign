@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useState } from 'react';
-import { Alert, Button, Checkbox } from '@sovereignfs/ui';
+import { Alert, Button, Checkbox, FormLayout } from '@sovereignfs/ui';
 import type { SettingSource } from '../../../src/settings/store';
 import { resetInviteOnlyAction, saveInviteOnlyAction, type SettingsResult } from './actions';
 import { sourceNote } from './source-note';
@@ -36,14 +36,39 @@ export function RegistrationForm({
   const shown = resetState ?? state;
 
   return (
-    <form
-      className={styles.form}
+    <FormLayout
       onSubmit={(event) => {
         // A form action would reset the checkbox when it finished, undoing what a refusal should leave.
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         startTransition(() => save(data));
       }}
+      actions={
+        canEdit ? (
+          <>
+            <Button type="submit" loading={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+            {source === 'saved' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={resetting}
+                onClick={() => startTransition(() => reset(null))}
+              >
+                Use the server’s setting
+              </Button>
+            ) : null}
+          </>
+        ) : null
+      }
+      message={
+        shown ? (
+          <Alert variant={shown.ok ? 'success' : 'error'}>
+            {shown.ok ? shown.message : shown.error}
+          </Alert>
+        ) : null
+      }
     >
       <input type="hidden" name="inviteOnly" value={String(checked)} />
       <Checkbox
@@ -56,25 +81,6 @@ export function RegistrationForm({
         {sourceNote(source)} The first account on a new instance can always sign up. Turn this off
         to let anyone create an account.
       </p>
-      {canEdit ? (
-        <div className={styles.buttons}>
-          <Button type="submit" loading={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-          {source === 'saved' ? (
-            <Button
-              type="button"
-              variant="secondary"
-              loading={resetting}
-              onClick={() => startTransition(() => reset(null))}
-            >
-              Use the server’s setting
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {shown?.ok ? <Alert variant="success">{shown.message}</Alert> : null}
-      {shown && !shown.ok ? <Alert variant="error">{shown.error}</Alert> : null}
-    </form>
+    </FormLayout>
   );
 }

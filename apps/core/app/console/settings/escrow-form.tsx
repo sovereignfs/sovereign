@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useState } from 'react';
-import { Alert, Button, FormField, Input } from '@sovereignfs/ui';
+import { Alert, Button, FormField, FormLayout, Input } from '@sovereignfs/ui';
 import { clearEscrowAction, saveEscrowAction, type SettingsResult } from './actions';
 import styles from './settings.module.css';
 
@@ -26,7 +26,33 @@ export function EscrowForm({ line, uncovered }: { line: string | undefined; unco
   const shown = clearState ?? state;
 
   return (
-    <form className={styles.form} action={save}>
+    <FormLayout
+      action={save}
+      actions={
+        <>
+          <Button type="submit" loading={saving}>
+            {saving ? 'Saving…' : line ? 'Change the recovery key' : 'Turn recovery on'}
+          </Button>
+          {line ? (
+            <Button
+              type="button"
+              variant="secondary"
+              loading={clearing}
+              onClick={() => startTransition(() => clear(null))}
+            >
+              Turn recovery off
+            </Button>
+          ) : null}
+        </>
+      }
+      message={
+        shown ? (
+          <Alert variant={shown.ok ? 'success' : 'error'}>
+            {shown.ok ? shown.message : shown.error}
+          </Alert>
+        ) : null
+      }
+    >
       <p className={styles.hint}>
         {line
           ? uncovered === 0
@@ -49,23 +75,6 @@ export function EscrowForm({ line, uncovered }: { line: string | undefined; unco
           />
         )}
       </FormField>
-      <div className={styles.buttons}>
-        <Button type="submit" loading={saving}>
-          {saving ? 'Saving…' : line ? 'Change the recovery key' : 'Turn recovery on'}
-        </Button>
-        {line ? (
-          <Button
-            type="button"
-            variant="secondary"
-            loading={clearing}
-            onClick={() => startTransition(() => clear(null))}
-          >
-            Turn recovery off
-          </Button>
-        ) : null}
-      </div>
-      {shown?.ok ? <Alert variant="success">{shown.message}</Alert> : null}
-      {shown && !shown.ok ? <Alert variant="error">{shown.error}</Alert> : null}
-    </form>
+    </FormLayout>
   );
 }

@@ -113,37 +113,37 @@ export function ConfirmDialog({
         <h2 className={styles.title}>{title}</h2>
         <div className={styles.message}>{message}</div>
         {error && <p className={styles.error}>{error}</p>}
-        <div className={styles.actions}>
-          <Button
+      </div>
+      <div className={styles.actions}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => dialogRef.current?.close()}
+          disabled={pending}
+        >
+          {cancelLabel}
+        </Button>
+        {destructive ? (
+          // A solid red fill, not Button's own `destructive` variant (an
+          // outlined/ghost style meant for lower-emphasis placements) — a
+          // confirm action should read as strongly as `Button`'s primary
+          // variant does. Uses the same --sv-color-error-solid /
+          // -text-on-error tokens the codebase already introduced for this
+          // exact "reads as a filled action button, not a tinted status
+          // surface" case (see semantic.css).
+          <button
             type="button"
-            variant="secondary"
-            onClick={() => dialogRef.current?.close()}
+            className={styles.destructiveConfirm}
+            onClick={onConfirm}
             disabled={pending}
           >
-            {cancelLabel}
+            {confirmLabel}
+          </button>
+        ) : (
+          <Button type="button" variant="primary" onClick={onConfirm} disabled={pending}>
+            {confirmLabel}
           </Button>
-          {destructive ? (
-            // A solid red fill, not Button's own `destructive` variant (an
-            // outlined/ghost style meant for lower-emphasis placements) — a
-            // confirm action should read as strongly as `Button`'s primary
-            // variant does. Uses the same --sv-color-error-solid /
-            // -text-on-error tokens the codebase already introduced for this
-            // exact "reads as a filled action button, not a tinted status
-            // surface" case (see semantic.css).
-            <button
-              type="button"
-              className={styles.destructiveConfirm}
-              onClick={onConfirm}
-              disabled={pending}
-            >
-              {confirmLabel}
-            </button>
-          ) : (
-            <Button type="button" variant="primary" onClick={onConfirm} disabled={pending}>
-              {confirmLabel}
-            </Button>
-          )}
-        </div>
+        )}
       </div>
     </dialog>
   );

@@ -85,7 +85,8 @@
 
   /* Overlay surfaces (Dialog/Sheet): the scrim behind a dialog and the panel's
      elevation shadow. Composed rgba layers, like --sv-shadow-card. */
-  --sv-color-scrim: rgba(0, 0, 0, 0.5);
+  --sv-color-scrim: rgba(0, 0, 0, 0.1);
+  --sv-overlay-blur: 4px; /* what is behind a scrim is out of focus, so that the scrim can be light */
 
   /* High-contrast shadow colour (RFC 0094). Distinct from --sv-color-border-strong
      even though they resolve to the same monochrome scale — a theme preset's
@@ -100,6 +101,7 @@
   --sv-shadow-popover:
     0 4px 16px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08); /* e2 — floating panels */
   --sv-shadow-overlay: 0 10px 38px rgba(0, 0, 0, 0.18), 0 6px 12px rgba(0, 0, 0, 0.12);
+  --sv-shadow-dialog: none; /* a dialog stands out by the blur behind it and its border; a theme preset can give it a shadow */
   --sv-shadow-control: 0 1px 3px rgba(0, 0, 0, 0.2); /* small interactive-control shadows, e.g. Toggle thumb */
 
   /* Button press-interaction tokens (RFC 0094). Consumed unconditionally by
@@ -164,7 +166,7 @@
   --sv-color-syntax-code: var(--sv-green-200);
   --sv-color-syntax-keyword: var(--sv-amber-200);
 
-  --sv-color-scrim: rgba(0, 0, 0, 0.65);
+  --sv-color-scrim: rgba(0, 0, 0, 0.3);
 
   --sv-color-shadow-strong: var(--sv-grey-50);
 

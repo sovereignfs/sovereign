@@ -10,7 +10,8 @@
 }
 
 .headerTitle {
-  font-size: var(--sv-font-size-lg);
+  font-size: var(--sv-font-size-md);
+  font-weight: var(--sv-font-weight-medium);
 }
 
 @media (pointer: fine) {

@@ -45,6 +45,10 @@ history and tags.
 - `PageHeader`'s title on a phone is 20px and not 16px, which was smaller than the sections' titles under it; on every screen it is level with its action.
 - **`AppFrame` and `useAppSidebar` keep one sidebar choice for the app**, not one for each kind of page, so only the two sidebar buttons change it.
   `pageKind` is not used any more and can be left out. A choice made before is forgotten once: the sidebar opens full.
+- **`Dialog`, `ConfirmDialog` and `FormDialog` have a new look**: a 14px radius, 16px of room, a 16px title in medium weight, the buttons in a tinted
+  footer under a line, no shadow, and the page behind lightly dimmed and out of focus (`Drawer` too). A `header` on a wide screen has no line under
+  it. An app that sets its own padding inside a `Dialog` to match the old 24px should check it.
+- `--sv-color-scrim` is lighter, for use with the new `--sv-overlay-blur`; `--sv-shadow-dialog` is new, and `none` unless a theme preset sets it.
 - `AppSidebar` on the rail has a line between its blocks, and its icons are centred.
 - `Tabs` and `NavTabs` look the same, and every control answers a pointer at one speed (`--sv-motion-duration-fast`).
 

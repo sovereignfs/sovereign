@@ -2293,6 +2293,56 @@ optional peer dependency: install it, 6.17 or later in the 6 line) and imports M
 - **Choosing a point** (`pick`): a click or tap chooses that point and shows a pin at `pick.value`; with the map focused, the
   arrow keys move it and Enter chooses its middle.
 
+### `Skeleton`, `Separator`, `InputGroup`, `InputOTP`, `ToggleButton`
+
+```tsx
+import {
+  FormField,
+  Icon,
+  Input,
+  InputGroup,
+  InputOTP,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+} from '@sovereignfs/ui';
+
+<div aria-busy="true" aria-label="Reading your list">
+  <Skeleton shape="text" lines={3} />
+</div>;
+
+<InputGroup start={<Icon name="search" size="sm" aria-hidden />}>
+  <Input type="search" aria-label="Search" />
+</InputGroup>;
+
+<FormField label="Weight in kg">
+  {(field) => (
+    <InputGroup end="kg">
+      <Input {...field} inputMode="decimal" />
+    </InputGroup>
+  )}
+</FormField>;
+
+<InputOTP aria-label="Code from your app" value={code} onChange={setCode} onComplete={send} />;
+
+<ToggleButton pressed={mine} onPressedChange={setMine}>
+  Only mine
+</ToggleButton>;
+
+<ToggleButtonGroup aria-label="Repeat on" value={days} onChange={setDays} options={DAYS} />;
+```
+
+- **`Skeleton`** stands where something will be, in its shape (`block`, `text`, `circle`), so that nothing moves when it comes. It is hidden
+  from a screen reader: the box around it is `aria-busy` and has a name. Where no shape is known, use `Spinner`.
+- **`Separator`** is a line, across or down, with no space of its own: the `Stack` or `Row` it is in gives that. `semantic` makes it one that a
+  screen reader says.
+- **`InputGroup`** puts an icon, a unit or a small button in a field. The field in it keeps its label, `id` and `aria-invalid`; what is beside it is
+  not part of its name, so say the unit in the label too.
+- **`InputOTP`** is a code of digits. It takes a pasted code and the one a phone fills in, and `onComplete` is called when the last digit is in. A backup
+  code, which has letters, is an `Input`.
+- **`ToggleButton`** stays pressed. Its words are the same on and off. For a setting use `Toggle`, for exactly one of a few `SegmentedControl`, and for any
+  number of a few `ToggleButtonGroup`, which is one stop for Tab.
+
 ---
 
 ## Whole screens (the playground)

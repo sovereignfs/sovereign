@@ -12,6 +12,7 @@ reaches into a component's markup should look at.
 
 ### Added
 
+- `Skeleton`, `Separator`, `InputGroup`, `InputOTP`, `ToggleButton` and `ToggleButtonGroup`: what apps wrote by hand. The guide says which to use when.
 - The arrow keys, Home, End and an item's first letters move through a `Menu`. Opened from the keyboard, it starts on its first item.
 - `Menu` stays inside the window: where it would not fit under its trigger it opens above it, and it is no longer cut off by a
   container that scrolls.
@@ -27,6 +28,8 @@ reaches into a component's markup should look at.
 
 ### Changed
 
+- The code of the second step of signing in is an `InputOTP`: its boxes are joined, the arrow keys go between them, and it takes a code that a phone
+  fills in whole.
 - `Button`, `ButtonLink`, `Input`, `FormField`, `Menu`, `Dialog`: rebuilt. A field with `aria-invalid` has a red border, and a label
   stands 6px from its field, not 4.
 - Rebuilt too: `Textarea`, `Label`, `Select`, `Checkbox`, `RadioGroup`, `Toggle`, `SegmentedControl`, `Slider`, `ButtonGroup`, `Alert`,

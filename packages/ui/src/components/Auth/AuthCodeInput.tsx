@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useId } from 'react';
+import { InputOTP } from '../InputOTP/InputOTP';
 import styles from './Auth.module.css';
 
 export interface AuthCodeInputProps {
@@ -14,42 +15,16 @@ export interface AuthCodeInputProps {
   invalid?: boolean;
 }
 
-/**
- * A code of digits, one box for each. Typing moves on to the next box, backspace to the one before, and a
- * pasted code fills them all. The first box is offered to a password manager and the phone's keyboard as a
- * one-time code.
- */
+/** The code of the second step: an `InputOTP` as wide as the form, with its label above it. */
 export function AuthCodeInput({
   label,
   value,
   onChange,
-  length = 6,
+  length,
   disabled,
   invalid,
 }: AuthCodeInputProps) {
-  const cells = useRef<(HTMLInputElement | null)[]>([]);
   const labelId = `${useId()}-label`;
-  const digits = Array.from({ length }, (_, at) => value[at] ?? '');
-
-  function typeDigit(index: number, typed: string) {
-    const digit = typed.replace(/\D/g, '').slice(-1);
-    const next = digits.map((was, at) => (at === index ? digit : was));
-    onChange(next.join(''));
-    if (digit) cells.current[index + 1]?.focus();
-  }
-
-  function backspace(index: number, event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Backspace' && !digits[index]) cells.current[index - 1]?.focus();
-  }
-
-  function paste(event: ClipboardEvent<HTMLInputElement>) {
-    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
-    if (!pasted) return;
-    event.preventDefault();
-    onChange(pasted);
-    cells.current[Math.min(pasted.length, length - 1)]?.focus();
-  }
-
   return (
     <div className={styles.field}>
       <div className={styles.labelRow}>
@@ -57,30 +32,15 @@ export function AuthCodeInput({
           {label}
         </p>
       </div>
-      <div className={styles.codeRow} role="group" aria-labelledby={labelId}>
-        {digits.map((digit, at) => (
-          <input
-            // The boxes never change places, so their position is their identity.
-            key={at}
-            ref={(element) => {
-              cells.current[at] = element;
-            }}
-            type="text"
-            inputMode="numeric"
-            maxLength={1}
-            value={digit}
-            autoComplete={at === 0 ? 'one-time-code' : 'off'}
-            aria-label={`Digit ${at + 1}`}
-            disabled={disabled}
-            className={invalid ? `${styles.codeCell} ${styles.codeCellError}` : styles.codeCell}
-            // A box that is full takes no more typing, so a focused one is selected and the next digit replaces it.
-            onFocus={(event) => event.target.select()}
-            onChange={(event) => typeDigit(at, event.target.value)}
-            onKeyDown={(event) => backspace(at, event)}
-            onPaste={paste}
-          />
-        ))}
-      </div>
+      <InputOTP
+        size="lg"
+        value={value}
+        onChange={onChange}
+        length={length}
+        disabled={disabled}
+        aria-labelledby={labelId}
+        aria-invalid={invalid || undefined}
+      />
     </div>
   );
 }

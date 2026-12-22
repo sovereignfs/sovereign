@@ -161,13 +161,16 @@ our own list (`lib/options.ts`): Base UI's combobox is 12 KB more on every page 
 (`Calendar/MonthGrid.tsx`, now shared by both calendars). `Collapsible`, `Resizable` and `ScrollArea` keep our logic or the browser's own, and take the
 look. `Resizable`, `ScrollArea`, `Message`, `MessageScroller` and `Marker` are used by no app; they are kept until the owner says otherwise.
 
-#### 📋 23.11 — What was missing `[parallel]`
+#### ✅ 23.11 — What was missing `[parallel]`
 
 **Goal:** Apps stop writing these by hand.
 
 **Deliverables:** `Skeleton`, `InputOTP`, `ToggleButton` and its group, `InputGroup`, `Separator`.
 
 **Dependencies:** 23.6
+
+**Notes:** `InputOTP` grew out of the sign-in form's boxes, which now use it, and not out of shadcn/ui's, which needs the `input-otp` package. The buttons are native
+ones: `aria-pressed` is all the behaviour there is.
 
 #### 📋 23.12 — Ours, fitted to the new base
 

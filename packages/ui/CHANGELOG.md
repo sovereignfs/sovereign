@@ -28,6 +28,11 @@ history and tags.
   row a false address to have that can take it away.
 - A `PageHeader` that is a part of a `Stack` has the stack's gap under it, and not its own margin as well.
 
+### Fixed
+
+- `Dialog`, `Drawer` and `Sheet`: one that closes as it opens another no longer takes focus back out of the one that opened, and the second
+  gives focus back to what opened the first when its own opener is gone.
+
 ## [0.111.2] - 2026-12-16
 
 ### Changed

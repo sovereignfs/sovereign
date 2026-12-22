@@ -37,17 +37,24 @@ export function Section({
     </Heading>
   );
   const cls = [styles.section, divided && styles.divided, className].filter(Boolean).join(' ');
+  const head = action ? (
+    <Row justify="between" gap="md">
+      {heading}
+      {action}
+    </Row>
+  ) : (
+    heading
+  );
   return (
     <section aria-labelledby={titleId} className={cls} {...rest}>
-      {action ? (
-        <Row justify="between" gap="md">
-          {heading}
-          {action}
-        </Row>
+      {description ? (
+        <div className={styles.head}>
+          {head}
+          <p className={styles.description}>{description}</p>
+        </div>
       ) : (
-        heading
+        head
       )}
-      {description ? <p className={styles.description}>{description}</p> : null}
       {children}
     </section>
   );

@@ -23,6 +23,9 @@ width, so a phone's layout is the one a phone draws. **Open alone** shows the sc
 | Settings              | The settings dialog over a page: a form, switches, a dangerous action             |
 | Lists beside the page | A column of lists between the sidebar and the page, as Tusk's Desk has            |
 | Full area             | A page that is one area to the edges: a map (Waymark), an editor (Fjord), a board |
+| Form                  | One long form in parts                                                            |
+| Table                 | Figures, a table under tabs, a menu, a question asked before deleting             |
+| Controls              | Every control beside the others: each row one height, on one line                 |
 
 ## Adjusting and releasing
 
@@ -58,6 +61,20 @@ Building them, and reading the frames of Shopper, Plainwrite, Tusk and Waymark, 
 | The same space under a title as between the page's other parts | Every page                | A `PageHeader` in a `Stack` has the stack's gap |
 | A full-area page's title on two lines                          | Full-area pages           | `HeaderFooterLayout`'s `headerHeight="auto"`    |
 | The wordmark, which each app kept a copy of                    | Every app                 | `Wordmark`                                      |
+
+A review of every component beside the others, on the Controls, Form and Table screens, with a mouse, on touch and in both themes, found
+these. They are closed in the same version:
+
+| What was wrong                                                                | Now                                                             |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Buttons, fields and pickers in one row had seven heights                      | Three control heights, one set of tokens                        |
+| On touch, buttons grew to 44px and the fields beside them did not             | The same tokens are 44px under a finger                         |
+| A phone's page title was smaller than its sections' titles                    | 20px over 16px                                                  |
+| Sections of a page were as far apart as the parts of one                      | `gap="2xl"` between them                                        |
+| A card's text started 4px in from a list's                                    | Both have 16px                                                  |
+| A tick, a switch's knob and the notification count vanished in the dark theme | No colour is fixed across the themes, and a test holds it       |
+| Days, page numbers and initials were in Arial                                 | `tokens.css` gives native controls the design system's typeface |
+| A table's last column was always faded                                        | It fades only while there is more to scroll to                  |
 
 The frames of Fjord, Wallet, Ledger and Tally have not been read yet. A gap found from here on is a row in a list under this one until it
 is closed.

@@ -111,7 +111,9 @@ export function DataTable<T>({
                 {column.sortable ? (
                   <button
                     type="button"
-                    className={styles.sortButton}
+                    className={[styles.sortButton, column.align === 'end' && styles.sortEnd]
+                      .filter(Boolean)
+                      .join(' ')}
                     onClick={() => handleSort(column)}
                   >
                     {column.header}

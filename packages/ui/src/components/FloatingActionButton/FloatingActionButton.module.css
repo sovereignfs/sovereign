@@ -26,8 +26,8 @@
   cursor: pointer;
   touch-action: manipulation;
   transition:
-    background-color 0.15s ease,
-    transform 0.1s ease;
+    background-color var(--sv-motion-duration-fast) ease,
+    transform var(--sv-motion-duration-fast) ease;
 }
 
 .extended {

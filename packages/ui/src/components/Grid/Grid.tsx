@@ -21,6 +21,7 @@ const gapClass: Record<LayoutGap, string> = {
   md: styles.gapMd as string,
   lg: styles.gapLg as string,
   xl: styles.gapXl as string,
+  '2xl': styles.gap2xl as string,
 };
 
 const columnsClass: Record<NonNullable<GridProps['columns']>, string> = {

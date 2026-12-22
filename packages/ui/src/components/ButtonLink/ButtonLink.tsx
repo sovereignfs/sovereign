@@ -7,6 +7,8 @@ export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'hre
   href: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** What is in it is one icon: it is drawn square. Give it an `aria-label`. */
+  iconOnly?: boolean;
   children: ReactNode;
   /**
    * How the link element is made, so a router's own link can be used without this package knowing the router
@@ -24,12 +26,20 @@ export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'hre
 export function ButtonLink({
   variant = 'primary',
   size = 'md',
+  iconOnly = false,
   className,
   children,
   renderLink,
   ...rest
 }: ButtonLinkProps) {
-  const classes = [styles.button, styles[variant], styles[size], styles.link, className]
+  const classes = [
+    styles.button,
+    styles[variant],
+    styles[size],
+    iconOnly && styles.iconOnly,
+    styles.link,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
   const props = { ...rest, className: classes, children };

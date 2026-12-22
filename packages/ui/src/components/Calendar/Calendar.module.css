@@ -21,8 +21,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--sv-touch-target-min, 44px);
-  height: var(--sv-touch-target-min, 44px);
+  width: var(--sv-control-height-md);
+  height: var(--sv-control-height-md);
   flex-shrink: 0;
   border: none;
   border-radius: var(--sv-radius-md);
@@ -68,7 +68,7 @@
   height: var(--sv-space-6);
   font-size: var(--sv-font-size-xs);
   font-weight: var(--sv-font-weight-medium);
-  color: var(--sv-color-text-subtle);
+  color: var(--sv-color-text-muted);
   text-transform: uppercase;
 }
 
@@ -79,13 +79,14 @@
   width: 100%;
   /* Square-ish cell that also clears the touch-target minimum — height
      drives the grid's row size; width fills its 1fr column. */
-  min-height: var(--sv-touch-target-min, 44px);
+  min-height: var(--sv-control-height-md);
   border: none;
   border-radius: var(--sv-radius-md);
   background: transparent;
   color: var(--sv-color-text-primary);
   font-size: var(--sv-font-size-sm);
   cursor: pointer;
+  font-family: var(--sv-font-family);
 }
 
 @media (hover: hover) {
@@ -105,7 +106,7 @@
 }
 
 .dayOutside {
-  color: var(--sv-color-text-subtle);
+  color: var(--sv-color-text-muted);
 }
 
 .dayToday {

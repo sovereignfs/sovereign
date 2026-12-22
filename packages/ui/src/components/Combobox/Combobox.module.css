@@ -7,7 +7,7 @@
   justify-content: space-between;
   gap: var(--sv-space-2);
   width: 100%;
-  height: 36px;
+  height: var(--sv-control-height-md);
   box-sizing: border-box;
   padding: 4px var(--sv-space-3);
   font-family: var(--sv-font-family);
@@ -19,8 +19,8 @@
   border-radius: var(--sv-radius-md);
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--sv-motion-duration-fast) ease,
+    box-shadow var(--sv-motion-duration-fast) ease;
 }
 
 @media (pointer: coarse) {
@@ -89,7 +89,7 @@
   align-items: center;
   gap: var(--sv-space-2);
   width: 100%;
-  min-height: var(--sv-touch-target-min, 44px);
+  min-height: var(--sv-control-height-md);
   padding: var(--sv-space-2) var(--sv-space-3);
   border: none;
   border-radius: var(--sv-radius-sm);

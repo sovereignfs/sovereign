@@ -51,7 +51,7 @@ export function AreaScreen({ state }: { state: StateId }) {
             aria-label="Notes"
             defaultValue={text}
             placeholder="Write something"
-            rows={40}
+            bare
           />
         )}
       </HeaderFooterLayout>

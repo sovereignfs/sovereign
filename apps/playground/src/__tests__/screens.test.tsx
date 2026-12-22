@@ -19,6 +19,15 @@ beforeEach(() => {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  HTMLDialogElement.prototype.close ??= () => undefined;
   Element.prototype.scrollIntoView ??= () => undefined;
 });
 afterEach(() => {

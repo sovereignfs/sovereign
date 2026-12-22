@@ -12,7 +12,7 @@ history and tags.
 - Layout components, so that a page needs no spacing of its own: `Stack` (one under the other), `Row` (side by side, wrapping),
   `Grid` (equal columns, one on a phone, or as many as fit), `Section` (a titled part of a page, named by its heading),
   `FormLayout` (a form's fields, its buttons, then what came of it) and `List` with `ListRow` (a framed list, each row with its
-  actions). The gaps are five names, `xs` to `xl` (`LayoutGap`), over `--sv-space-1` to `--sv-space-5`. The guide has a settings page
+  actions). The gaps are six names, `xs` to `2xl` (`LayoutGap`), over the spacing tokens. The guide has a settings page
   and a list written whole with them.
 - `Wordmark`: an app's name as its mark and its link home, for the `brand` of `AppFrame` and `Header`. It is the block each app kept a copy
   of, so an app can delete its own.
@@ -21,15 +21,37 @@ history and tags.
 - `MobileFooter`, and so `AppFrame`'s `footer`: `renderLink`, for a router's own link. Without it a footer link loads the whole page.
 - `PageHeader`: `onClose` (and `closeLabel`), a cross on a wide screen and the back button on a phone.
 - `HeaderFooterLayout`: `headerHeight` and `footerHeight` may be `'auto'`, the height of what is in them.
+- `--sv-control-height-sm`, `-md` and `-lg` (32, 36 and 40px, all 44px where the pointer is a finger): the one height of everything pressed or
+  typed in, for an app's own controls too.
+- `Button` and `ButtonLink`: `iconOnly`, a square for one icon.
+- `Textarea`: `bare`, with no box of its own, for a page that is one text to write.
 
 ### Changed
 
 - `AppSidebar` tells `onNavigate` of its _+ New …_ row also when it calls `onClick`, so `AppFrame`'s drawer closes on it. An app that gave the
   row a false address to have that can take it away.
 - A `PageHeader` that is a part of a `Stack` has the stack's gap under it, and not its own margin as well.
+- **Controls in a row are level.** Buttons, fields, pickers, `SegmentedControl`, `QuantityStepper`, `TagInput` and the header's buttons take
+  the shared heights. Under a finger the fields are now 44px, as the buttons already were. `SegmentedControl` and `QuantityStepper` have the
+  corners of a button and not a pill's, so an instance's corner setting reaches them.
+- **Rows of menus and navigation are 36px with a mouse** (`Menu`, `Combobox`, `Command`, `NavList`, `SettingsDialog`, `Item`, `Calendar`'s
+  days), as `AppSidebar`'s were, and 44px under a finger. `NavList` and `SettingsDialog` write theirs in the sidebar's colour and weight.
+- `Card`'s `md` padding is 16px and not 20px: the inset of `ListRow` and `Alert`, so that what is in them starts on one line.
+- `PageHeader`'s title on a phone is 20px and not 16px, which was smaller than the sections' titles under it; on every screen it is level with its action.
+- `Tabs` and `NavTabs` look the same, and every control answers a pointer at one speed (`--sv-motion-duration-fast`).
 
 ### Fixed
 
+- `Table`: the end of the last column was always faded, also when the whole table fitted. The fade, there and in `NavTabs`, is drawn only
+  while there is more to scroll to.
+- `DataTable`: a sortable heading over a column set to the end stands over its figures.
+- In the dark theme a ticked `Checkbox` and `CheckableListRow` showed no tick, a `Toggle` that was on no knob, and `NotificationsPanel`'s count
+  could not be read.
+- `Button` with an icon, or `loading`, was 2px higher than one without.
+- `Calendar`'s days, `Pagination`'s numbers, `StepStrip`'s steps, `CardTile`'s _New_ tile and `UserMenu`'s initials were in the browser's own
+  typeface. `tokens.css` now gives every `button`, `input`, `select` and `textarea` the design system's, an app's own too, unless a rule names another.
+- `Textarea` and `CodeTextarea` no longer make iOS zoom the page.
+- Small text in `Calendar`, `SuggestionInput`, `QuantityStepper`, `IconPicker` and `NotificationsPanel` has a contrast of 4.5:1.
 - `Dialog`, `Drawer` and `Sheet`: one that closes as it opens another no longer takes focus back out of the one that opened, and the second
   gives focus back to what opened the first when its own opener is gone.
 

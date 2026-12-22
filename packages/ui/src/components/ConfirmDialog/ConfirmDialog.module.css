@@ -80,7 +80,7 @@
   touch-action: manipulation;
   background-color: var(--sv-color-error-solid);
   color: var(--sv-color-text-on-error);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--sv-motion-duration-fast) ease;
 }
 
 @media (pointer: coarse) {

@@ -5,7 +5,7 @@ import styles from './Stack.module.css';
  * The room between the parts of a layout, the same five steps in every layout component: 4, 8, 12, 16 and 20 pixels
  * (`--sv-space-1` to `--sv-space-5`). A name and not a length, so that two pages cannot choose 13 and 14.
  */
-export type LayoutGap = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type LayoutGap = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
 export interface StackProps extends HTMLAttributes<HTMLElement> {
   /** `ul` or `ol` when the parts are a list: give it `<li>` children. Default: `div`. */
@@ -23,6 +23,7 @@ const gapClass: Record<LayoutGap, string> = {
   md: styles.gapMd as string,
   lg: styles.gapLg as string,
   xl: styles.gapXl as string,
+  '2xl': styles.gap2xl as string,
 };
 
 const alignClass: Record<NonNullable<StackProps['align']>, string | undefined> = {

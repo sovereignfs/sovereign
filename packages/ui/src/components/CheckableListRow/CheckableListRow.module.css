@@ -31,8 +31,8 @@
   border: 1.5px solid var(--sv-color-border-strong);
   background: var(--sv-color-surface);
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color var(--sv-motion-duration-fast) ease,
+    border-color var(--sv-motion-duration-fast) ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,7 +41,7 @@
 .checked {
   background-color: var(--sv-color-accent);
   border-color: var(--sv-color-accent);
-  color: var(--sv-white);
+  color: var(--sv-color-text-on-accent);
 }
 
 .tick {
@@ -65,7 +65,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 0.15s ease;
+  transition: color var(--sv-motion-duration-fast) ease;
   position: relative;
 }
 
@@ -79,7 +79,7 @@
   background: var(--sv-color-text-muted);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.2s ease;
+  transition: transform var(--sv-motion-duration-base) ease;
 }
 
 .struck {

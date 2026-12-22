@@ -4,7 +4,7 @@
   z-index: 110;
   background: color-mix(in srgb, var(--sv-black) calc(var(--photo-fade, 1) * 94%), transparent);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--sv-motion-duration-base) ease;
   font-family: var(--sv-font-family);
 }
 
@@ -49,8 +49,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--sv-touch-target-min);
+  height: var(--sv-touch-target-min);
   border: none;
   border-radius: var(--sv-radius-full);
   background: color-mix(in srgb, var(--sv-black) 45%, transparent);
@@ -113,7 +113,7 @@
   max-height: 100%;
   object-fit: contain;
   transform-origin: center;
-  transition: transform 0.2s ease;
+  transition: transform var(--sv-motion-duration-base) ease;
   will-change: transform;
   -webkit-user-drag: none;
 }

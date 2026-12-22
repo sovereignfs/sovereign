@@ -16,6 +16,8 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
    *  the same text wraps to a different number of lines; where there is no
    *  `ResizeObserver` it is fitted only when the value changes. */
   autoGrow?: boolean;
+  /** With no box of its own, filling the area it is in: a page that is one text to write. */
+  bare?: boolean;
 }
 
 /** Sets the field's height to what its text needs at its current width. */
@@ -31,7 +33,13 @@ function fitHeight(el: HTMLTextAreaElement) {
  * `<textarea>`. Styling references `--sv-*` tokens via CSS Modules; there
  * are no hardcoded values.
  */
-export function Textarea({ className, rows = 4, autoGrow = false, ...rest }: TextareaProps) {
+export function Textarea({
+  className,
+  rows = 4,
+  autoGrow = false,
+  bare = false,
+  ...rest
+}: TextareaProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -62,7 +70,12 @@ export function Textarea({ className, rows = 4, autoGrow = false, ...rest }: Tex
     return () => observer.disconnect();
   }, [autoGrow]);
 
-  const classes = [styles.textarea, autoGrow ? styles.textareaAutoGrow : '', className]
+  const classes = [
+    styles.textarea,
+    bare && styles.bare,
+    autoGrow && styles.textareaAutoGrow,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
   return <textarea ref={ref} rows={rows} className={classes} {...rest} />;

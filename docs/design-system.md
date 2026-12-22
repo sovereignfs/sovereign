@@ -726,6 +726,20 @@ guideline for reliable tap without precision pointing:
 This applies on mobile. Desktop icon-only controls (sidebar icons) can be
 smaller because mouse interaction is more precise.
 
+### Control heights — `--sv-control-height-*`
+
+Everything a person presses or types in is one of three heights, so that whatever stands in a row is level:
+
+| Token                    | Mouse | Finger | For                                                         |
+| ------------------------ | ----- | ------ | ----------------------------------------------------------- |
+| `--sv-control-height-sm` | 32px  | 44px   | A control in a table's row or a dense toolbar, page numbers |
+| `--sv-control-height-md` | 36px  | 44px   | Buttons, fields, menu rows, sidebar rows: the default       |
+| `--sv-control-height-lg` | 40px  | 44px   | A page's one large action                                   |
+
+They follow the primary pointer (`pointer: coarse`), so a control needs no media query of its own. Give a control a `height` or
+`min-height` from these and no vertical padding to reach it: padding adds up differently with an icon in it. A button that is only an
+icon is `<Button iconOnly aria-label="…">`, a square.
+
 ### Hover guard convention — `@media (hover: hover)`
 
 Every `:hover` rule in `packages/ui` is wrapped in `@media (hover: hover)`.
@@ -1418,18 +1432,18 @@ page's own stylesheet.** Each is right with no props, so most pages choose no sp
 | `Row`              | Parts side by side: buttons, a heading and its action            | 8px apart, centred, wrapping    |
 | `Grid`             | Equal columns: fields or cards                                   | Two, 12px apart, one on a phone |
 | `Section`          | A titled part of a page, named to a screen reader by its heading | An `h2`, no line above it       |
-| `FormLayout`       | A `<form>`: its fields, then its `actions`, then its `message`   | 12px apart                      |
+| `FormLayout`       | A `<form>`: its fields, then its `actions`, then its `message`   | 16px apart                      |
 | `List` / `ListRow` | A framed list of things, each with what can be done to it        | Text wraps, actions at the end  |
 
-`gap` is one of five names, not a length: `xs` 4px, `sm` 8px, `md` 12px, `lg` 16px, `xl` 20px. Leave it out within one thing; use
-`xl` between the sections of a page and `lg` between the parts of a card or a short page. A part has no margin of its own: the
+`gap` is one of six names, not a length: `xs` 4px, `sm` 8px, `md` 12px, `lg` 16px, `xl` 20px, `2xl` 32px (24px on a phone). Leave it
+out within one thing; use `2xl` between the sections of a page and `lg` between the parts of a card or a short page. A part has no margin of its own: the
 layout around it gives the room.
 
 A settings page, whole:
 
 ```tsx
 <PageContainer maxWidth="md">
-  <Stack gap="xl">
+  <Stack gap="2xl">
     <Typography variant="h1">Settings</Typography>
     <Section title="Name" divided>
       <FormLayout

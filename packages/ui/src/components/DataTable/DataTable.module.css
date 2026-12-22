@@ -1,4 +1,6 @@
 .sortButton {
+  /* On the line of the headings that are not buttons, whichever of the arrow and the word is first. */
+  vertical-align: bottom;
   display: inline-flex;
   align-items: center;
   gap: var(--sv-space-1);
@@ -25,4 +27,9 @@
   height: var(--sv-icon-size-sm);
   align-items: center;
   justify-content: center;
+}
+
+/* Over a column set to the end, the arrow is before the heading, so that the heading ends where the figures do. */
+.sortEnd {
+  flex-direction: row-reverse;
 }

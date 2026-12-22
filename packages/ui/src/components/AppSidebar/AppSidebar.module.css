@@ -62,7 +62,7 @@
   align-items: center;
   gap: var(--sv-space-3);
   width: 100%;
-  min-height: 2.25rem;
+  min-height: var(--sv-control-height-md);
   padding: var(--sv-space-2) var(--sv-space-3);
   color: var(--sv-color-text-primary);
   font: inherit;

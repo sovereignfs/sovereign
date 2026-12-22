@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Dialog } from '../components/Dialog/Dialog';
 import { Drawer } from '../components/Drawer/Drawer';
 import { Sheet } from '../components/Sheet/Sheet';
@@ -90,10 +90,9 @@ describe.each(overlays)('%s', (_name, overlay) => {
 
     await act(async () => {
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-      // Unmounting follows on the next tick, since the exit animation has no length.
-      await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // Unmounting follows on a later tick, which a busy machine can put off.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(opener);
   });
 });

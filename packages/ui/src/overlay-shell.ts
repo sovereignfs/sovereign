@@ -146,7 +146,12 @@ export function useOverlayFocusCapture(
       previous?.isConnected ? previous : ((outer && focusReturns.get(outer)?.()) ?? null);
     const panel = panelRef.current;
     if (panel) focusReturns.set(panel, returnTo);
-    const first = panel?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR);
+    // A form's first field, and not the close button before it, where the overlay marks where its fields are.
+    const first =
+      panel
+        ?.querySelector('[data-overlay-focus]')
+        ?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR) ??
+      panel?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR);
     (first ?? panel)?.focus();
     return () => {
       const holder = document.activeElement?.closest(MODAL_SELECTOR);

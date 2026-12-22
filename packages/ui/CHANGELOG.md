@@ -24,6 +24,9 @@ history and tags.
 - `--sv-control-height-sm`, `-md` and `-lg` (32, 36 and 40px, all 44px where the pointer is a finger): the one height of everything pressed or
   typed in, for an app's own controls too.
 - `Button` and `ButtonLink`: `iconOnly`, a square for one icon.
+- `FormDialog`: a small dialog to fill in and send (_New list_, _Rename_): a title on every screen, the fields, and Cancel beside the main button.
+  It starts in the first field and is the same card on a phone. `MarkdownEditor`'s link and image dialogs are made of it.
+- `Dialog`: `phone="card"`, the same box on a phone in place of the whole screen.
 - `AppFrame`: `sidebarCookie`, the value of the cookie `sv.sidebar.<appId>` that the sidebar's choice is now also kept in. With it the server
   draws the sidebar as it was left, and a page load does not show it change.
 - `Textarea`: `bare`, with no box of its own, for a page that is one text to write.
@@ -40,13 +43,12 @@ history and tags.
   days), as `AppSidebar`'s were, and 44px under a finger. `NavList` and `SettingsDialog` write theirs in the sidebar's colour and weight.
 - `Card`'s `md` padding is 16px and not 20px: the inset of `ListRow` and `Alert`, so that what is in them starts on one line.
 - `PageHeader`'s title on a phone is 20px and not 16px, which was smaller than the sections' titles under it; on every screen it is level with its action.
-- `Tabs` and `NavTabs` look the same, and every control answers a pointer at one speed (`--sv-motion-duration-fast`).
-
-### Fixed
-
 - **`AppFrame` and `useAppSidebar` keep one sidebar choice for the app**, not one for each kind of page, so only the two sidebar buttons change it.
   `pageKind` is not used any more and can be left out. A choice made before is forgotten once: the sidebar opens full.
 - `AppSidebar` on the rail has a line between its blocks, and its icons are centred.
+- `Tabs` and `NavTabs` look the same, and every control answers a pointer at one speed (`--sv-motion-duration-fast`).
+
+### Fixed
 
 - `Table`: the end of the last column was always faded, also when the whole table fitted. The fade, there and in `NavTabs`, is drawn only
   while there is more to scroll to.
@@ -54,6 +56,8 @@ history and tags.
 - In the dark theme a ticked `Checkbox` and `CheckableListRow` showed no tick, a `Toggle` that was on no knob, and `NotificationsPanel`'s count
   could not be read.
 - `Button` with an icon, or `loading`, was 2px higher than one without.
+- `Header` and `MobileHeader`: the avatar stands as far from the bell as the bell from the launcher. `NotificationsPanel`'s bell is the size of
+  the launcher's icon, and its count sits on the bell and not in the corner of its button.
 - `Calendar`'s days, `Pagination`'s numbers, `StepStrip`'s steps, `CardTile`'s _New_ tile and `UserMenu`'s initials were in the browser's own
   typeface. `tokens.css` now gives every `button`, `input`, `select` and `textarea` the design system's, an app's own too, unless a rule names another.
 - `Textarea` and `CodeTextarea` no longer make iOS zoom the page.
@@ -62,9 +66,6 @@ history and tags.
   gives focus back to what opened the first when its own opener is gone.
 
 ## [0.111.2] - 2026-12-16
-
-- `Header` and `MobileHeader`: the avatar stands as far from the bell as the bell from the launcher. `NotificationsPanel`'s bell is the size of
-  the launcher's icon, and its count sits on the bell and not in the corner of its button.
 
 ### Changed
 

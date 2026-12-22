@@ -1,0 +1,60 @@
+/* FormDialog: a title, fields and buttons in a card, at one gutter. The room is laid out here and not by `Dialog`, so that only the fields
+ * scroll. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  flex-shrink: 0;
+  padding: var(--sv-space-6) var(--sv-space-6) 0;
+}
+
+/* As high as the close button in the corner, and clear of it. */
+.title {
+  display: flex;
+  align-items: center;
+  min-height: var(--sv-control-height-sm);
+  margin: 0;
+  padding-right: calc(var(--sv-control-height-sm) + var(--sv-space-2));
+  color: var(--sv-color-text-primary);
+  font-size: var(--sv-font-size-lg);
+  font-weight: var(--sv-font-weight-semibold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: var(--sv-space-1) 0 0;
+  color: var(--sv-color-text-muted);
+  font-size: var(--sv-font-size-sm);
+}
+
+/* The padding is inside the part that scrolls, so that a field's focus ring is not cut off at its edge. */
+.fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--sv-space-4);
+  min-height: 0;
+  padding: var(--sv-space-4) var(--sv-space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sv-color-border-strong) transparent;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--sv-space-2);
+  justify-content: flex-end;
+  padding: var(--sv-space-2) var(--sv-space-6) var(--sv-space-6);
+}
+
+.extra {
+  margin-inline-end: auto;
+}

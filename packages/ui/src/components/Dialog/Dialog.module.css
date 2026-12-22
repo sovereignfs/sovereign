@@ -342,3 +342,49 @@
     display: block;
   }
 }
+
+/* `phone="card"`: the same box on every screen. The close button is level with the title of what is in it, which starts at the card's own
+ * gutter with a row of the button's height. */
+.card .close {
+  top: var(--sv-space-6);
+  right: calc(var(--sv-space-6) - (var(--sv-control-height-sm) - var(--sv-icon-size-md)) / 2);
+  width: var(--sv-control-height-sm);
+  height: var(--sv-control-height-sm);
+}
+
+@media (max-width: 768px) {
+  .scrimCard {
+    align-items: flex-start;
+    padding: var(--sv-space-4);
+    background: var(--sv-color-scrim);
+  }
+
+  .card {
+    height: auto;
+    max-height: 100%;
+    border: var(--sv-border-width-hairline) solid var(--sv-color-border);
+    border-radius: var(--sv-radius-lg);
+    box-shadow: var(--sv-shadow-overlay);
+    background: var(--sv-color-surface-raised);
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity var(--sv-motion-duration-base) var(--sv-motion-ease-out),
+      transform var(--sv-motion-duration-base) var(--sv-motion-ease-out);
+  }
+
+  .card.panelOpen {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .card .close {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition-duration: 0.01ms;
+  }
+}

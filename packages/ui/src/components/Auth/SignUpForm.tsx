@@ -6,6 +6,7 @@ import { AuthField } from './AuthField';
 import { AuthButton, AuthFooter, AuthForm } from './AuthForm';
 import { AuthError, AuthNotice } from './AuthNotice';
 import { plainLink, type AuthLinkRenderer } from './AuthLinkRenderer';
+import { CheckboxBox } from '../Checkbox/CheckboxBox';
 import styles from './Auth.module.css';
 
 /** What a sign-up hands over. */
@@ -148,12 +149,11 @@ export function SignUpForm({
         </AuthField>
         {terms ? (
           <label className={styles.terms}>
-            <input
-              type="checkbox"
+            <CheckboxBox
               name="agreedToTerms"
               disabled={pending}
               checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
+              onChange={setAgreed}
             />
             <span>
               I agree to the{' '}

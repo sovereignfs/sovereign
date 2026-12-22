@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
-import { choiceBox, choiceInput } from '../../lib/choice';
+import { CheckboxBox } from './CheckboxBox';
 
 export interface CheckboxProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -43,38 +43,13 @@ export function Checkbox({
       data-slot="checkbox"
       className={cn('ui:inline-flex ui:items-center ui:gap-2 ui:cursor-pointer', className)}
     >
-      <span
-        className={cn(
-          choiceBox(checked, rest['aria-invalid'] === true || rest['aria-invalid'] === 'true'),
-          'ui:rounded-sm',
-        )}
-      >
-        <input
-          {...rest}
-          id={inputId}
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          className={choiceInput}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        {checked && (
-          <svg
-            className="ui:pointer-events-none ui:w-2.5 ui:h-2"
-            viewBox="0 0 10 8"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 4l3 3 5-6"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </span>
+      <CheckboxBox
+        {...rest}
+        id={inputId}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
       {/* Callers pass label="" for icon-only/screen-reader-only usage (an
           aria-label on the Checkbox's own root covers accessibility in that
           case) — omitting the element entirely, rather than rendering an

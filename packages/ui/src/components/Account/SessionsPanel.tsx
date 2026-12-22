@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Alert } from '../Alert/Alert';
 import { Button } from '../Button/Button';
+import { List, ListRow } from '../ListRow/ListRow';
 import type { ActionResult, PanelAction } from './ActionResult';
 import styles from './Account.module.css';
 
@@ -46,7 +47,7 @@ export function SessionsPanel({
 
   return (
     <div className={styles.form}>
-      <ul className={styles.list}>
+      <List>
         {sessions.map((session) => (
           <SessionItem
             key={session.id}
@@ -55,7 +56,7 @@ export function SessionsPanel({
             timeZone={timeZone}
           />
         ))}
-      </ul>
+      </List>
       {others?.ok && others.message ? <Alert variant="success">{others.message}</Alert> : null}
       {others && !others.ok ? <Alert variant="error">{others.error}</Alert> : null}
       {hasOthers ? (
@@ -83,25 +84,24 @@ function SessionItem({
     null,
   );
   return (
-    <li className={styles.item}>
-      <div>
-        <p className={styles.itemName}>
-          {session.device}
-          {session.current ? ' (this device)' : ''}
-        </p>
-        <p className={styles.footer}>
+    <ListRow
+      title={`${session.device}${session.current ? ' (this device)' : ''}`}
+      description={
+        <>
           {session.ipAddress ? `${session.ipAddress}. ` : ''}Signed in{' '}
           {when(session.signedInAt, timeZone)}
           {session.current ? '' : `. Last active ${when(session.lastActiveAt, timeZone)}`}.
-        </p>
-      </div>
-      {state && !state.ok ? <Alert variant="error">{state.error}</Alert> : null}
-      <form action={action}>
-        <Button type="submit" variant="secondary" loading={pending}>
-          {pending ? 'Signing out…' : session.current ? 'Sign out of this device' : 'Sign out'}
-        </Button>
-      </form>
-    </li>
+          {state && !state.ok ? <Alert variant="error">{state.error}</Alert> : null}
+        </>
+      }
+      actions={
+        <form action={action}>
+          <Button type="submit" size="sm" variant="secondary" loading={pending}>
+            {pending ? 'Signing out…' : session.current ? 'Sign out of this device' : 'Sign out'}
+          </Button>
+        </form>
+      }
+    />
   );
 }
 

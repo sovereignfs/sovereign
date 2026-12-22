@@ -11,6 +11,8 @@
  * A tenant gives Sovereign its own colour by overriding --sv-color-accent.
  */
 :root {
+  /* What the browser draws itself (a scrollbar, a native checkbox, a date's own picker) follows the theme too. */
+  color-scheme: light;
   --sv-color-surface: var(--sv-white);
   --sv-color-surface-sunken: var(--sv-grey-50);
   --sv-color-surface-raised: var(--sv-white);
@@ -129,6 +131,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --sv-color-surface: var(--sv-grey-950);
   --sv-color-surface-sunken: var(--sv-grey-900);
   --sv-color-surface-raised: var(--sv-grey-900);

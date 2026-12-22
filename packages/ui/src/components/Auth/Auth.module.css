@@ -123,14 +123,16 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: var(--sv-space-2);
+  /* As far from its box as `FormField`'s. */
+  margin-bottom: 6px;
 }
 
 .label {
   display: block;
+  margin: 0;
   font-size: var(--sv-font-size-sm);
   font-weight: var(--sv-font-weight-medium);
-  color: var(--sv-color-text-muted);
+  color: var(--sv-color-text-primary);
 }
 
 .aside {
@@ -209,6 +211,7 @@
   background: none;
   color: var(--sv-color-text-primary);
   font: inherit;
+  font-size: var(--sv-font-size-sm);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -228,10 +231,6 @@
   align-items: flex-start;
   font-size: var(--sv-font-size-sm);
   color: var(--sv-color-text-primary);
-}
-
-.terms input {
-  margin-top: 3px;
 }
 
 .inviteTitle {

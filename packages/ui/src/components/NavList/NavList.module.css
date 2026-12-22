@@ -107,6 +107,12 @@
   background-color: var(--sv-color-surface-raised);
 }
 
+/* In the card, over the first row's text and as far from the card's edge as the rows are. */
+.drilldown .groupLabel {
+  margin: 0;
+  padding: var(--sv-space-3) var(--sv-space-4) var(--sv-space-1);
+}
+
 .drilldown .row {
   border-radius: 0;
   padding: var(--sv-space-3) var(--sv-space-4);

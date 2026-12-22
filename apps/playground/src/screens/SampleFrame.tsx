@@ -1,13 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import {
   AppFrame,
   AppsLauncher,
-  Button,
-  Dialog,
+  FormDialog,
   FormField,
-  FormLayout,
   Icon,
   Input,
   NotificationsPanel,
@@ -16,6 +14,7 @@ import {
   type AppFrameSecondary,
 } from '@sovereignfs/ui';
 import { addressOf, type ScreenId, type StateId } from '../catalogue';
+import { SidebarCookie } from '../sidebar-cookie';
 import { sampleLists, samplePerson } from '../sample';
 
 const nothing = () => undefined;
@@ -41,14 +40,15 @@ export function SampleFrame({
   children: ReactNode;
 }) {
   const [naming, setNaming] = useState(false);
+  const sidebarCookie = useContext(SidebarCookie);
   const person = samplePerson(state);
   const to = (id: ScreenId) => addressOf(id, state);
   return (
     <AppFrame
       appId="playground"
-      name="Sample"
-      pageKind={screen}
-      brand={<Wordmark name="Sample" href={to('base')} />}
+      name="Playground"
+      sidebarCookie={sidebarCookie}
+      brand={<Wordmark name="Playground" mark="Playground." href={to('base')} />}
       blocks={[
         {
           id: 'places',
@@ -87,7 +87,7 @@ export function SampleFrame({
           items={[
             {
               key: 'sample',
-              label: 'Sample',
+              label: 'Playground',
               icon: <Icon name="list-todo" aria-hidden />,
               href: to('base'),
             },
@@ -141,17 +141,15 @@ export function SampleFrame({
       {...(detail ? { detail } : {})}
     >
       {children}
-      <Dialog open={naming} onClose={() => setNaming(false)} aria-label="New list" title="New list">
-        <FormLayout
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNaming(false);
-          }}
-          actions={<Button type="submit">Make the list</Button>}
-        >
-          <FormField label="Name">{(field) => <Input {...field} autoComplete="off" />}</FormField>
-        </FormLayout>
-      </Dialog>
+      <FormDialog
+        open={naming}
+        onClose={() => setNaming(false)}
+        title="New list"
+        submitLabel="Make the list"
+        onSubmit={() => setNaming(false)}
+      >
+        <FormField label="Name">{(field) => <Input {...field} autoComplete="off" />}</FormField>
+      </FormDialog>
     </AppFrame>
   );
 }

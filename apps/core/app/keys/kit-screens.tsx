@@ -73,47 +73,49 @@ export function Unlock({
   }
 
   return (
-    // POST, should a script of someone else's send it: nothing of it goes in the address (core-app §5.2).
-    <form className={styles.form} method="post" onSubmit={(event) => void withPassword(event)}>
+    <>
       <p className={styles.lead}>{lead}</p>
-      {error ? <Alert variant="error">{error}</Alert> : null}
-      <AuthField label="Password">
-        {(control) => (
-          <Input
-            {...control}
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            disabled={pending !== undefined}
-          />
-        )}
-      </AuthField>
-      <Button type="submit" className={styles.submit} loading={pending === 'password'}>
-        {pending === 'password' ? 'Unlocking…' : 'Unlock'}
-      </Button>
-      {passkeys ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className={styles.submit}
-          loading={pending === 'passkey'}
-          onClick={() => void withPasskey()}
-        >
-          {pending === 'passkey' ? 'Waiting for your device…' : 'Use a passkey'}
+      {/* POST, should a script of someone else's send it: nothing of it goes in the address (core-app §5.2). */}
+      <form className={styles.form} method="post" onSubmit={(event) => void withPassword(event)}>
+        {error ? <Alert variant="error">{error}</Alert> : null}
+        <AuthField label="Password">
+          {(control) => (
+            <Input
+              {...control}
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              disabled={pending !== undefined}
+            />
+          )}
+        </AuthField>
+        <Button type="submit" className={styles.submit} loading={pending === 'password'}>
+          {pending === 'password' ? 'Unlocking…' : 'Unlock'}
         </Button>
-      ) : null}
-      {offerKit ? (
-        <Button
-          type="button"
-          variant="ghost"
-          className={styles.submit}
-          onClick={() => setWithKit(true)}
-        >
-          Use your recovery kit
-        </Button>
-      ) : null}
-    </form>
+        {passkeys ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className={styles.submit}
+            loading={pending === 'passkey'}
+            onClick={() => void withPasskey()}
+          >
+            {pending === 'passkey' ? 'Waiting for your device…' : 'Use a passkey'}
+          </Button>
+        ) : null}
+        {offerKit ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className={styles.submit}
+            onClick={() => setWithKit(true)}
+          >
+            Use your recovery kit
+          </Button>
+        ) : null}
+      </form>
+    </>
   );
 }
 
@@ -218,18 +220,20 @@ export function KeepKit({
 }) {
   const [continuing, setContinuing] = useState(false);
   return (
-    <div className={styles.form}>
+    <>
       <p className={styles.lead}>{lead}</p>
-      <RecoveryKit
-        kit={text}
-        instanceName={instanceName}
-        ownerCanRecover={ownerCanRecover}
-        continuing={continuing}
-        onContinue={() => {
-          setContinuing(true);
-          void onKept();
-        }}
-      />
-    </div>
+      <div className={styles.form}>
+        <RecoveryKit
+          kit={text}
+          instanceName={instanceName}
+          ownerCanRecover={ownerCanRecover}
+          continuing={continuing}
+          onContinue={() => {
+            setContinuing(true);
+            void onKept();
+          }}
+        />
+      </div>
+    </>
   );
 }

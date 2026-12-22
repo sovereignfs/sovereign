@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Alert, Toggle } from '@sovereignfs/ui';
+import { Alert, List, ListRow, Toggle } from '@sovereignfs/ui';
 import styles from '../security/security.module.css';
 import { setAppEmailAction } from './email-actions';
 
@@ -36,23 +36,26 @@ export function EmailSettings({ apps }: { apps: App[] }) {
       <h2 id="email-heading" className={styles.heading}>
         Email from apps
       </h2>
-      <p>
+      <p className={styles.text}>
         These apps can email you through this instance, without knowing your address. Switch one off
         to stop its emails.
       </p>
-      <ul aria-label="Apps that can email you" className={styles.passkeys}>
+      <List aria-label="Apps that can email you">
         {apps.map((app) => (
-          <li key={app.clientId} className={styles.row}>
-            <span className={styles.key}>{app.name}</span>
-            <Toggle
-              aria-label={`Email from ${app.name}`}
-              checked={enabled.get(app.clientId) ?? true}
-              disabled={pending}
-              onChange={(on) => toggle(app.clientId, on)}
-            />
-          </li>
+          <ListRow
+            key={app.clientId}
+            title={app.name}
+            actions={
+              <Toggle
+                aria-label={`Email from ${app.name}`}
+                checked={enabled.get(app.clientId) ?? true}
+                disabled={pending}
+                onChange={(on) => toggle(app.clientId, on)}
+              />
+            }
+          />
         ))}
-      </ul>
+      </List>
       {error ? <Alert variant="error">{error}</Alert> : null}
     </section>
   );

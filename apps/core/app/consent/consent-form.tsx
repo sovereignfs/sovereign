@@ -56,28 +56,30 @@ export function ConsentForm({ appName, returnHost, email, permissions, scopes }:
           <li key={permission}>{permission}</li>
         ))}
       </ul>
-      <p className={styles.footer}>
+      <p className={list.after}>
         If you allow it, you are sent back to {returnHost}. It does not see your password.
       </p>
-      <Button
-        type="button"
-        className={styles.submit}
-        loading={pending === 'allow'}
-        disabled={pending !== undefined}
-        onClick={() => void answer(true)}
-      >
-        {pending === 'allow' ? 'Allowing…' : 'Allow'}
-      </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        className={styles.submit}
-        loading={pending === 'deny'}
-        disabled={pending !== undefined}
-        onClick={() => void answer(false)}
-      >
-        {pending === 'deny' ? 'Going back…' : 'Don’t allow'}
-      </Button>
+      <div className={list.actions}>
+        <Button
+          type="button"
+          className={styles.wide}
+          loading={pending === 'allow'}
+          disabled={pending !== undefined}
+          onClick={() => void answer(true)}
+        >
+          {pending === 'allow' ? 'Allowing…' : 'Allow'}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className={styles.wide}
+          loading={pending === 'deny'}
+          disabled={pending !== undefined}
+          onClick={() => void answer(false)}
+        >
+          {pending === 'deny' ? 'Going back…' : 'Don’t allow'}
+        </Button>
+      </div>
     </>
   );
 }

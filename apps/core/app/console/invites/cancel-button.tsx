@@ -27,6 +27,7 @@ export function CancelButton({ id, email }: { id: string; email: string }) {
         title="Cancel this invitation?"
         message={`The link sent to ${email} stops working. They can still be invited again.`}
         confirmLabel={pending ? 'Cancelling…' : 'Cancel invitation'}
+        cancelLabel="Keep it"
         destructive
         pending={pending}
         error={state && !state.ok ? state.error : undefined}

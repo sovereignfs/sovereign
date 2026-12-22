@@ -458,16 +458,19 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
               {fields.appScope ? <p className={styles.error}>{fields.appScope}</p> : null}
             </fieldset>
           ) : null}
-          <Checkbox
-            name="trusted"
-            label="Trust this app"
-            checked={trusted}
-            onChange={changeTrust}
-          />
-          <p className={styles.hint}>
-            A trusted app is one you run or vouch for: people are not asked to agree before it signs
-            them in, and it may be given their role. Leave this off for anyone else’s app.
-          </p>
+          <div className={styles.scope}>
+            {' '}
+            <Checkbox
+              name="trusted"
+              label="Trust this app"
+              checked={trusted}
+              onChange={changeTrust}
+            />
+            <p className={styles.hint}>
+              A trusted app is one you run or vouch for: people are not asked to agree before it
+              signs them in, and it may be given their role. Leave this off for anyone else’s app.
+            </p>
+          </div>
         </div>
       </Collapsible>
 
@@ -477,9 +480,13 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
         <Button type="submit" loading={pending}>
           {pending ? 'Saving…' : id === undefined ? 'Add the app' : 'Save changes'}
         </Button>
-        <Link className={styles.link} href="/console/apps">
+        <ButtonLink
+          href="/console/apps"
+          variant="secondary"
+          renderLink={(props) => <Link {...props} />}
+        >
           {id === undefined ? 'Cancel' : 'Back to apps'}
-        </Link>
+        </ButtonLink>
       </div>
     </form>
   );

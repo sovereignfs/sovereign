@@ -97,7 +97,7 @@ describe('cancelling an invitation', () => {
   it('asks first, naming the address, and does nothing if the person backs out', async () => {
     const dialog = open();
     expect(within(dialog).getByText(/a@sovereign.local/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep it' }));
     await act(async () => undefined);
     expect(cancel).not.toHaveBeenCalled();
   });

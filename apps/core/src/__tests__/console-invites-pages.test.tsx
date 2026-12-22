@@ -90,8 +90,8 @@ describe('the invites page', () => {
     ]);
     const html = renderToStaticMarkup(await InvitesPage());
     for (const id of ['a', 'b', 'c']) expect(html).toContain(`${id}@sovereign.local`);
-    expect(html).toContain('Ada Admin');
-    expect(html).toContain('Account removed');
+    expect(html).toContain('By Ada Admin');
+    expect(html).toContain('By an account since removed');
     expect(html).toContain('Does not expire');
     expect(html).toContain('Expires ');
     expect(html).toContain('1 Oct 2026');

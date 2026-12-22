@@ -198,18 +198,18 @@ A minimal error (red), warning (amber), and success (green) palette for banners,
 
 | Token                        | Light     | Dark      | Role                              |
 | ---------------------------- | --------- | --------- | --------------------------------- |
-| `--sv-color-error-surface`   | red-100   | red-900   | Error banner / badge background   |
+| `--sv-color-error-surface`   | red-100   | red-950   | Error banner / badge background   |
 | `--sv-color-error-text`      | red-800   | red-200   | Text on error surface             |
 | `--sv-color-error-border`    | red-200   | red-700   | Error surface border              |
-| `--sv-color-warning-surface` | amber-100 | amber-900 | Warning banner / badge background |
+| `--sv-color-warning-surface` | amber-100 | amber-950 | Warning banner / badge background |
 | `--sv-color-warning-text`    | amber-800 | amber-200 | Text on warning surface           |
-| `--sv-color-warning-border`  | amber-200 | amber-800 | Warning surface border            |
-| `--sv-color-success-surface` | green-100 | green-900 | Success banner / badge background |
+| `--sv-color-warning-border`  | amber-200 | amber-900 | Warning surface border            |
+| `--sv-color-success-surface` | green-100 | green-950 | Success banner / badge background |
 | `--sv-color-success-text`    | green-800 | green-200 | Text on success surface           |
-| `--sv-color-success-border`  | green-200 | green-800 | Success surface border            |
-| `--sv-color-info-surface`    | blue-100  | blue-900  | Info banner / badge background    |
+| `--sv-color-success-border`  | green-200 | green-900 | Success surface border            |
+| `--sv-color-info-surface`    | blue-100  | blue-950  | Info banner / badge background    |
 | `--sv-color-info-text`       | blue-800  | blue-100  | Text on info surface              |
-| `--sv-color-info-border`     | blue-200  | blue-800  | Info surface border               |
+| `--sv-color-info-border`     | blue-200  | blue-900  | Info surface border               |
 
 These tokens are backed by `--sv-red-*`, `--sv-amber-*`, `--sv-green-*`, and `--sv-blue-*` primitive swatches defined in `primitives.css`. The primitives are fixed across themes; only the semantic mapping changes.
 

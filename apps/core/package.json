@@ -17,7 +17,7 @@
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.30",
     "@better-auth/passkey": "1.7.30",
-    "@simplewebauthn/server": "13.3.3",
+    "@simplewebauthn/server": "14.2.0",
     "@sovereignfs/api-client": "workspace:*",
     "@sovereignfs/auth": "workspace:*",
     "@sovereignfs/config": "workspace:*",

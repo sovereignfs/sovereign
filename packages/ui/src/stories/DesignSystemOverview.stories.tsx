@@ -52,6 +52,12 @@ import { NavTabs } from '../components/NavTabs/NavTabs';
 import { NotificationsPanel } from '../components/NotificationsPanel/NotificationsPanel';
 import { PageHeader } from '../components/PageHeader/PageHeader';
 import { PageContainer } from '../components/PageContainer/PageContainer';
+import { Stack } from '../components/Stack/Stack';
+import { Row } from '../components/Row/Row';
+import { Grid } from '../components/Grid/Grid';
+import { Section } from '../components/Section/Section';
+import { FormLayout } from '../components/FormLayout/FormLayout';
+import { List, ListRow } from '../components/ListRow/ListRow';
 import { Popover } from '../components/Popover/Popover';
 import { UserMenu } from '../components/UserMenu/UserMenu';
 import { ResponsiveSurface } from '../components/ResponsiveSurface/ResponsiveSurface';
@@ -2899,6 +2905,107 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
                   description="Manage who has access to this instance."
                   action={<Button size="sm">Invite user</Button>}
                 />
+              </div>
+            </ComponentCard>
+
+            {/* Stack */}
+            <ComponentCard
+              name="Stack"
+              importLine="import { Stack } from '@sovereignfs/ui';"
+              usage="Parts one under the other, evenly apart (gap: xs/sm/md/lg/xl, default md). Use in place of a class with display: flex and a gap, and of margins between siblings."
+            >
+              <div style={{ width: '100%' }}>
+                <Stack gap="sm">
+                  <Card padding="sm">One</Card>
+                  <Card padding="sm">Two</Card>
+                </Stack>
+              </div>
+            </ComponentCard>
+
+            {/* Row */}
+            <ComponentCard
+              name="Row"
+              importLine="import { Row } from '@sovereignfs/ui';"
+              usage="Parts side by side, centred and wrapping (gap sm by default). Buttons, a heading and its action (justify between), a button beside a labelled field (align end)."
+            >
+              <div style={{ width: '100%' }}>
+                <Row>
+                  <Button size="sm">Save</Button>
+                  <Button size="sm" variant="secondary">
+                    Cancel
+                  </Button>
+                </Row>
+              </div>
+            </ComponentCard>
+
+            {/* Grid */}
+            <ComponentCard
+              name="Grid"
+              importLine="import { Grid } from '@sovereignfs/ui';"
+              usage="Equal columns that become one on a phone (columns: 2/3/4), or as many as fit (auto)."
+            >
+              <div style={{ width: '100%' }}>
+                <Grid>
+                  <Card padding="sm">One</Card>
+                  <Card padding="sm">Two</Card>
+                </Grid>
+              </div>
+            </ComponentCard>
+
+            {/* Section */}
+            <ComponentCard
+              name="Section"
+              importLine="import { Section } from '@sovereignfs/ui';"
+              usage="A titled part of a page or card, named to a screen reader by its heading. Optional description, action and dividing line."
+            >
+              <div style={{ width: '100%' }}>
+                <Section title="Devices" description="That can sign in to this account." divided>
+                  <Card padding="sm">This laptop</Card>
+                </Section>
+              </div>
+            </ComponentCard>
+
+            {/* FormLayout */}
+            <ComponentCard
+              name="FormLayout"
+              importLine="import { FormLayout } from '@sovereignfs/ui';"
+              usage="A form with its fields, then its buttons, then what came of it, in the same places everywhere. Takes everything a form does and adds no behaviour."
+            >
+              <div style={{ width: '100%' }}>
+                <FormLayout
+                  onSubmit={(event) => event.preventDefault()}
+                  actions={
+                    <Button type="submit" size="sm">
+                      Save name
+                    </Button>
+                  }
+                >
+                  <FormField label="Name">
+                    {(field) => <Input {...field} defaultValue="Sovereign" />}
+                  </FormField>
+                </FormLayout>
+              </div>
+            </ComponentCard>
+
+            {/* ListRow */}
+            <ComponentCard
+              name="ListRow"
+              importLine="import { List, ListRow } from '@sovereignfs/ui';"
+              usage="One thing in a framed List, with what can be done to it; the actions go under the text on a narrow screen. Use Item for a row that is itself a button."
+            >
+              <div style={{ width: '100%' }}>
+                <List>
+                  <ListRow
+                    title="Mail"
+                    description="https://mail.example.org"
+                    actions={
+                      <Button size="sm" variant="secondary">
+                        Edit
+                      </Button>
+                    }
+                  />
+                  <ListRow title="Files" description="https://files.example.org" />
+                </List>
               </div>
             </ComponentCard>
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Alert } from '@sovereignfs/ui';
+import { Alert, Section, Stack, Typography } from '@sovereignfs/ui';
 import { BrandingStore } from '../../../src/branding/store';
 import { getFieldCipher } from '../../../src/config';
 import { requireConsole } from '../../../src/console/guard';
@@ -38,28 +38,22 @@ export default async function SettingsPage() {
     : undefined;
 
   return (
-    <div className={styles.page}>
-      <h1 className={styles.heading}>Settings</h1>
+    <Stack gap="xl" className={styles.page}>
+      <Typography variant="h1">Settings</Typography>
       <p className={styles.lead}>
         How this instance looks and who can join it.
         {canConfigure ? '' : ' You can look at these settings, but not change them.'}
       </p>
 
-      <section className={styles.section} aria-labelledby="name-heading">
-        <h2 id="name-heading" className={styles.subheading}>
-          Name
-        </h2>
+      <Section title="Name" divided>
         <NameForm
           name={instance.name.value ?? 'Sovereign'}
           source={instance.name.source}
           canEdit={canConfigure}
         />
-      </section>
+      </Section>
 
-      <section className={styles.section} aria-labelledby="pictures-heading">
-        <h2 id="pictures-heading" className={styles.subheading}>
-          Logo and favicon
-        </h2>
+      <Section title="Logo and favicon" divided>
         <Pictures
           canEdit={canConfigure}
           images={{
@@ -70,23 +64,17 @@ export default async function SettingsPage() {
             'app-icon-maskable': instance.images['app-icon-maskable']?.path,
           }}
         />
-      </section>
+      </Section>
 
-      <section className={styles.section} aria-labelledby="sign-up-heading">
-        <h2 id="sign-up-heading" className={styles.subheading}>
-          Sign-up
-        </h2>
+      <Section title="Sign-up" divided>
         <RegistrationForm
           inviteOnly={instance.inviteOnly.value ?? true}
           source={instance.inviteOnly.source}
           canEdit={canConfigure}
         />
-      </section>
+      </Section>
 
-      <section className={styles.section} aria-labelledby="email-heading">
-        <h2 id="email-heading" className={styles.subheading}>
-          Email
-        </h2>
+      <Section title="Email" divided>
         {mail.state === 'configured' ? (
           <Alert variant="success">Email is set up. Sign-in links and invitations are sent.</Alert>
         ) : (
@@ -99,18 +87,15 @@ export default async function SettingsPage() {
         ) : (
           <p className={styles.hint}>Only the owner can see or change how email is sent.</p>
         )}
-      </section>
+      </Section>
 
-      <section className={styles.section} aria-labelledby="recovery-heading">
-        <h2 id="recovery-heading" className={styles.subheading}>
-          Recovery of encrypted data
-        </h2>
+      <Section title="Recovery of encrypted data" divided>
         {escrow ? (
           <EscrowForm line={escrow.line} uncovered={escrow.uncovered} />
         ) : (
           <p className={styles.hint}>Only the owner can see or change recovery.</p>
         )}
-      </section>
-    </div>
+      </Section>
+    </Stack>
   );
 }

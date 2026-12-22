@@ -39,8 +39,6 @@ const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : 
  * the rule; and a line goes when its gap does.
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  'control-height:UserMenu':
-    'A picture that opens a menu; what a finger may press is the touch target around it.',
   'reduced-motion:Table': 'The fade at its end follows the scrolling, and moves nothing by itself.',
   'fixed-colour:Barcode': 'Black on white in every theme: a scanner reads contrast.',
   'fixed-colour:QrCode': 'Black on white in every theme: a scanner reads contrast.',
@@ -56,23 +54,26 @@ const compiledGaps = (): Gap[] => {
   );
 };
 
+/**
+ * The files that say how a component is drawn, beside its own: what it takes from `lib`, or from a `look` or `variants` of its own or of a
+ * component it looks like, and what those take in turn. Another component it uses answers for itself.
+ */
+function lookOf(file: string, found = new Set<string>()): Set<string> {
+  for (const [, from = ''] of read(file).matchAll(/from '(\.[^']*\/[a-z][\w-]*)'/g)) {
+    const next = path.join(path.dirname(file), `${from}.ts`);
+    if (found.has(next) || !existsSync(next)) continue;
+    found.add(next);
+    lookOf(next, found);
+  }
+  return found;
+}
+
 const gaps = (): Gap[] => [
   ...components.flatMap((name) => {
     const dir = path.join(src, 'components', name);
     const css = read(path.join(dir, `${name}.module.css`));
     const tsx = read(path.join(dir, `${name}.tsx`));
-    // How it is drawn may be in a file beside it, such as `variants.ts`, or in what several share.
-    const drawn = [
-      ...readdirSync(dir)
-        .filter((file) => file.endsWith('.ts'))
-        .map((file) => path.join(dir, file)),
-      ...[...tsx.matchAll(/from '\.\.\/\.\.\/lib\/([\w-]+)'/g)].map(([, shared = '']) =>
-        path.join(src, 'lib', `${shared}.ts`),
-      ),
-      ...(tsx.includes("from '../Button/variants'")
-        ? [path.join(src, 'components/Button/variants.ts')]
-        : []),
-    ].map(read);
+    const drawn = [...lookOf(path.join(dir, `${name}.tsx`))].map(read);
     return [
       ...hoverGaps(name, css),
       ...motionGaps(name, css),

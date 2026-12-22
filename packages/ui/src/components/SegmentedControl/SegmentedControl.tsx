@@ -1,6 +1,7 @@
 'use client';
 
 import type { KeyboardEvent } from 'react';
+import { indexAfterKey } from '../../lib/arrows';
 import { cn } from '../../lib/cn';
 
 export interface SegmentedOption<T extends string = string> {
@@ -14,15 +15,6 @@ export interface SegmentedControlProps<T extends string = string> {
   options: SegmentedOption<T>[];
   size?: 'sm' | 'md';
   'aria-label': string;
-}
-
-/** Which option a key goes to, or `undefined` when the key is not one of a radio group's. */
-function optionAfter(key: string, index: number, count: number): number | undefined {
-  if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % count;
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return (index - 1 + count) % count;
-  if (key === 'Home') return 0;
-  if (key === 'End') return count - 1;
-  return undefined;
 }
 
 /**
@@ -43,8 +35,7 @@ export function SegmentedControl<T extends string = string>({
   const chosen = options.findIndex((option) => option.value === value);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const next = optionAfter(event.key, index, options.length);
+    const next = indexAfterKey(event, index, options.length, true);
     const option = next === undefined ? undefined : options[next];
     if (next === undefined || !option) return;
     event.preventDefault();

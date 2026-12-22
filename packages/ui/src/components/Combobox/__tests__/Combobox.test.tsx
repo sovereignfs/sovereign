@@ -155,4 +155,19 @@ describe('Combobox', () => {
       true,
     );
   });
+
+  it('opens on what is chosen, from the keyboard too', () => {
+    render(<Combobox options={options} value="shopper" onChange={() => {}} aria-label="Plugin" />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Plugin' }), { key: 'ArrowDown' });
+    const marked = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+    expect(document.getElementById(marked ?? '')?.textContent).toBe('sovereign-shopper');
+  });
+
+  it('leaves Enter to an input method that is composing a word', () => {
+    const onChange = vi.fn();
+    render(<Combobox options={options} value={null} onChange={onChange} aria-label="Plugin" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Plugin' }));
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

@@ -136,11 +136,15 @@ drawn in its own place, `fixed`, so that Tab goes from its trigger into it.
 
 **Dependencies:** 23.6
 
-#### 📋 23.9 — Menus and choosing
+#### ✅ 23.9 — Menus and choosing
 
 **Goal:** Every menu and tab list answers the arrow keys.
 
 **Deliverables:** `ContextMenu`, `Menubar`, `NavigationMenu`, `Command`, `Combobox`, `Tabs`; `NavTabs` keeps its links and gets the look.
+
+**Notes:** the menus share one panel on Base UI (`Menu/FloatingMenu.tsx`), `Menubar` its menu bar. `Combobox`, `Command` and `SuggestionInput` keep
+our own list (`lib/options.ts`): Base UI's combobox is 12 KB more on every page with one. `Tabs` keeps its own keys (`lib/arrows.ts`, shared with
+`SegmentedControl`): 4 KB more for the same.
 
 **Dependencies:** 23.8
 

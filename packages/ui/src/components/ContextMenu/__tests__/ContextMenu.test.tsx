@@ -84,4 +84,22 @@ describe('ContextMenu', () => {
     expect(screen.getByRole('menu')).toBeDefined();
     vi.useRealTimers();
   });
+
+  it('moves with the arrow keys, and gives focus back to where it was', async () => {
+    render(
+      <ContextMenu items={[{ label: 'Rename' }, { label: 'Delete' }]} aria-label="Row actions">
+        <button type="button">Row</button>
+      </ContextMenu>,
+    );
+    const row = screen.getByRole('button', { name: 'Row' });
+    row.focus();
+    fireEvent.contextMenu(row, { clientX: 10, clientY: 10 });
+    const menu = await screen.findByRole('menu', { name: 'Row actions' });
+    const item = (name: string) => screen.getByRole('menuitem', { name });
+    fireEvent.keyDown(document.activeElement ?? menu, { key: 'End' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(item('Delete')));
+    fireEvent.keyDown(item('Delete'), { key: 'Escape' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(row));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
 });

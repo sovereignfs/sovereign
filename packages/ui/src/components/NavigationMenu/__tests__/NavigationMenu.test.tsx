@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { NavigationMenu } from '../NavigationMenu';
 
@@ -89,5 +89,30 @@ describe('NavigationMenu', () => {
     );
     expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Home' })).toHaveProperty('dataset.href', '/home');
+  });
+
+  it('goes along links and buttons alike with the arrow keys', () => {
+    render(<NavigationMenu items={items} aria-label="Main" />);
+    const home = screen.getByRole('link', { name: 'Home' });
+    home.focus();
+    fireEvent.keyDown(home, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Products' }));
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Home' });
+    expect(document.activeElement).toBe(home);
+  });
+
+  it('opens a panel with the down arrow and goes into it', async () => {
+    render(
+      <NavigationMenu
+        items={[{ label: 'Products', content: <a href="/ledger">Ledger</a> }]}
+        aria-label="Main"
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Products' });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Ledger' })),
+    );
   });
 });

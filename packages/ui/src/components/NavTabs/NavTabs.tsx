@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
-import styles from './NavTabs.module.css';
+import { cn } from '../../lib/cn';
+import { tabClass } from '../Tabs/look';
+import { TabStrip } from '../Tabs/TabStrip';
 
 export interface NavTabItem {
   label: string;
@@ -27,16 +29,23 @@ export interface NavTabsProps {
   renderLink?: (item: NavTabItem, linkProps: NavTabLinkProps) => ReactNode;
 }
 
+/**
+ * NavTabs — tabs that are links to pages: `Tabs`' look on a `nav`, and the current page marked for a screen reader. Each is a stop for Tab, as
+ * links are. They wrap on a wide screen, and on a phone scroll sideways with the current one in view.
+ */
 export function NavTabs({ items, className, 'aria-label': ariaLabel, renderLink }: NavTabsProps) {
   return (
-    <nav
-      className={[styles.nav, className].filter(Boolean).join(' ')}
+    <TabStrip
+      as="nav"
+      data-slot="nav-tabs"
+      chosen={items.find((item) => item.active)?.href}
+      className={cn('ui:not-phone:flex-wrap', className)}
       aria-label={ariaLabel ?? 'Page navigation'}
     >
       {items.map((item) => {
         const linkProps: NavTabLinkProps = {
           href: item.href,
-          className: [styles.link, item.active && styles.active].filter(Boolean).join(' '),
+          className: tabClass(item.active ?? false),
           'aria-current': item.active ? 'page' : undefined,
           children: item.label,
         };
@@ -56,6 +65,6 @@ export function NavTabs({ items, className, 'aria-label': ariaLabel, renderLink 
           </Fragment>
         );
       })}
-    </nav>
+    </TabStrip>
   );
 }

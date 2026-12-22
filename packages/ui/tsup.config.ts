@@ -111,6 +111,18 @@ function checkImports(): void {
 
 const CLIENT_DIRECTIVE = /^['"]use client['"];/;
 
+/** A file from its first statement on. A scan, since one expression for any number of comments can take exponential time. */
+function afterComments(source: string): string {
+  let rest = source.trimStart();
+  for (;;) {
+    const close = rest.startsWith('/*') ? '*/' : rest.startsWith('//') ? '\n' : null;
+    if (close === null) return rest;
+    const end = rest.indexOf(close, 2);
+    if (end === -1) return '';
+    rest = rest.slice(end + close.length).trimStart();
+  }
+}
+
 /** A file says `'use client'` in `dist/` exactly when it does in `src/`, as its first statement, or React ignores it. */
 function checkClientDirectives(): void {
   const server = new Set(serverFiles());
@@ -118,9 +130,7 @@ function checkClientDirectives(): void {
     const stem = join(SRC, relative(DIST, file)).replace(/\.js$/, '');
     const source = [`${stem}.ts`, `${stem}.tsx`].find((each) => existsSync(each));
     if (!source) throw new Error(`[ui build] ${file} comes from no source file`);
-    const says = /^\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/.*\n\s*)*['"]use client['"]/.test(
-      readFileSync(source, 'utf8'),
-    );
+    const says = CLIENT_DIRECTIVE.test(afterComments(readFileSync(source, 'utf8')));
     if (CLIENT_DIRECTIVE.test(readFileSync(file, 'utf8')) !== says) {
       throw new Error(`[ui build] ${file} ${says ? 'lost' : 'gained'} 'use client'`);
     }

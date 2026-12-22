@@ -1825,6 +1825,7 @@ overlays fill the space between, never cover it.
 |                          | Desktop                                                     | Mobile                                                                                           | Use when                                                                                     |
 | ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `Dialog` (sm/md/lg/auto) | Centered fixed-size modal, optional `header`/`footer` rows  | Full-page modal page between shell header/footer, slide transition, `OverlayHeader` on top       | Modal: the user must act before continuing (overlay pages — the Console, the identity pages) |
+| `FormDialog`             | Small card: a title, fields, Cancel and one main button     | Same card, near the top so that the keyboard does not cover it                                   | A field or two to fill in and send: _New list_, _Rename_                                     |
 | `ConfirmDialog`          | Small content-sized centered card                           | Same centered card (decision D4 — not a full-screen sheet)                                       | Destructive / confirm prompts                                                                |
 | `Drawer`                 | Bottom sheet (rare on desktop)                              | Partial-height bottom sheet (half screen or less), grab handle, swipe-down dismiss, `snapHeight` | Navigation or options revealed by tapping a trigger (Apps button, `Menu` on mobile)          |
 | `Sheet`                  | n/a — desktop shows the same content inline (columns/panes) | Full-page slide-in page replacement                                                              | Detail views inside an app (task detail, list edit)                                          |
@@ -2038,6 +2039,30 @@ panes) rather than mounting a `Sheet` at all. No scrim: a Sheet visually
 _replaces_ the region it covers, so there's no "outside" to tap-dismiss.
 Passing `title` renders a built-in `OverlayHeader`; omit it when the content
 supplies its own header.
+
+### `FormDialog` component
+
+A small dialog to fill in and send. **Use it for every _New …_, _Rename_ and _Add_ with a field or two**, and not a bare `Dialog`, which
+fills the screen unless it is given a `size` and shows its `title` on a phone only.
+
+```tsx
+<FormDialog
+  open={open}
+  onClose={close}
+  title="New list"
+  submitLabel={saving ? 'Making…' : 'Make the list'}
+  submitDisabled={name.trim() === ''}
+  pending={saving}
+  error={problem}
+  onSubmit={make} // closes it when the work is done
+>
+  <FormField label="Name">{(field) => <Input {...field} name="name" />}</FormField>
+</FormDialog>
+```
+
+It is as tall as what is in it, starts in the first field, is sent by Enter, and is the same card on a phone. When there are many fields
+they scroll between the title and the buttons. `description` is a line under the title, `extraAction` one more button at the start, and
+`size="md"` gives more width. `action` takes a server action in place of `onSubmit`. A form it is opened from is not sent with it.
 
 ### `ConfirmDialog` component
 
@@ -2335,6 +2360,7 @@ Stories live under two roots inside `packages/ui/src/`:
 | `Grid.stories.tsx`                 | Two columns; as many as fit; on a phone                                                                                                                                                                                                                                                                 |
 | `Section.stories.tsx`              | Default; with a description and an action; divided on a page                                                                                                                                                                                                                                            |
 | `FormLayout.stories.tsx`           | One field; fields side by side with a message                                                                                                                                                                                                                                                           |
+| `FormDialog.stories.tsx`           | One field; with a description, an error and one more button                                                                                                                                                                                                                                             |
 | `Wordmark.stories.tsx`             | Default; letters that are not the name                                                                                                                                                                                                                                                                  |
 | `ListRow.stories.tsx`              | Default; with icons and long text, cut and wrapped; narrow                                                                                                                                                                                                                                              |
 | `Avatar.stories.tsx`               | Initials fallback; image src; sm/md/lg sizes                                                                                                                                                                                                                                                            |

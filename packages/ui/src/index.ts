@@ -159,6 +159,8 @@ export { Grid } from './components/Grid/Grid';
 export type { GridProps } from './components/Grid/Grid';
 export { Section } from './components/Section/Section';
 export type { SectionProps } from './components/Section/Section';
+export { FormDialog } from './components/FormDialog/FormDialog';
+export type { FormDialogProps } from './components/FormDialog/FormDialog';
 export { FormLayout } from './components/FormLayout/FormLayout';
 export type { FormLayoutProps } from './components/FormLayout/FormLayout';
 export { List, ListRow } from './components/ListRow/ListRow';

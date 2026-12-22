@@ -111,7 +111,7 @@ Every token is covered by §4 as if stable, because an app can reference any of 
 - **Keyboard.** Everything that can be done with a pointer MUST be possible with a keyboard.
 - **Focus.** Every interactive element MUST show `:focus-visible` with `--sv-color-focus-ring`.
 - **Semantics.** It MUST use the right element or role, and a control MUST be able to carry a label. A modal overlay (`Dialog`,
-  `Drawer`, `Sheet`, `ConfirmDialog`) MUST move focus into itself on opening, trap it, and return it on closing. A non-modal one
+  `Drawer`, `Sheet`, `ConfirmDialog`, `FormDialog`) MUST move focus into itself on opening, trap it, and return it on closing. A non-modal one
   (`Popover`, and what is built on it) takes no focus and traps none, and closes on Escape.
 - **Motion.** Animation MUST stop under `prefers-reduced-motion: reduce`, and a transition MUST be timed by a
   `--sv-motion-duration-*` token.

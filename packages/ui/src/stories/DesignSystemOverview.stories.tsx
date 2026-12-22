@@ -56,6 +56,7 @@ import { Stack } from '../components/Stack/Stack';
 import { Row } from '../components/Row/Row';
 import { Grid } from '../components/Grid/Grid';
 import { Section } from '../components/Section/Section';
+import { FormDialog } from '../components/FormDialog/FormDialog';
 import { FormLayout } from '../components/FormLayout/FormLayout';
 import { List, ListRow } from '../components/ListRow/ListRow';
 import { Popover } from '../components/Popover/Popover';
@@ -888,6 +889,27 @@ function ConfirmDialogDemo() {
         confirmLabel="Remove"
         destructive
       />
+    </>
+  );
+}
+
+function FormDialogDemo() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        New list
+      </Button>
+      <FormDialog
+        open={open}
+        onClose={close}
+        onSubmit={close}
+        title="New list"
+        submitLabel="Make the list"
+      >
+        <FormField label="Name">{(field) => <Input {...field} autoComplete="off" />}</FormField>
+      </FormDialog>
     </>
   );
 }
@@ -2245,6 +2267,15 @@ font-weight: var(--sv-font-weight-bold);      /* 700 */`}</Code>
               usage="Small, content-sized confirm/cancel prompt. Same presentation on desktop and mobile — not a full-screen sheet. destructive for a solid red confirm action; pending + error for an async onConfirm."
             >
               <ConfirmDialogDemo />
+            </ComponentCard>
+
+            {/* FormDialog */}
+            <ComponentCard
+              name="FormDialog"
+              importLine="import { FormDialog } from '@sovereignfs/ui';"
+              usage="Small dialog to fill in and send, such as New list or Rename: a title, the fields, Cancel beside the main button. Starts in the first field; the same card on a phone. pending + error for work that can fail."
+            >
+              <FormDialogDemo />
             </ComponentCard>
 
             {/* ExportPanel */}

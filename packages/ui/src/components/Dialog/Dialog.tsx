@@ -124,6 +124,9 @@ export interface DialogProps {
   /** The body fills the panel edge to edge, with no padding and no scrolling of its own: for content that lays out and
    *  scrolls its own regions (`SettingsDialog`'s navigation and section). Off by default. */
   flush?: boolean;
+  /** On a phone: `sheet` (default) is the whole screen, `card` the same box as on a wide screen, near the top so that the keyboard does
+   *  not cover it. For something small, as `FormDialog` is. A card has the close button in its corner and no title bar of its own. */
+  phone?: 'sheet' | 'card';
   children: ReactNode;
 }
 
@@ -169,6 +172,7 @@ export function Dialog({
   rowClassName,
   titleClassName,
   flush = false,
+  phone = 'sheet',
   children,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -202,7 +206,13 @@ export function Dialog({
     // document), which is exactly the kind of bug that turns a single Escape
     // press into two router.back() calls for @modal-driven consumers.
     <div
-      className={[styles.scrim, isOpenPhase ? styles.scrimOpen : ''].filter(Boolean).join(' ')}
+      className={[
+        styles.scrim,
+        phone === 'card' && styles.scrimCard,
+        isOpenPhase && styles.scrimOpen,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -214,7 +224,12 @@ export function Dialog({
         aria-modal="true"
         aria-label={ariaLabel ?? title}
         tabIndex={-1}
-        className={[styles.panel, styles[size], isOpenPhase ? styles.panelOpen : '']
+        className={[
+          styles.panel,
+          styles[size],
+          phone === 'card' && styles.card,
+          isOpenPhase && styles.panelOpen,
+        ]
           .filter(Boolean)
           .join(' ')}
       >
@@ -239,14 +254,16 @@ export function Dialog({
                 on desktop via CSS — see .mobileHeader). secondRow is
                 populated by a descendant's useOverlaySecondRow call, e.g. a
                 plugin's own tab strip — see that hook's doc comment for why. */}
-            <OverlayHeader
-              title={title}
-              onClose={onClose}
-              secondRow={secondRow}
-              className={styles.mobileHeader}
-              rowClassName={rowClassName}
-              titleClassName={titleClassName}
-            />
+            {phone === 'sheet' && (
+              <OverlayHeader
+                title={title}
+                onClose={onClose}
+                secondRow={secondRow}
+                className={styles.mobileHeader}
+                rowClassName={rowClassName}
+                titleClassName={titleClassName}
+              />
+            )}
             {/* Desktop: absolute close button (hidden on mobile via CSS).
                 Plain `x`, matching the mobile OverlayHeader's own close icon
                 above it (OverlayHeader.tsx) — a single consistent close

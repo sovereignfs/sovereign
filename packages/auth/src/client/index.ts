@@ -264,9 +264,11 @@ export async function signInWithPassword(
     return {
       outcome: 'refused',
       message:
-        result.error.status === 429
-          ? 'Too many attempts. Wait a minute, then try again.'
-          : 'The email or password is incorrect.',
+        result.error.code === 'TOO_MANY_PASSWORDS'
+          ? 'Too many wrong passwords for this address. Wait an hour, use a passkey, or reset your password.'
+          : result.error.status === 429
+            ? 'Too many attempts. Wait a minute, then try again.'
+            : 'The email or password is incorrect.',
     };
   }
   // The password was right but a second step is asked for: no session exists yet.

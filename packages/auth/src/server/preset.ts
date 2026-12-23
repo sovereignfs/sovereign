@@ -15,6 +15,7 @@ import { confirmPassword, type PasswordVerifier } from './confirm-password.js';
 import type { AuthMail } from './mail.js';
 import { assertMayOpenSession } from './session-gate.js';
 import type { AuthSettings } from './settings.js';
+import { clearSignInTries, countSignInTry } from './sign-in-limit.js';
 import { cleanName, localeOrNull, refuseImageInput, timezoneOrNull } from './validators.js';
 
 /** The longest request body, in characters, for a password; the app's policy sets the real limit. */
@@ -363,6 +364,9 @@ export function createAuthPreset<
         mail.passwordReset({ email: user.email, name: user.name }, url),
       resetPasswordTokenExpiresIn: ONE_HOUR,
       revokeSessionsOnPasswordReset: true,
+      // The way out for someone whose password is refused because others guessed at it: the new one is taken at once.
+      onPasswordReset: ({ user }: { user: { email: string } }) =>
+        clearSignInTries(database, user.email),
     },
     emailVerification: {
       // better-auth sends one at every sign-up while verification is required, even for an address already verified (core's
@@ -438,6 +442,24 @@ export function createAuthPreset<
             code: 'INVALID_EMAIL_OR_PASSWORD',
           });
         }
+        // Wrong passwords for one address are counted whichever network address they come from (rule 12). Counted before the
+        // password is checked, and forgotten below when it was right.
+        if (ctx.path === '/sign-in/email') {
+          const email = (ctx.body as { email?: unknown }).email;
+          const limited =
+            typeof email === 'string' ? await countSignInTry(database, email) : undefined;
+          if (limited) {
+            throw new APIError(
+              'TOO_MANY_REQUESTS',
+              {
+                message:
+                  'Too many wrong passwords for this address. Wait an hour, use a passkey, or reset the password.',
+                code: 'TOO_MANY_PASSWORDS',
+              },
+              { 'Retry-After': String(limited.retryAfter) },
+            );
+          }
+        }
         // The password asked for again is counted as `confirmPassword` counts it, before better-auth checks it too (rule 3). A
         // wrong one is answered as better-auth answers it; a limited one as a rate limit.
         const field = Object.hasOwn(PASSWORD_AGAIN, ctx.path)
@@ -489,6 +511,15 @@ export function createAuthPreset<
         });
       }),
       after: createAuthMiddleware(async (ctx) => {
+        // The password was right: a session, a second step to answer, or an account whose address is still to be verified, which
+        // better-auth says only after the password. Any other refusal says nothing of the password and leaves the count.
+        if (ctx.path === '/sign-in/email') {
+          const { returned } = ctx.context;
+          const email = (ctx.body as { email?: unknown } | undefined)?.email;
+          const right =
+            !(returned instanceof APIError) || returned.body?.code === 'EMAIL_NOT_VERIFIED';
+          if (right && typeof email === 'string') await clearSignInTries(database, email);
+        }
         await (hooks.afterRequest ?? noHook)(ctx);
       }),
     },
@@ -549,6 +580,10 @@ export function createAuthPreset<
       customRules: {
         '/passkey/generate-authenticate-options': { window: 10, max: 5 },
         '/passkey/verify-authentication': { window: 10, max: 5 },
+        // No route: it says how long a counter is kept. better-auth clears every row of the table older than its longest window (a
+        // minute, without this), and the package's and the app's own counters of ten minutes and an hour are in the same table:
+        // cleared early, they let a wrong password be tried again long before they say.
+        '/sv/longest-counter': { window: ONE_DAY, max: 1 },
       },
     },
     advanced: {

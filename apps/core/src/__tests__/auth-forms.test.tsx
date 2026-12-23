@@ -119,6 +119,15 @@ describe('the sign-in form', () => {
     expect(await screen.findByText(/Too many attempts/)).toBeTruthy();
   });
 
+  it('says what still works when an address has had too many wrong passwords', async () => {
+    signIn.mockResolvedValue({ data: null, error: { status: 429, code: 'TOO_MANY_PASSWORDS' } });
+    render(<SignInForm instanceName="Acme" returnTo="/" />);
+    type('Email', 'ada@sovereign.local');
+    type('Password', 'whatever');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/use a passkey, or reset your password/)).toBeTruthy();
+  });
+
   it('keeps what was typed after a failure', async () => {
     signIn.mockResolvedValue({ data: null, error: { status: 401 } });
     render(<SignInForm instanceName="Acme" returnTo="/" />);

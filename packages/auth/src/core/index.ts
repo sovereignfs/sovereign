@@ -33,8 +33,14 @@ export const CORE_PROVIDER = 'sovereign';
 const LINK_COOKIE = 'sv_core_link';
 const LINK_SECONDS = 10 * 60;
 
-/** How long a session goes before it is checked against core again (sdk §9.7). */
-const CHECK_EVERY_MS = 60 * 60 * 1000;
+/** How long a session goes before it is checked against core again (sdk §9.7), unless the app says. */
+export const CORE_CHECK_SECONDS = 60 * 60;
+
+/**
+ * The longest an app may leave between checks: six days. Core ends a session after seven without use, and a check is a use of it, so an
+ * app that asked later would find the person signed out.
+ */
+export const LONGEST_CORE_CHECK_SECONDS = 6 * 24 * 60 * 60;
 
 /** What the plugin needs of the app's SDK instance (`createSovereign`). */
 export type SovereignSteps = {
@@ -358,14 +364,29 @@ export async function coreSubOf(database: Database, userId: string): Promise<str
   return rows[0] ? String(rows[0].account_id) : undefined;
 }
 
-/** Whether a session that came from core is due to be checked against it again (sdk §9.7); a local session never is. */
+/**
+ * Whether a session that came from core is due to be checked against it again (sdk §9.7); a local session never is. Every hour unless
+ * `everySeconds` says otherwise, up to `LONGEST_CORE_CHECK_SECONDS`: an app people use offline may ask less often. Core's logout notices
+ * still end a session at once; a longer time is how long a notice that never arrived, or a changed name or role, can go unseen.
+ */
 export async function needsCoreCheck(
   database: Database,
   sessionId: string,
-  now: number = Date.now(),
+  when: number | { now?: number; everySeconds?: number } = {},
 ): Promise<boolean> {
+  const { now = Date.now(), everySeconds = CORE_CHECK_SECONDS } =
+    typeof when === 'number' ? { now: when } : when;
+  if (
+    !Number.isInteger(everySeconds) ||
+    everySeconds < 1 ||
+    everySeconds > LONGEST_CORE_CHECK_SECONDS
+  ) {
+    throw new RangeError(
+      `everySeconds must be a whole number of seconds from 1 to ${LONGEST_CORE_CHECK_SECONDS}.`,
+    );
+  }
   const signIn = await readSignIn(database, sessionId);
-  return signIn !== undefined && now - signIn.checkedAt >= CHECK_EVERY_MS;
+  return signIn !== undefined && now - signIn.checkedAt >= everySeconds * 1000;
 }
 
 /**

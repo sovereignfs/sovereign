@@ -12,7 +12,7 @@ export const APP_DEPENDENCIES = {
   // The sign-in: the package's preset, pages' flows and core as a way in, on better-auth at the one version the package names.
   // The database driver for a SQLite file and sqld (`@sovereignfs/auth/database`); pg is PostgreSQL's.
   '@libsql/client': '^0.18.0',
-  '@sovereignfs/auth': '^0.8.0',
+  '@sovereignfs/auth': '^0.9.0',
   '@sovereignfs/config': '^0.1.0',
   // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use; 0.4 adds the device vault, which the
   // template does not turn on (RFC 0012).

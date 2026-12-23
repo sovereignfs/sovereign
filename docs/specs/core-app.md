@@ -341,6 +341,11 @@ listed for, or opens for, anyone else.
 - Repeated sign-in or sign-up attempts from one client address are refused with
   `429` and a `Retry-After`; the counters are kept in the database, so every
   instance shares them.
+- Wrong passwords are also counted for each email address, whichever client
+  addresses they come from: after 20 in an hour, signing in to it with a password
+  is refused until the hour is over, with the right password too. An address with
+  no account answers the same. A passkey still signs in, and a password reset
+  takes effect at once (auth.md §4, rule 12).
 - Core cannot run without a database: accounts and sessions live in it, and
   start-up stops when none is configured.
 - An "account created" email is sent once the account is usable: at sign-up, or
@@ -872,29 +877,74 @@ for itself, with the client-credentials grant.
 - **A call made as the app says so.** What core records of it names the app, and
   never a person.
 
+#### 3.6.7 Direct sign-in
+
+**Specified, not built** ([RFC 0014](../rfcs/0014-direct-sign-in.md), epic 24). A trusted app MAY show its own sign-in page for core's accounts. Its page
+derives the sign-in value (§5.2) and its **server** asks core; nobody is sent to core. What it gets is an ordinary authorization code.
+
+**Who may.** An app whose _Direct sign-in_ setting is on (§3.7.1): off by default, and refused by `ClientRegistry` unless the app is confidential and trusted.
+Taking away trust, or switching the app off, stops it at the next call. An app that uses it MUST keep the ordinary flow working, since core
+may answer that a sign-in belongs there.
+
+**The calls** are in the contract (§3.13.1), under `/api/v1/sign-in`. Each is authenticated by the app's client ID and secret, in a header, compared as
+the token endpoint compares them. None answers with a CORS header, and core's origin checks are not changed for them.
+
+| Call                        | Does                                                                                                                                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /sign-in`             | Takes the address, the sign-in value and what the authorization request would carry (`redirectUri`, `scope`, `nonce`, a PKCE `S256` challenge). Answers `signed-in` with a code, `second-step` with a continuation and the methods the account has, or `continue-on-core` |
+| `POST /sign-in/second-step` | Takes the continuation and a code from the authenticator app, or a backup code. Answers as above                                                                                                                                                                          |
+| `POST /sign-in/check`       | Takes the `sid` of a session the app opened this way. Answers `live`, with the claims as they are now, or `ended`                                                                                                                                                         |
+| `POST /sign-in/end`         | Ends that session, as signing out                                                                                                                                                                                                                                         |
+
+- **No rule is passed round.** The calls go through better-auth's own sign-in, second step and session hooks and the provider's own authorization, so
+  everything that refuses a sign-in on core's page (a value that is not derived, the second step, an unverified address, a deactivated
+  account, the count of wrong passwords) refuses it here. The scopes, consent and redirect address are held as in §3.6.1 and §3.6.4.
+- **A wrong address and a wrong password answer alike** (`401`, `access_denied`), and so does everything that is said only to someone who gave the
+  right password, until they have.
+- **`continue-on-core`** is said only after the right password, when the account may use the Console and the instance does not allow it (below), and when
+  the person has something to do that only core's pages do, such as accepting changed terms. It opens no session. The first account of an instance is never made this way.
+- **Owners and administrators** sign in on core's page unless _Let operators sign in from an app's own page_ (§3.12) is on. It is judged by the stored role at each
+  sign-in; a person given such a role keeps the sessions they have.
+- **The continuation** is random, kept as a digest, bound to the app and the first request, good for ten minutes, and spent by the right code.
+  Wrong codes count as they do on core's page (§3.4.1).
+- **The session** is an ordinary core session that records which app opened it and is never given to the app: the app learns its `sid` from the ID token. Its device and
+  network address are what the app reports, shown as "Ledger, direct sign-in" on the Sessions page, where the person can end it. No browser holds
+  its cookie, so it gives no single sign-on, opens none of core's pages, and the lock (§3.5.1), which belongs to a device, does not apply to it.
+- **One session in place of another.** A sign-in MAY name a `sid` it replaces: when that one is a direct session of the same app and the same person, core ends it as the
+  new one opens. Anything else named is ignored.
+- **A check is a use** of the session, so an app that checks at least every six days keeps it open (§3.5). `ended` is the one answer for a session that
+  ended, never existed, or was not opened by this app.
+- **Ending** revokes and notifies as §3.6.5 does for a session that ends.
+- **Limits.** Wrong passwords count for the account, with those made on core's page (§3.3.2). Calls count for the app, 600 a minute. The network address the app reports is
+  never what a limit is decided by, and core's limit for each client address does not apply to the app's server: the app MUST limit its own page by network address,
+  which `@sovereignfs/auth` does.
+- **An activity record** says that the person signed in, and from which app.
+- **Keys** (§5.7): the app's page can open the person's key for the app itself.
+
 ### 3.7 App registration
 
 Operators with `client:manage` register clients in the Console.
 
 #### 3.7.1 Client settings
 
-| Setting                   | Notes                                                                                                                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client type               | Confidential (has a secret) or public (no secret). PKCE is required for both                                                                                                            |
-| Redirect URIs             | One or more; exact match. Must be `https`. `http` is accepted on `localhost` and `*.localhost` only when the instance's own URL (`SV_URL`) is `http`, that is on a development instance |
-| Post-logout redirect URIs | Optional; the only addresses core returns a person to after sign-out                                                                                                                    |
-| Account-deleted address   | Optional, `https` like a redirect address. Core sends a signed notice there when a person who used the app deletes their account, and keeps trying until the app answers (§4.5)         |
-| Back-channel logout URI   | Optional. Core sends a signed logout notice there when a person's session ends (§3.6.5)                                                                                                 |
-| End-session               | Lets the app send people to core's sign-out (§3.6.5). On automatically when a post-logout redirect URI or a back-channel logout URI is set                                              |
-| Sign out of Sovereign     | Whether signing out of the app also ends the person's core session (§3.6.5). On for a hosted app, off for a new external or Console app; under the technical settings                   |
-| Secret                    | Confidential apps only. Sent in a header (HTTP Basic; the default) or in the request body (§3.6.1). A public app has none. Changing it needs the app reconfigured.                      |
-| Token signature           | How ID tokens are signed: EdDSA (the default) or RS256, for an app that cannot verify EdDSA (§3.6.1). Either client type may choose it.                                                 |
-| Allowed scopes            | Any of §3.6.2; `roles` only when trusted                                                                                                                                                |
-| Trusted                   | Off by default                                                                                                                                                                          |
-| Enabled                   | On by default                                                                                                                                                                           |
-| Export address            | Optional, `https` like a redirect address. Core asks it for a person's part of their export (§4.7.2)                                                                                    |
-| Key return address        | Optional, `https` like a redirect address. Set, the app may use encryption the server cannot read and holds `keys` (§5.6)                                                               |
-| App scopes                | What a confidential app may do for itself (§3.6.6). None by default; a public app cannot have any                                                                                       |
+| Setting                   | Notes                                                                                                                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client type               | Confidential (has a secret) or public (no secret). PKCE is required for both                                                                                                                                                       |
+| Redirect URIs             | One or more; exact match. Must be `https`. `http` is accepted on `localhost` and `*.localhost` only when the instance's own URL (`SV_URL`) is `http`, that is on a development instance                                            |
+| Post-logout redirect URIs | Optional; the only addresses core returns a person to after sign-out                                                                                                                                                               |
+| Account-deleted address   | Optional, `https` like a redirect address. Core sends a signed notice there when a person who used the app deletes their account, and keeps trying until the app answers (§4.5)                                                    |
+| Back-channel logout URI   | Optional. Core sends a signed logout notice there when a person's session ends (§3.6.5)                                                                                                                                            |
+| End-session               | Lets the app send people to core's sign-out (§3.6.5). On automatically when a post-logout redirect URI or a back-channel logout URI is set                                                                                         |
+| Sign out of Sovereign     | Whether signing out of the app also ends the person's core session (§3.6.5). On for a hosted app, off for a new external or Console app; under the technical settings                                                              |
+| Secret                    | Confidential apps only. Sent in a header (HTTP Basic; the default) or in the request body (§3.6.1). A public app has none. Changing it needs the app reconfigured.                                                                 |
+| Token signature           | How ID tokens are signed: EdDSA (the default) or RS256, for an app that cannot verify EdDSA (§3.6.1). Either client type may choose it.                                                                                            |
+| Allowed scopes            | Any of §3.6.2; `roles` only when trusted                                                                                                                                                                                           |
+| Trusted                   | Off by default                                                                                                                                                                                                                     |
+| Enabled                   | On by default                                                                                                                                                                                                                      |
+| Direct sign-in            | Off by default. Lets the app show its own sign-in page for core's accounts (§3.6.7). Confidential, trusted apps only; the setting says in one sentence that the app's page could reach everything in a person's account. Not built |
+| Export address            | Optional, `https` like a redirect address. Core asks it for a person's part of their export (§4.7.2)                                                                                                                               |
+| Key return address        | Optional, `https` like a redirect address. Set, the app may use encryption the server cannot read and holds `keys` (§5.6)                                                                                                          |
+| App scopes                | What a confidential app may do for itself (§3.6.6). None by default; a public app cannot have any                                                                                                                                  |
 
 #### 3.7.2 Launcher entry
 
@@ -1326,14 +1376,15 @@ closing them returns there (§1.3).
 
 ### 3.12 Console: instance settings
 
-| Setting                                        | Capability                   | Notes                                                                                                                |
-| ---------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Instance name                                  | `instance:configure`         | Shown in pages and emails                                                                                            |
-| Logo (light and dark), favicon                 | `instance:configure`         | Used by core's pages, the launcher and emails, and published for apps (§3.13)                                        |
-| App icon, and one for masking (optional)       | `instance:configure`         | The icon an installed core takes (§1.3); the Sovereign mark until one is set                                         |
-| Invite-only                                    | `instance:configure`         | Overrides `SV_AUTH_INVITE_ONLY` (§3.3.1)                                                                             |
-| SMTP: host, port, user, from address, password | `instance:configure-secrets` | Overrides the `SV_SMTP_*` variables; the password is stored encrypted and never shown again                          |
-| Export recipients                              | `instance:configure-secrets` | The age recipients the owner's export is encrypted to (§4.7.1); public keys, shown as saved; no environment variable |
+| Setting                                        | Capability                   | Notes                                                                                                                          |
+| ---------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Instance name                                  | `instance:configure`         | Shown in pages and emails                                                                                                      |
+| Logo (light and dark), favicon                 | `instance:configure`         | Used by core's pages, the launcher and emails, and published for apps (§3.13)                                                  |
+| App icon, and one for masking (optional)       | `instance:configure`         | The icon an installed core takes (§1.3); the Sovereign mark until one is set                                                   |
+| Invite-only                                    | `instance:configure`         | Overrides `SV_AUTH_INVITE_ONLY` (§3.3.1)                                                                                       |
+| Let operators sign in from an app's own page   | `instance:configure-secrets` | Off by default. Whether an owner or administrator may use direct sign-in (§3.6.7); owner-only, as the capability is. Not built |
+| SMTP: host, port, user, from address, password | `instance:configure-secrets` | Overrides the `SV_SMTP_*` variables; the password is stored encrypted and never shown again                                    |
+| Export recipients                              | `instance:configure-secrets` | The age recipients the owner's export is encrypted to (§4.7.1); public keys, shown as saved; no environment variable           |
 
 How a setting resolves: the value **saved in the Console**; otherwise the
 **environment variable**; otherwise the built-in default (the instance name is
@@ -1577,15 +1628,17 @@ which a production instance never can ([workstream 0002](../workstreams/0002-tes
 
 ### 3.16 Not in Phase 1
 
-Groups and per-app access policies; per-account capability grants;
-verification levels; social
-sign-in; changing
-an email address; editable email templates; theme presets, colours and text
+Groups and per-app access policies (planned: epic 4, 4.19); per-account capability grants;
+verification levels; editable email templates; theme presets, colours and text
 size preferences (a choice of light, dark or the system's is in Preferences, §3.11); mail, notification and activity APIs for apps; account
 deletion and export across apps; backups; end-to-end encryption and the
 recovery kit (§5, built after Phase 1); push relay; built-in clients for native shells; provisioning
 databases for apps, which the operator CLI does and core takes no part in
 ([operator-cli §6.4](operator-cli.md)).
+
+**Decided against, not put off** (the goal owner, December 2026): signing in with an
+account from another service (social sign-in), and changing an account's email
+address. Neither is a gap to fill; either would need a new decision.
 
 ### 3.17 Phase 1 is done when
 
@@ -1619,8 +1672,8 @@ databases for apps, which the operator CLI does and core takes no part in
 ### 3.18 Open questions
 
 One: changing `SV_AUTH_SECRET` makes the stored signing keys (§3.6.1) and the
-authenticator enrolments (§3.4.1) unreadable, and how to rotate it without that
-is not decided. The other questions raised while drafting Phase 1 are answered
+authenticator enrolments (§3.4.1) unreadable. The way to rotate it without that is
+planned (epic 1, 1.5: a second variable for the secret being replaced), not built. The other questions raised while drafting Phase 1 are answered
 in §3.6.1 (token lifetimes), §3.7.3 (secret rotation), §3.8 (how the launcher
 opens apps) and §3.15 (image storage, secrets from files).
 
@@ -2247,6 +2300,20 @@ Built (tasks 16.10, 16.11). Core's OpenID Connect provider is unchanged.
 - **The app's page remembers** each person's account signing key and refuses a changed one until the person says to go on (sdk §9.4).
 - Document keys are the app's, beside its documents. Core's vault knows nothing of documents.
 
+**Opened in the app's page** (specified, not built; RFC 0014 §4). In a direct sign-in (§3.6.7) the app's page has the unlock key, made in the same derivation as
+the sign-in value, so nothing need be released:
+
+- The app's server asks core for the vault with the person's token carrying `keys`. Core answers only for a **direct session of that app opened within the last five
+  minutes**, and refuses every other token, so a token kept for later opens nothing.
+- It may read the account's record and the password's way in, and read and write **this app's** row and no other's. It may set the vault up when there is none, and
+  store the recovery kit's way in once the person confirms the kit. It MUST NOT remove or replace a way in.
+- The page opens the account key, opens or makes the app's key, keeps that as a released key is kept, and overwrites the account key. The account key, the
+  unlock key and the password MUST NOT be kept, nor sent to the app's server.
+- The recovery kit is shown in the app's page, under §5.3's rules: until it is kept, it is asked for at each sign-in.
+- A page that has lost its key (its storage was cleared) asks for the password: that is a new direct sign-in, in place of the session it had.
+- **What this weakens:** a script that gets into such a page can reach everything the account's keys open, not only the app's part. §5.1's promise, that core cannot
+  read the data, is unchanged.
+
 ### 5.8 Escrow
 
 Built (task 16.12). Off unless the owner turns it on.
@@ -2400,3 +2467,5 @@ Each item has a test in `apps/e2e`, named for it (`§5.10.N:`), run on each data
 | 2026-11-20 | §4.7: exports (RFC 0008, milestone 1): the owner's export of core's data, encrypted to the export recipients, and a person's export from core and every app they use, run as jobs and downloaded once; §2: export leaves "Later"; §3.2.2, §3.2.3: `instance:export`, owner-only; §3.7.1: an app's export address; §3.11: Your data; §3.12: Export recipients; §4.4: the Console offers an export, not a backup. Not built.                                                                                                                                                                                                                                                                                                    |
 | 2026-11-21 | §3.8: the Console is the first tile after "Add", before the apps operators added; "Add" has a divider and the kind **new** like every other tile.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 2026-11-26 | §5.3, §5.7, §5.10: the recovery kit is asked for at sign-up and after each sign-in until it is kept, on core's page `/keys/kit`, and offered on the Security page; key release still shows it to anyone who has not.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-23 | §3.3.2: wrong passwords are counted by account as well as by client address. §3.16: social sign-in and changing an email address are decided against, not put off; per-app access is planned. §3.18: how `SV_AUTH_SECRET` will be rotated.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-12-23 | §3.6.7: direct sign-in, an app's own sign-in page on core's accounts, with its settings (§3.7.1, §3.12) and keys opened in the app's page (§5.7). Specified, not built (RFC 0014).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

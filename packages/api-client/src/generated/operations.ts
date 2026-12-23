@@ -1,6 +1,7 @@
 // Generated from contracts/core-api/openapi.yaml by scripts/generate-api-client.ts. Do not edit it: change the contract and run `pnpm generate:api-client`.
 
 import type {
+  DirectSignInAnswer,
   DirectoryUser,
   DirectoryUserStatus,
   InstanceBranding,
@@ -10,10 +11,41 @@ import type {
   NotificationCategory,
   NotificationCount,
   PersonKeys,
+  SignInDevice,
 } from './schema';
 
 /** What each operation takes and answers with. */
 export interface Operations {
+  /**
+   * Whether a direct session is still open
+   */
+  checkDirectSession: {
+    request: {
+      body: {
+        sid: string;
+      };
+    };
+    response: {
+      live: boolean;
+      /**
+       * The claims of the scopes the app was given, as userinfo answers them. Only when `live`.
+       */
+      claims?: Record<string, never>;
+    };
+  };
+  /**
+   * Answer a direct sign-in's second step
+   */
+  continueDirectSignIn: {
+    request: {
+      body: {
+        continuation: string;
+        method: 'totp' | 'backup-code';
+        code: string;
+      };
+    };
+    response: DirectSignInAnswer;
+  };
   /**
    * Dismiss all of this app's notifications
    */
@@ -27,6 +59,19 @@ export interface Operations {
   dismissNotification: {
     request: { params: { id: string } };
     response: Notification;
+  };
+  /**
+   * Sign a person out of a direct session
+   */
+  endDirectSession: {
+    request: {
+      body: {
+        sid: string;
+      };
+    };
+    response: {
+      ended: boolean;
+    };
   };
   /**
    * Find one person by their whole email address
@@ -193,10 +238,49 @@ export interface Operations {
       id: string;
     };
   };
+  /**
+   * Sign a person in from the app's own page
+   */
+  startDirectSignIn: {
+    request: {
+      body: {
+        email: string;
+        signInValue: string;
+        /**
+         * One of the app's redirect addresses, exactly. Nobody is sent there; the code is bound to it.
+         */
+        redirectUri: string;
+        scope: string;
+        nonce: string;
+        /**
+         * PKCE, `S256`.
+         */
+        codeChallenge: string;
+        /**
+         * The `sid` of this app's direct session for the same person that the new one takes the place of.
+         */
+        replaces?: string;
+        device?: SignInDevice;
+      };
+    };
+    response: DirectSignInAnswer;
+  };
 }
 
 /** How each operation is called. `scopes` is undefined for a public one, and `safeToRepeat` says a failed call may be sent again. */
 export const operations = {
+  checkDirectSession: {
+    method: 'POST',
+    path: '/api/v1/sign-in/check',
+    scopes: undefined,
+    safeToRepeat: true,
+  },
+  continueDirectSignIn: {
+    method: 'POST',
+    path: '/api/v1/sign-in/second-step',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
   dismissAllNotifications: {
     method: 'POST',
     path: '/api/v1/notifications/dismiss-all',
@@ -207,6 +291,12 @@ export const operations = {
     method: 'POST',
     path: '/api/v1/notifications/{id}/dismiss',
     scopes: ['notifications'],
+    safeToRepeat: false,
+  },
+  endDirectSession: {
+    method: 'POST',
+    path: '/api/v1/sign-in/end',
+    scopes: undefined,
     safeToRepeat: false,
   },
   findDirectoryUserByEmail: {
@@ -285,6 +375,12 @@ export const operations = {
     method: 'POST',
     path: '/api/v1/notifications',
     scopes: ['notifications:send'],
+    safeToRepeat: false,
+  },
+  startDirectSignIn: {
+    method: 'POST',
+    path: '/api/v1/sign-in',
+    scopes: undefined,
     safeToRepeat: false,
   },
 } as const;

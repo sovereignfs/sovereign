@@ -1,6 +1,37 @@
 // Generated from contracts/core-api/openapi.yaml by scripts/generate-api-client.ts. Do not edit it: change the contract and run `pnpm generate:api-client`.
 
 /**
+ * What a direct sign-in came to. `outcome` says which.
+ */
+export type DirectSignInAnswer =
+  | {
+      outcome: 'signed-in';
+      /**
+       * An authorization code, exchanged at the token endpoint with the PKCE verifier.
+       */
+      code: string;
+    }
+  | {
+      outcome: 'second-step';
+      /**
+       * Names this sign-in in the next call. Good for ten minutes, and spent by the right code. Keep it on the server.
+       */
+      continuation: string;
+      methods: ('totp' | 'backup-code')[];
+    }
+  | {
+      outcome: 'continue-on-core';
+    };
+
+/**
+ * What the app saw of the browser, shown to the person among their sessions as the app's word. No limit is decided by it.
+ */
+export type SignInDevice = {
+  userAgent?: string;
+  ipAddress?: string;
+};
+
+/**
  * How it looks. It changes nothing else.
  */
 export type NotificationCategory = 'info' | 'success' | 'warning' | 'error';
@@ -68,7 +99,18 @@ export type ErrorResponse = {
   /**
    * What kind of failure, for a program to act on.
    */
-  error: 'invalid_request' | 'invalid_token' | 'insufficient_scope' | 'not_found' | 'rate_limited';
+  error:
+    | 'invalid_request'
+    | 'invalid_token'
+    | 'insufficient_scope'
+    | 'not_found'
+    | 'rate_limited'
+    | 'invalid_client'
+    | 'direct_sign_in_off'
+    | 'access_denied'
+    | 'email_not_verified'
+    | 'account_deactivated'
+    | 'continuation_expired';
   /**
    * What happened, for a person to read.
    */

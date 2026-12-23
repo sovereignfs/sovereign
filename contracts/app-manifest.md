@@ -276,3 +276,13 @@ version that reads it.
 Manifest 5 is [`schemas/app-manifest-v5.schema.json`](schemas/app-manifest-v5.schema.json): manifest 4 and one more field, `export` in
 `signIn` (§2.1), and nothing else. A toolkit that reads 5 reads 1 to 4 as it did, and a toolkit that reads only 1 to 4 refuses a manifest
 5 and names the version that reads it.
+
+### 5.5 Manifest 6 (specified, not built)
+
+Manifest 6 is manifest 5 and one more field, `direct` in `signIn`, and nothing else ([RFC 0014](../docs/rfcs/0014-direct-sign-in.md)). It has no schema until the
+toolkit reads it, and a toolkit that reads only 1 to 5 refuses it and names the version that does.
+
+`signIn.direct` is `true` when the app can show its own sign-in page for core's accounts ([core-app §3.6.7](../docs/specs/core-app.md)). It asks and does not
+grant: `sv app add` tells the operator that the app's page could reach everything in a person's account, and asks; the answer is kept in the instance's file, and
+`sv apply` registers it (`sovereign-admin apps ensure --direct-sign-in`). The app is told by `<PREFIX>_CORE_DIRECT=true` and MUST work without it, through core's pages.
+Its sign-in page MUST have a nonce-based `script-src`, load no script from another origin, and send nothing before its own script runs.

@@ -54,6 +54,7 @@ the task is corrected.
 | 21  | [The app frame](app-frame.md)                 | ✅ Complete    | `SettingsDialog`, `Header`'s brand, `AppSidebar`, `AppFrame`, `Barcode`, the launcher's apps for an app: every app's frame, once                                         |
 | 22  | [Device vault](device-vault.md)               | ⏳ In Progress | An installed app's offline data kept encrypted, opened by a passkey: `@sovereignfs/pwa/device-vault` ([RFC 0012](../rfcs/0012-device-vault.md))                          |
 | 23  | [shadcn/ui as the base](shadcn-base.md)       | ⏳ In Progress | The common components of `@sovereignfs/ui` rebuilt from shadcn/ui, with the same names and props ([RFC 0013](../rfcs/0013-shadcn-as-the-base.md))                        |
+| 24  | [Direct sign-in](direct-sign-in.md)           | ⏳ In Progress | A trusted app's own sign-in pages on core's accounts, with keys opened there ([RFC 0014](../rfcs/0014-direct-sign-in.md))                                                |
 
 _Status key: ✅ Complete · ⏳ In Progress · 📋 Planned · 🚧 Parked · ❌ Rejected_
 

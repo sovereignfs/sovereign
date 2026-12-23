@@ -23,7 +23,7 @@ info:
     malformed, 401 the token is missing or no longer valid, 403 the token lacks the scope, 404 there is nothing
     there, 429 slow down (with `Retry-After`).
 
-    An operation marked `x-planned: true` is part of the contract but not served yet. None is, at present.
+    An operation marked `x-planned: true` is part of the contract but not served yet. The direct sign-in calls are, at present.
   license:
     name: MPL-2.0
     identifier: MPL-2.0
@@ -43,6 +43,8 @@ tags:
     description: The public keys a person's browser needs to share something with another person in an app (core-app §5.7).
   - name: Apps
     description: The apps a person can open on the instance, for an app's own launcher.
+  - name: Sign-in
+    description: Signing a person in from a trusted app's own page (core-app §3.6.7). Planned.
   - name: Instance
     description: What the instance looks like.
 paths:
@@ -620,6 +622,207 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in:
+    post:
+      operationId: startDirectSignIn
+      x-planned: true
+      tags: [Sign-in]
+      summary: Sign a person in from the app's own page
+      description: |
+        Signs a person in with their address and the **sign-in value** their browser derived from the password (core-app §5.2), never
+        the password. The answer is an ordinary authorization code, a second step to take, or `continue-on-core`: send the
+        person through the usual flow. A wrong address and a wrong password answer alike.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, signInValue, redirectUri, scope, nonce, codeChallenge]
+              properties:
+                email:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+                signInValue:
+                  type: string
+                  pattern: '^svp1\.[A-Za-z0-9_-]{43}$'
+                redirectUri:
+                  type: string
+                  format: uri
+                  description: One of the app's redirect addresses, exactly. Nobody is sent there; the code is bound to it.
+                scope:
+                  type: string
+                  minLength: 1
+                nonce:
+                  type: string
+                  minLength: 16
+                  maxLength: 255
+                codeChallenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                  description: PKCE, `S256`.
+                replaces:
+                  type: string
+                  description: The `sid` of this app's direct session for the same person that the new one takes the place of.
+                device:
+                  $ref: '#/components/schemas/SignInDevice'
+      responses:
+        '200':
+          description: What the sign-in came to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/second-step:
+    post:
+      operationId: continueDirectSignIn
+      x-planned: true
+      tags: [Sign-in]
+      summary: Answer a direct sign-in's second step
+      description: |
+        A code from the authenticator app, or a backup code. A wrong one is `401` with `access_denied`; the same continuation may be
+        answered again until too many were wrong, or its ten minutes are over (`continuation_expired`).
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [continuation, method, code]
+              properties:
+                continuation:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                method:
+                  type: string
+                  enum: [totp, backup-code]
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 64
+      responses:
+        '200':
+          description: What the sign-in came to. Never `second-step` again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/check:
+    post:
+      operationId: checkDirectSession
+      x-planned: true
+      x-safe-to-repeat: true
+      tags: [Sign-in]
+      summary: Whether a direct session is still open
+      description: |
+        For a session this app opened directly, by the `sid` of its ID token. It counts as a use of the session, which core ends after
+        seven days without one. `live: false` is the answer for one that ended, never existed or is not this app's.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sid]
+              properties:
+                sid:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Whether it is open, and who the person is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [live]
+                properties:
+                  live:
+                    type: boolean
+                  claims:
+                    type: object
+                    additionalProperties: true
+                    description: The claims of the scopes the app was given, as userinfo answers them. Only when `live`.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/end:
+    post:
+      operationId: endDirectSession
+      x-planned: true
+      tags: [Sign-in]
+      summary: Sign a person out of a direct session
+      description: |
+        Ends a session this app opened directly, with its tokens. `ended: false` when there was none of this app's to end.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sid]
+              properties:
+                sid:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Whether a session was ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ended]
+                properties:
+                  ended:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /.well-known/sovereign-instance:
     get:
       operationId: getInstanceBranding
@@ -661,7 +864,59 @@ components:
       description: |
         An access token Core issued to the app for a signed-in person, requested with `resource=<origin>/api/v1`.
         The scope each operation needs is named on it.
+    client:
+      type: http
+      scheme: basic
+      description: |
+        The app itself, with its client ID and secret, each percent-encoded, as at the token endpoint. Only the direct sign-in
+        calls take it, only from an app's server, and only for an app an operator allowed.
   schemas:
+    DirectSignInAnswer:
+      description: What a direct sign-in came to. `outcome` says which.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [outcome, code]
+          properties:
+            outcome:
+              type: string
+              enum: [signed-in]
+            code:
+              type: string
+              description: An authorization code, exchanged at the token endpoint with the PKCE verifier.
+        - type: object
+          additionalProperties: false
+          required: [outcome, continuation, methods]
+          properties:
+            outcome:
+              type: string
+              enum: [second-step]
+            continuation:
+              type: string
+              description: Names this sign-in in the next call. Good for ten minutes, and spent by the right code. Keep it on the server.
+            methods:
+              type: array
+              items:
+                type: string
+                enum: [totp, backup-code]
+        - type: object
+          additionalProperties: false
+          required: [outcome]
+          properties:
+            outcome:
+              type: string
+              enum: [continue-on-core]
+    SignInDevice:
+      type: object
+      additionalProperties: false
+      description: What the app saw of the browser, shown to the person among their sessions as the app's word. No limit is decided by it.
+      properties:
+        userAgent:
+          type: string
+          maxLength: 512
+        ipAddress:
+          type: string
+          maxLength: 45
     NotificationCategory:
       type: string
       enum: [info, success, warning, error]
@@ -777,6 +1032,12 @@ components:
             - insufficient_scope
             - not_found
             - rate_limited
+            - invalid_client
+            - direct_sign_in_off
+            - access_denied
+            - email_not_verified
+            - account_deactivated
+            - continuation_expired
         message:
           type: string
           description: What happened, for a person to read.
@@ -888,6 +1149,26 @@ components:
                 The groups of calls served, such as `directory`. A capability is listed when every call of it is
                 served.
   responses:
+    SignInRefused:
+      description: |
+        The app's own ID or secret is wrong (`invalid_client`, with `WWW-Authenticate`), or the person's address, password or code is
+        (`access_denied`).
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SignInForbidden:
+      description: |
+        The app may not sign people in directly (`direct_sign_in_off`); or, said only after the right password, the account cannot sign
+        in: `email_not_verified` or `account_deactivated`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     BadRequest:
       description: The request was malformed, or a value is out of range.
       content:

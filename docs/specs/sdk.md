@@ -217,6 +217,16 @@ could read a document with. A person who has not opened the app is a `CoreApiErr
 share until they do. A core that does not list `keys` raises `NotSupportedError` without sending. The app's server hands what they give
 to its page, where `@sovereignfs/sdk/keys` checks and uses them (§9.4).
 
+The direct sign-in calls ([core-app §3.6.7](core-app.md)) are **specified, not built** (RFC 0014). They are made as the app with its client ID and secret, not with a
+token, and are never sent again after a failure but for `check`. A core that does not list `sign-in` raises `NotSupportedError` without sending.
+
+| Method                  | Actor | Scope    | Operation              |
+| ----------------------- | ----- | -------- | ---------------------- |
+| `app.signIn.start`      | app   | (secret) | `startDirectSignIn`    |
+| `app.signIn.secondStep` | app   | (secret) | `continueDirectSignIn` |
+| `app.signIn.check`      | app   | (secret) | `checkDirectSession`   |
+| `app.signIn.end`        | app   | (secret) | `endDirectSession`     |
+
 Account-deletion fan-out runs the other way, from core to an app: it is specified in [core-app §4.5](core-app.md), and the app's part of it is `sv.auth.handleAccountDeleted` (§9).
 
 ---
@@ -508,6 +518,17 @@ stays for what is not typed. **An app is not told** another person's email beyon
 of their passkeys, second step or sessions, or anything of the lock but that the person must sign in again. How a person signed in
 (`amr`) waits for core to send it (6.6, parked).
 
+### 9.10 Direct sign-in
+
+Specified, not built (RFC 0014, epic 24). For an app that shows its own sign-in page ([core-app §3.6.7](core-app.md)):
+
+- `sv.auth.directSignIn({ email, signInValue, device, replaces })` makes the PKCE verifier and nonce, asks core, and on `signed-in` exchanges the code and checks the ID
+  token exactly as `finishSignIn` does (§9.8), returning the same. `second-step` returns a continuation for `sv.auth.directSecondStep`, with the verifier and nonce sealed
+  in it for the caller to keep; `continue-on-core` returns nothing but that.
+- `signInValue` that is not a sign-in value is refused before anything is sent, so a password passed by mistake never leaves the app. Neither is ever logged.
+- `sv.auth.checkSession(sid)` and `sv.auth.endSession(sid)` are core's check and end.
+- The fake core answers all four, with a person's second step, `continue-on-core` and an ended session set by the test.
+
 ## 10. From the legacy SDK
 
 Every namespace of the legacy `sdk` object:
@@ -611,3 +632,4 @@ of its own; an app catalogue.
 | 2026-11-22 | §9.3: the key secret is also served by `@sovereignfs/auth`'s `keySecrets` (RFC 0007 amendment 1 A4, task 20.6).                                                                                                                                           |
 | 2026-11-26 | §9.3: `unlock()` keeps the request's private key wrapped by a browser key, not as an X25519 WebCrypto key, which Safari and every iOS browser silently do not keep in IndexedDB.                                                                          |
 | 2026-12-18 | §11: the fake core releases an app key (`release`) and makes a person's keys anew (`resetKeys`).                                                                                                                                                          |
+| 2026-12-23 | §8, §9.10: direct sign-in (RFC 0014): specified, not built.                                                                                                                                                                                               |

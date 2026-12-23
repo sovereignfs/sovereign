@@ -195,6 +195,8 @@ export type InstanceBranding = {
      * The groups of calls served, such as `directory`. A capability is listed when every call of it is
      * served.
      */
-    capabilities: ('directory' | 'notifications' | 'email' | 'activity' | 'keys' | 'apps')[];
+    capabilities: (
+      'directory' | 'notifications' | 'email' | 'activity' | 'keys' | 'apps' | 'sign-in'
+    )[];
   };
 };

@@ -121,6 +121,18 @@ export class ActivityService {
     return { id };
   }
 
+  /**
+   * Core's own note that a person signed in from an app's page (core-app §3.6.7). It is core that says so, not the app: no limit and no
+   * question of whether the person has used the app, since this is them using it.
+   */
+  async recordSignIn(clientId: string, userId: string): Promise<void> {
+    const now = this.#now();
+    await this.#database.run(
+      `insert into activity (id, user_id, client_id, summary, link, at, created_at, idem_key) values (?, ?, ?, ?, null, ?, ?, null)`,
+      [randomUUID(), userId, clientId, 'Signed in on the app’s own page', now, now],
+    );
+  }
+
   #checked(input: RecordInput, now: number, origins: readonly string[]) {
     const problems: Problem[] = [];
     const text = (field: string, value: unknown, max: number, required: boolean): string | null => {

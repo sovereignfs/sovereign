@@ -822,3 +822,38 @@ export const exportJobs = sqliteTable(
     index('export_jobs_sub_idx').on(table.sub),
   ],
 );
+
+/**
+ * Which core sessions an app opened from its own sign-in page (core-app §3.6.7): one row for such a session, deleted with it. `client_id`
+ * is the app, `scopes` what its sign-in was given, separated by spaces. Times are milliseconds since the epoch. Written only by
+ * `src/direct/sign-in.ts`.
+ */
+export const directSessions = sqliteTable(
+  'direct_sessions',
+  {
+    sessionId: text('session_id')
+      .primaryKey()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    clientId: text('client_id').notNull(),
+    scopes: text('scopes').notNull(),
+    openedAt: integer('opened_at').notNull(),
+  },
+  (table) => [index('direct_sessions_client_idx').on(table.clientId)],
+);
+
+/**
+ * A direct sign-in waiting for its second step (core-app §3.6.7): good for ten minutes, spent by the right code. `id` is the digest of the
+ * continuation the app holds; `two_factor` names better-auth's own challenge and is no use without core's signature; `request` is what
+ * the app first asked, as JSON, and holds no password. Written only by `src/direct/sign-in.ts`.
+ */
+export const directSignIns = sqliteTable(
+  'direct_sign_ins',
+  {
+    id: text('id').primaryKey(),
+    clientId: text('client_id').notNull(),
+    twoFactor: text('two_factor').notNull(),
+    request: text('request').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  (table) => [index('direct_sign_ins_expires_idx').on(table.expiresAt)],
+);

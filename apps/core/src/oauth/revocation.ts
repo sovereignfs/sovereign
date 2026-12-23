@@ -116,6 +116,11 @@ export async function removeAccess(
       [userId, clientId],
     );
     const revoked = await revokeClientTokens(tx, stamp(database, now), userId, clientId);
+    // A session the app opened from its own page is the app's alone: no browser holds it, and its tokens are revoked above.
+    await tx.run(
+      'delete from sessions where user_id = ? and id in (select session_id from direct_sessions where client_id = ?)',
+      [userId, clientId],
+    );
     // What the app told them goes with the access, and so does their switch for it (core-app §4.1).
     await removeNotifications(tx, userId, clientId);
     await removeAppMail(tx, userId, clientId);

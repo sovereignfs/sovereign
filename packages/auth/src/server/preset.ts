@@ -79,6 +79,9 @@ const notUnlocked = () =>
     code: 'PASSKEY_NOT_UNLOCKED',
   });
 
+/** Refusals said only once the password was right: they leave no wrong password counted (rule 12). */
+const AFTER_THE_PASSWORD = new Set(['EMAIL_NOT_VERIFIED', 'ACCOUNT_DEACTIVATED']);
+
 /** better-auth's request context, as its middleware gives it. */
 export type RequestContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
@@ -100,6 +103,13 @@ export type AuthPresetHooks = {
   userCreated?: (user: { email: string; name: string; emailVerified: boolean }) => Promise<void>;
   /** Before an update of an account is checked: what the app refuses in one (core: the terms, which are accepted once). */
   userUpdateCheck?: (data: Record<string, unknown>) => void;
+  /**
+   * Before a session is made, once the package's own checks have passed: throw to refuse it. The password was right by then, so what it
+   * says is said to someone who gave it. Core sends an operator to its own page here (core-app §3.6.7).
+   */
+  sessionCheck?: (session: { userId: string }) => Promise<void>;
+  /** The codes `sessionCheck` refuses with: said only after the right password, so they do not count as a wrong one. */
+  saidAfterPassword?: readonly string[];
   /** Around a session's deletion: core's logout notices. */
   sessionDelete?: {
     before?: (session: { id: string }) => Promise<void>;
@@ -303,6 +313,7 @@ export function createAuthPreset<
               },
               settings,
             );
+            await hooks.sessionCheck?.(session);
           },
         },
       },
@@ -517,7 +528,9 @@ export function createAuthPreset<
           const { returned } = ctx.context;
           const email = (ctx.body as { email?: unknown } | undefined)?.email;
           const right =
-            !(returned instanceof APIError) || returned.body?.code === 'EMAIL_NOT_VERIFIED';
+            !(returned instanceof APIError) ||
+            AFTER_THE_PASSWORD.has(String(returned.body?.code)) ||
+            hooks.saidAfterPassword?.includes(String(returned.body?.code)) === true;
           if (right && typeof email === 'string') await clearSignInTries(database, email);
         }
         await (hooks.afterRequest ?? noHook)(ctx);

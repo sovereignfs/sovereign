@@ -235,6 +235,8 @@ export const CATALOG: Readonly<Record<string, Decision>> = {
   verifications: { never: `${SECRET}: verification and reset tokens` },
   sessions: { never: SESSION },
   session_locks: { never: SESSION },
+  direct_sessions: { never: SESSION },
+  direct_sign_ins: { never: SESSION },
   device_locks: { never: SESSION },
   lock_challenges: { never: SESSION },
   key_session_secrets: { never: SESSION },

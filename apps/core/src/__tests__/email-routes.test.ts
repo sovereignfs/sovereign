@@ -182,6 +182,7 @@ describe('the instance document', () => {
       'activity',
       'keys',
       'apps',
+      'sign-in',
       'email',
     ]);
     expectMatchesContract('getInstanceBranding', 200, body);

@@ -1409,7 +1409,8 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
       expect(writers).toEqual(['src/clients/registry.ts']);
       // Reading a client by the provider's adapter is allowed in these places (the consent page, the launcher's
       // tiles, the registry, the guards, the step that signs an app's ID tokens, key release's check of an app's
-      // return address, signing out of an app that keeps the core session, and direct sign-in, which checks the app's secret); writing it
+      // return address, signing out of an app that keeps the core session, direct sign-in, which checks the app's secret, and its list of the apps
+      // allowed core's passkeys); writing it
       // is allowed in one.
       const readers = sources
         .filter(({ text }) => /model: 'oauthClient'/.test(text))
@@ -1419,6 +1420,7 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
         'app/consent/page.tsx',
         'src/clients/launcher.ts',
         'src/clients/registry.ts',
+        'src/direct/origins.ts',
         'src/direct/sign-in.ts',
         'src/keys/release-target.ts',
         'src/oauth/app-only-sign-out.ts',

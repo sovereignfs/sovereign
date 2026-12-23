@@ -879,11 +879,12 @@ for itself, with the client-credentials grant.
 
 #### 3.6.7 Direct sign-in
 
-**Specified, not built** ([RFC 0014](../rfcs/0014-direct-sign-in.md), epic 24). A trusted app MAY show its own sign-in page for core's accounts. Its page
+[RFC 0014](../rfcs/0014-direct-sign-in.md), epic 24. A trusted app MAY show its own sign-in page for core's accounts. Its page
 derives the sign-in value (§5.2) and its **server** asks core; nobody is sent to core. What it gets is an ordinary authorization code.
 
 **Who may.** An app whose _Direct sign-in_ setting is on (§3.7.1): off by default, and refused by `ClientRegistry` unless the app is confidential and trusted.
-Taking away trust, or switching the app off, stops it at the next call. An app that uses it MUST keep the ordinary flow working, since core
+Taking away trust, or switching the app off, stops it at the next call; ending a session still works without the setting, so an app that lost it can sign its
+people out. The setting brings core's sign-out with it (_End session_, §3.7.1), since only then does an ID token carry the `sid`. An app that uses it MUST keep the ordinary flow working, since core
 may answer that a sign-in belongs there.
 
 **The calls** are in the contract (§3.13.1), under `/api/v1/sign-in`. Each is authenticated by the app's client ID and secret, in a header, compared as
@@ -914,7 +915,8 @@ the token endpoint compares them. None answers with a CORS header, and core's or
   new one opens. Anything else named is ignored.
 - **A check is a use** of the session, so an app that checks at least every six days keeps it open (§3.5). `ended` is the one answer for a session that
   ended, never existed, or was not opened by this app.
-- **Ending** revokes and notifies as §3.6.5 does for a session that ends.
+- **Ending** revokes and notifies as §3.6.5 does for a session that ends. A person who removes the app's access (§3.6.4), and an operator who removes the app, end its
+  direct sessions too.
 - **Limits.** Wrong passwords count for the account, with those made on core's page (§3.3.2). Calls count for the app, 600 a minute. The network address the app reports is
   never what a limit is decided by, and core's limit for each client address does not apply to the app's server: the app MUST limit its own page by network address,
   which `@sovereignfs/auth` does.

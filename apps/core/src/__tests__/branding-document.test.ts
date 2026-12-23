@@ -17,7 +17,7 @@ describe('the branding document', () => {
       favicon: null,
       api: {
         versions: ['v1'],
-        capabilities: ['directory', 'notifications', 'activity', 'keys', 'apps'],
+        capabilities: ['directory', 'notifications', 'activity', 'keys', 'apps', 'sign-in'],
       },
     });
     expectMatchesContract('getInstanceBranding', 200, document);
@@ -27,7 +27,14 @@ describe('the branding document', () => {
     const { api } = brandingDocument(PLAIN_IDENTITY, 'https://core.sovereign.local');
     expect(api).toEqual(SERVED_API);
     // Every capability named is one the contract describes, so the list cannot promise what is not there.
-    expect(api.capabilities).toEqual(['directory', 'notifications', 'activity', 'keys', 'apps']);
+    expect(api.capabilities).toEqual([
+      'directory',
+      'notifications',
+      'activity',
+      'keys',
+      'apps',
+      'sign-in',
+    ]);
   });
 
   it('lists email only while the instance can send mail, so an app can tell no mail from a failure', () => {
@@ -40,6 +47,7 @@ describe('the branding document', () => {
       'activity',
       'keys',
       'apps',
+      'sign-in',
       'email',
     ]);
     expectMatchesContract('getInstanceBranding', 200, mail);

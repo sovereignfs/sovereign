@@ -3,6 +3,7 @@ import { checkSession, readSessionUnchecked } from '@sovereignfs/auth/server';
 import { getDatabase } from '../database';
 import { deviceIdFrom } from '../lock/device';
 import { lockStatus } from '../lock/store';
+import type { Auth } from './auth';
 import { getAuth } from './index';
 import { getAuthSettings } from './settings';
 
@@ -28,6 +29,14 @@ export async function getSession() {
 export async function getSessionEvenIfLocked() {
   // The package's read: from the database every time, and none for a deactivated account (auth.md §4, rules 6 and 8).
   return readSessionUnchecked(await getAuth(), await headers());
+}
+
+/**
+ * The session a direct sign-in opened (core-app §3.6.7), by a cookie core made for it, for `src/direct` alone. No browser holds it, so
+ * there is no device whose lock it could be under. Reading it counts as a use, and a deactivated account has none.
+ */
+export async function getDirectSession(auth: Auth, cookie: Headers) {
+  return readSessionUnchecked(auth, cookie);
 }
 
 /** This browser's device id (RFC 0006 B1), from the request's cookies. */

@@ -379,8 +379,10 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
           <Checkbox
             name="endSession"
             label="Let the app send people to core’s sign-out"
-            checked={endSession || postLogout.trim() !== '' || backchannel.trim() !== ''}
-            disabled={postLogout.trim() !== '' || backchannel.trim() !== ''}
+            checked={
+              endSession || directSignIn || postLogout.trim() !== '' || backchannel.trim() !== ''
+            }
+            disabled={directSignIn || postLogout.trim() !== '' || backchannel.trim() !== ''}
             onChange={setEndSession}
           />
           <Checkbox

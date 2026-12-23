@@ -275,6 +275,12 @@ export class ClientRegistry {
       await tx.run(`delete from ${NAMES.managed.table} where ${NAMES.managed.clientId} = ?`, [
         clientId,
       ]);
+      // The sessions it opened from its own page: nothing else could use them, and their tokens are gone above.
+      await tx.run(
+        'delete from sessions where id in (select session_id from direct_sessions where client_id = ?)',
+        [clientId],
+      );
+      await tx.run('delete from direct_sign_ins where client_id = ?', [clientId]);
       await removeAppNotifications(tx, clientId);
       await removeAppMailOfApp(tx, clientId);
       await removeAppActivity(tx, clientId);
@@ -535,6 +541,8 @@ export class ClientRegistry {
       // On automatically when an address that needs it is set (core-app §3.7.1).
       endSession:
         (input.endSession ?? before?.endSession ?? false) ||
+        // The provider names the session (`sid`) in the ID token of such an app only, and it is all a direct app knows a session by.
+        directSignIn ||
         postLogoutRedirectUris.length > 0 ||
         backchannelLogoutUri !== undefined,
       // `keys` follows the key return address and nothing else: an app may use encryption exactly when it has one (core-app §5.6).

@@ -42,11 +42,11 @@ const authorizes = (source: string) => /\brequire(Session|Capability)\(/.test(so
 /**
  * The Core API (`app/api/v1`) is called with a bearer token and no cookie, so its routes are not public to the
  * proxy and not behind a session: each asks for its own token and the scope it needs (`directoryGuard`), before
- * anything else. A token is not an ambient credential, so these routes are not held to the same-origin rule.
+ * anything else. Direct sign-in's are called with the app's own ID and secret, which `directCall` checks first. A token is not an ambient credential, so these routes are not held to the same-origin rule.
  */
 const isTokenRoute = (file: string) => relative(file).startsWith('api/v1/');
 const guardsByToken = (source: string) =>
-  /\b(directoryGuard|notificationsGuard|emailGuard|activityGuard|keysGuard|appsGuard)\(/.test(
+  /\b(directoryGuard|notificationsGuard|emailGuard|activityGuard|keysGuard|appsGuard|directCall)\(/.test(
     source,
   );
 

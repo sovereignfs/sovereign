@@ -50,6 +50,7 @@ describe('an instance with no mail server', () => {
       'activity',
       'keys',
       'apps',
+      'sign-in',
     ]);
     expectMatchesContract('getInstanceBranding', 200, body);
   });

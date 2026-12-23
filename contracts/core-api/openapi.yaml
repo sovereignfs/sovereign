@@ -625,7 +625,6 @@ paths:
   /api/v1/sign-in:
     post:
       operationId: startDirectSignIn
-      x-planned: true
       tags: [Sign-in]
       summary: Sign a person in from the app's own page
       description: |
@@ -688,7 +687,6 @@ paths:
   /api/v1/sign-in/second-step:
     post:
       operationId: continueDirectSignIn
-      x-planned: true
       tags: [Sign-in]
       summary: Answer a direct sign-in's second step
       description: |
@@ -734,7 +732,6 @@ paths:
   /api/v1/sign-in/check:
     post:
       operationId: checkDirectSession
-      x-planned: true
       x-safe-to-repeat: true
       tags: [Sign-in]
       summary: Whether a direct session is still open
@@ -783,7 +780,6 @@ paths:
   /api/v1/sign-in/end:
     post:
       operationId: endDirectSession
-      x-planned: true
       tags: [Sign-in]
       summary: Sign a person out of a direct session
       description: |
@@ -1144,7 +1140,7 @@ components:
               type: array
               items:
                 type: string
-                enum: [directory, notifications, email, activity, keys, apps]
+                enum: [directory, notifications, email, activity, keys, apps, sign-in]
               description: |
                 The groups of calls served, such as `directory`. A capability is listed when every call of it is
                 served.

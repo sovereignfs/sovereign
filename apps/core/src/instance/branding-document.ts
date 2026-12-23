@@ -8,7 +8,7 @@ import type { InstanceIdentity } from './identity';
  */
 export const SERVED_API = {
   versions: ['v1'],
-  capabilities: ['directory', 'notifications', 'activity', 'keys', 'apps'],
+  capabilities: ['directory', 'notifications', 'activity', 'keys', 'apps', 'sign-in'],
 } as const satisfies {
   versions: readonly string[];
   capabilities: readonly string[];

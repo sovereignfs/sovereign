@@ -1,6 +1,17 @@
 /** The one body every Core API failure has, and what each kind means (`ErrorResponse` in the contract). */
 export type ApiErrorCode =
-  'invalid_request' | 'invalid_token' | 'insufficient_scope' | 'not_found' | 'rate_limited';
+  | 'invalid_request'
+  | 'invalid_token'
+  | 'insufficient_scope'
+  | 'not_found'
+  | 'rate_limited'
+  // Direct sign-in's own (core-app §3.6.7).
+  | 'invalid_client'
+  | 'direct_sign_in_off'
+  | 'access_denied'
+  | 'email_not_verified'
+  | 'account_deactivated'
+  | 'continuation_expired';
 
 /** A failure the Core API answers with, with the status and headers it should carry. */
 export class ApiError extends Error {

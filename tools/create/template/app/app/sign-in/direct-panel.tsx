@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { AuthNotice, ButtonLink, SignInForm, TwoFactorForm } from '@sovereignfs/ui';
+import { AuthNotice, SignInForm, TwoFactorForm } from '@sovereignfs/ui';
 import { signInWithPassword, verifySecondStep } from '@sovereignfs/auth/client';
 import { afterDirectSignIn } from '@/lib/after-sign-in';
 import { deriveForCore, directClient } from '@/lib/sign-in-client';
+import { SendAgain } from '../sign-up/direct-panel';
+import { ContinueOnCore, OnCore } from './on-core';
 
 type Secret = Parameters<typeof afterDirectSignIn>[0]['secret'];
 
@@ -16,17 +18,16 @@ type Secret = Parameters<typeof afterDirectSignIn>[0]['secret'];
 export function DirectPanel({
   returnTo,
   instance,
-  core,
   clientId,
   problem,
 }: {
   returnTo: string;
   instance: string;
-  core: string;
   clientId: string;
   problem: string | undefined;
 }) {
-  const [step, setStep] = useState<'password' | 'code' | 'over' | 'core'>('password');
+  const [step, setStep] = useState<'password' | 'code' | 'over' | 'core' | 'verify'>('password');
+  const [address, setAddress] = useState('');
   const [secret, setSecret] = useState<Secret>();
   const [error, setError] = useState(problem);
   const [pending, setPending] = useState(false);
@@ -52,9 +53,10 @@ export function DirectPanel({
       setStep('code');
     } else if (result.outcome === 'continue-on-core') setStep('core');
     else if (result.outcome === 'refused') setError(result.message);
-    else if (result.outcome === 'unverified')
-      setError(`Verify your email address first, with the link ${instance} sent you.`);
-    else setError('This page could not get ready. Reload it and try again.');
+    else if (result.outcome === 'unverified') {
+      setAddress(values.email);
+      setStep('verify');
+    } else setError('This page could not get ready. Reload it and try again.');
   }
 
   async function onCode(values: { code: string; backup: boolean }) {
@@ -70,19 +72,12 @@ export function DirectPanel({
   }
 
   if (shown) return shown;
-  const onCore = (
-    <ButtonLink
-      href={`/api/auth/sign-in/sovereign?returnTo=${encodeURIComponent(returnTo)}`}
-      variant="secondary"
-    >
-      Continue on {instance}
-    </ButtonLink>
-  );
-  if (step === 'core') {
+  if (step === 'core') return <OnCore instance={instance} returnTo={returnTo} />;
+  if (step === 'verify') {
     return (
       <>
-        <AuthNotice>This account signs in on {instance}’s own page.</AuthNotice>
-        {onCore}
+        <AuthNotice>Open the link {instance} sent to your address, then sign in here.</AuthNotice>
+        <SendAgain email={address} />
       </>
     );
   }
@@ -104,9 +99,9 @@ export function DirectPanel({
       error={error}
       pending={pending}
       onSubmit={(values) => void onPassword(values)}
-      forgotPasswordHref={`${core}/forgot-password`}
-      signUpHref={`${core}/sign-up`}
-      otherWays={onCore}
+      forgotPasswordHref="/forgot-password"
+      signUpHref={`/sign-up?returnTo=${encodeURIComponent(returnTo)}`}
+      otherWays={<ContinueOnCore instance={instance} returnTo={returnTo} />}
     />
   );
 }

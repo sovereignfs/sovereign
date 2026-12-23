@@ -27,6 +27,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["redirect", "scopes"],
+      "dependentRequired": { "directReturn": ["direct"] },
       "properties": {
         "redirect": {
           "type": "array",
@@ -45,6 +46,7 @@
         "accountDeleted": { "$ref": "#/$defs/path" },
         "export": { "$ref": "#/$defs/path" },
         "direct": { "type": "boolean" },
+        "directReturn": { "$ref": "#/$defs/path" },
         "scopes": {
           "type": "array",
           "items": {

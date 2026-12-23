@@ -325,6 +325,7 @@
         "type": { "enum": ["confidential", "public"] },
         "trusted": { "type": "boolean" },
         "directSignIn": { "type": "boolean" },
+        "directReturn": { "$ref": "#/$defs/httpsUrl" },
         "launcher": { "$ref": "#/$defs/launcher" }
       },
       "allOf": [
@@ -346,6 +347,13 @@
           "then": {
             "required": ["trusted"],
             "properties": { "trusted": { "const": true }, "type": { "const": "confidential" } }
+          }
+        },
+        {
+          "if": { "required": ["directReturn"] },
+          "then": {
+            "required": ["directSignIn"],
+            "properties": { "directSignIn": { "const": true } }
           }
         }
       ]

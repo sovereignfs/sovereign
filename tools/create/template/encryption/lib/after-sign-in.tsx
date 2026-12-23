@@ -1,31 +1,36 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { RecoveryKit } from '@sovereignfs/ui';
-import { directVault } from '@sovereignfs/sdk/local-vault';
+import { useState, type ReactNode } from 'react';
+import { AuthNotice, Button, FormField, Input, RecoveryKit } from '@sovereignfs/ui';
+import { directVault, type KitToKeep } from '@sovereignfs/sdk/local-vault';
 import type { deriveForCore } from './sign-in-client';
+
+type Secret = Awaited<ReturnType<typeof deriveForCore>>['secret'];
 
 export type DirectlySignedIn = {
   /** The password's secret, in this page's memory only. */
-  secret: Awaited<ReturnType<typeof deriveForCore>>['secret'];
+  secret: Secret;
   clientId: string;
   instance: string;
   done: () => void;
 };
 
 /**
- * Opens the person's key for this app on this page (sdk §9.10), so the notes open with no visit to core, and shows the recovery kit until
- * they have kept one. When the keys stay locked the sign-in still stands: the notes offer to unlock on core's page, as they always do.
+ * Opens the person's key for this app on this page (sdk §9.10), so the notes open with no visit to core. It shows the recovery kit until
+ * they have kept one, and asks for it after a reset, when the password no longer opens the keys. When the keys stay locked the sign-in
+ * still stands: the notes offer to unlock on core's page, as they always do.
  */
-export async function afterDirectSignIn({
-  secret,
-  clientId,
-  instance,
-  done,
-}: DirectlySignedIn): Promise<ReactNode> {
-  const opened = await directVault({ clientId }).afterSignIn(secret);
+export async function afterDirectSignIn(signedIn: DirectlySignedIn): Promise<ReactNode> {
+  const opened = await directVault({ clientId: signedIn.clientId }).afterSignIn(signedIn.secret);
+  if (opened.state === 'needs-kit') return <OpenWithKit {...signedIn} />;
   if (opened.state !== 'open' || !opened.kit) return undefined;
-  const { kit } = opened;
+  return <KeepKit kit={opened.kit} instance={signedIn.instance} done={signedIn.done} />;
+}
+
+/** The new password's way into the keys, for a change of password (sdk §9.10). */
+export const newPasswordWayIn = (clientId: string) => directVault({ clientId }).wayInFor;
+
+function KeepKit({ kit, instance, done }: { kit: KitToKeep; instance: string; done: () => void }) {
   return (
     <RecoveryKit
       kit={kit.text}
@@ -33,5 +38,54 @@ export async function afterDirectSignIn({
       // Not kept (it took longer than core waits): it is shown again at the next sign-in.
       onContinue={() => void kit.keep().finally(done)}
     />
+  );
+}
+
+function OpenWithKit({ secret, clientId, done }: DirectlySignedIn) {
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  async function open() {
+    setPending(true);
+    setError(undefined);
+    const opened = await directVault({ clientId }).openWithKit(typed, secret);
+    if (opened.state === 'open') return done();
+    setPending(false);
+    setError(
+      opened.state === 'mistyped'
+        ? 'That is not a whole recovery kit. Check what you typed.'
+        : 'That recovery kit does not open your data. Sign in again if you have been here a while.',
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void open();
+      }}
+    >
+      <AuthNotice>
+        Your password was changed with an emailed link, so your encrypted data needs your recovery
+        kit once.
+      </AuthNotice>
+      <FormField label="Recovery kit" error={error}>
+        {(field) => (
+          <Input
+            {...field}
+            value={typed}
+            autoComplete="off"
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        )}
+      </FormField>
+      <Button type="submit" disabled={pending}>
+        Open my data
+      </Button>
+      <Button variant="secondary" disabled={pending} onClick={done}>
+        Not now
+      </Button>
+    </form>
   );
 }

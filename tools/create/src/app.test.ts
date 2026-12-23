@@ -189,10 +189,11 @@ describe('the files of an app', () => {
       const target = path.join(temp(), 'my-notes');
       await writeApp(target, namesOf(target), DEFAULT_APP_PORT, { encryption, directSignIn: true });
       const manifest = JSON.parse(read(target, 'sovereign.manifest.json')) as {
-        signIn: { direct?: boolean };
+        signIn: { direct?: boolean; directReturn?: string };
       };
       expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
       expect(manifest.signIn.direct).toBe(true);
+      expect(manifest.signIn.directReturn).toBe('/sign-in/link');
       // The page is in every app, and shows when the instance says so.
       expect(read(target, 'lib/sign-in.ts')).toContain("direct: setting('MYNOTES_CORE_DIRECT')");
       expect(read(target, '.env.example')).toContain('MYNOTES_CORE_DIRECT=false');

@@ -31,6 +31,8 @@ export type ExternalApp = {
   export?: string;
   /** Where core's key release sends a person back with the app's key: set, the app may use encryption (core-app §5.6). */
   keyReturn?: string;
+  /** Its page that core's emailed links lead to, for one with its own sign-in page (core-app §3.6.7). */
+  directReturn?: string;
   scopes?: string[];
   type?: 'confidential' | 'public';
   trusted?: boolean;

@@ -24,4 +24,6 @@ export const { deriveForSignIn, signInValue } = signInDerivation(
 
 /** For core's accounts on this app's own page (auth.md §8.3): the calls, and the sign-in value made with core's salt and not the app's. */
 export const directClient = directSignInClient();
-export const { deriveForSignIn: deriveForCore } = signInDerivation(directClient.readSalt);
+export const { deriveForSignIn: deriveForCore, signInValue: signInValueForCore } = signInDerivation(
+  directClient.readSalt,
+);

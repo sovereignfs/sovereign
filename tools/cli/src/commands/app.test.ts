@@ -194,7 +194,13 @@ describe('sv app add', () => {
       ];
       expect((await sv(world, ...outside)).code).toBe(2);
       expect((await sv(world, ...outside, '--trusted', '--public')).code).toBe(2);
-      expect((await sv(world, ...outside, '--trusted')).code).toBe(0);
+      const link = ['--direct-return', 'https://wiki.example/link'];
+      const without = outside.filter((word) => word !== '--direct-sign-in');
+      expect((await sv(world, ...without, '--trusted', ...link)).code).toBe(2);
+      expect((await sv(world, ...outside, '--trusted', ...link)).code).toBe(0);
+      expect(suite().apps?.wiki).toMatchObject({ directReturn: 'https://wiki.example/link' });
+      expect((await sv(world, 'app', 'update', 'wiki', '--core-sign-in')).code).toBe(0);
+      expect(suite().apps?.wiki).not.toHaveProperty('directReturn');
     });
   });
 

@@ -33,6 +33,7 @@ export class DirectAccount {
   readonly #signIn: DirectSignIn;
   readonly #options: {
     baseUrl: string;
+    rpId: string;
     operatorsAllowed: () => Promise<boolean>;
     inviteOnly: () => Promise<boolean>;
     mailUnavailable: () => Promise<string | undefined>;
@@ -46,6 +47,8 @@ export class DirectAccount {
     signIn: DirectSignIn,
     options: {
       baseUrl: string;
+      /** The relying party of core's passkeys: whether a page can use them depends on it. */
+      rpId: string;
       operatorsAllowed: () => Promise<boolean>;
       inviteOnly: () => Promise<boolean>;
       mailUnavailable: () => Promise<string | undefined>;
@@ -66,6 +69,7 @@ export class DirectAccount {
       signUp: first ? 'on-core' : (await this.#options.inviteOnly()) ? 'invite-only' : 'open',
       email: (await this.#options.mailUnavailable()) === undefined,
       passwordPolicy: { ...this.#options.passwordPolicy },
+      rpId: this.#options.rpId,
       termsUrl: `${this.#options.baseUrl}/tos`,
       privacyUrl: `${this.#options.baseUrl}/privacy`,
     };

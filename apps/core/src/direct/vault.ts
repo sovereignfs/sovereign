@@ -1,18 +1,28 @@
 import type { Database } from '@sovereignfs/database';
 import { ApiError, invalidRequest } from '../api/errors';
 import type { Principal } from '../api/token';
-import { KeyVault, VaultError, type VaultAccount } from '../keys/vault';
+import { KeyVault, VaultError, type VaultAccount, type VaultWayIn } from '../keys/vault';
 import { text } from './sign-in';
 
 /** How long after a direct sign-in the app's page may open the person's keys (core-app §5.7). */
 export const VAULT_OPEN_MS = 5 * 60_000;
 
+type SignsIn =
+  | { way: 'password'; id: string; record: string }
+  | { way: 'passkey'; id: string; record: string; prfSalt: string };
+
+/** A way in that a person signs in with, as the app's page is given it; the kit and escrow are none. */
+function signsIn({ way, id, record, prfSalt }: VaultWayIn): SignsIn[] {
+  if (way === 'password') return [{ way, id, record }];
+  return way === 'passkey' && prfSalt ? [{ way, id, record, prfSalt }] : [];
+}
+
 /** The records an app's page opens the person's key for the app with. Core opens none of them. */
 export type DirectVaultView = {
   sub: string;
   account: VaultAccount | null;
-  /** The password's ways in, and no other's. */
-  waysIn: { way: 'password'; id: string; record: string }[];
+  /** The ways a person signs in with: the password's, and those of the passkeys that unlock. */
+  waysIn: SignsIn[];
   /** The recovery kit's way in, for someone whose password no longer opens the keys. It opens nothing without the kit. */
   kit: string | null;
   /** This app's keys, once the person has opened it. */
@@ -60,9 +70,7 @@ export class DirectVault {
     return {
       sub: who.userId,
       account: account ?? null,
-      waysIn: waysIn.flatMap((wayIn) =>
-        wayIn.way === 'password' ? [{ way: 'password', id: wayIn.id, record: wayIn.record }] : [],
-      ),
+      waysIn: waysIn.flatMap(signsIn),
       kit: waysIn.find((wayIn) => wayIn.way === 'kit')?.record ?? null,
       app: app ? { appKey: app.appKey, identity: app.identity, signature: app.signature } : null,
     };

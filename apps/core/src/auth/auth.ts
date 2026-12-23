@@ -26,6 +26,7 @@ import { appOnlySignOut } from '../oauth/app-only-sign-out';
 import type { JSONWebKeySet } from 'jose';
 import { ROLE_OWNER, ROLE_USER } from './roles';
 import type { AuthSettings } from './settings';
+import { directPasskey } from '../direct/passkey';
 import { withDirectLinks } from '../direct/mail-links';
 import { CONTINUE_ON_CORE, keepOperatorsHere } from '../direct/operators';
 import { signUpRecord } from './terms';
@@ -269,7 +270,7 @@ export function createAuth(
         '/oauth2/client/rotate-keys',
       ],
       // Core as a sign-in server for other apps (core-app §3.6).
-      plugins: oidcPlugins(database, settings),
+      plugins: [...oidcPlugins(database, settings), directPasskey(database, settings.webauthn)],
     }),
   );
   own.jwks = () => auth.api.getJwks();

@@ -152,6 +152,7 @@ export function directAccountSuite(createDatabase: () => Promise<TestDatabase>):
     const state = { operatorsAllowed: false };
     const shared = {
       baseUrl: BASE_URL,
+      rpId: new URL(BASE_URL).hostname,
       operatorsAllowed: () => Promise.resolve(state.operatorsAllowed),
     };
     const direct = new DirectSignIn(auth, db, shared);

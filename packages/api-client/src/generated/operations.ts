@@ -29,6 +29,21 @@ import type {
 /** What each operation takes and answers with. */
 export interface Operations {
   /**
+   * Answer a direct sign-in's passkey
+   */
+  answerDirectPasskey: {
+    request: {
+      body: {
+        continuation: string;
+        /**
+         * The assertion as WebAuthn's JSON form has it (`AuthenticationResponseJSON`).
+         */
+        response: Record<string, never>;
+      };
+    };
+    response: DirectSignInAnswer;
+  };
+  /**
    * Change the password of a person signed in from the app's page
    */
   changeDirectPassword: {
@@ -414,6 +429,35 @@ export interface Operations {
     response: DirectSignUpAnswer;
   };
   /**
+   * Begin a direct sign-in with a passkey
+   */
+  startDirectPasskey: {
+    request: {
+      body: {
+        /**
+         * One of the app's registered addresses. The passkey's answer must come from a page on its origin.
+         */
+        redirectUri: string;
+        scope: string;
+        nonce: string;
+        codeChallenge: string;
+        /**
+         * The `sid` of a session the app opened that this one takes the place of.
+         */
+        replaces?: string;
+        device?: SignInDevice;
+      };
+    };
+    response: {
+      /**
+       * Names this sign-in in the next call. Good for ten minutes and one answer. Keep it on the server.
+       */
+      continuation: string;
+      challenge: string;
+      rpId: string;
+    };
+  };
+  /**
    * Sign a person in from the app's own page
    */
   startDirectSignIn: {
@@ -444,6 +488,12 @@ export interface Operations {
 
 /** How each operation is called. `scopes` is undefined for a public one, and `safeToRepeat` says a failed call may be sent again. */
 export const operations = {
+  answerDirectPasskey: {
+    method: 'POST',
+    path: '/api/v1/sign-in/passkey/answer',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
   changeDirectPassword: {
     method: 'POST',
     path: '/api/v1/sign-in/password',
@@ -627,6 +677,12 @@ export const operations = {
   signUpDirectly: {
     method: 'POST',
     path: '/api/v1/sign-in/sign-up',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
+  startDirectPasskey: {
+    method: 'POST',
+    path: '/api/v1/sign-in/passkey',
     scopes: undefined,
     safeToRepeat: false,
   },

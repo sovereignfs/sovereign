@@ -79,6 +79,8 @@ function isPublic(pathname: string): boolean {
     // Discovery: an app finds the instance's endpoints here with no account and no cookie.
     pathname === '/.well-known/openid-configuration' ||
     pathname === '/.well-known/oauth-authorization-server' ||
+    // The sites that may use this instance's passkeys: a browser reads it with no cookie (core-app §3.6.7).
+    pathname === '/.well-known/webauthn' ||
     // The instance's public branding for apps (core-app §3.13).
     pathname === '/.well-known/sovereign-instance' ||
     // The Core API: a call carries a bearer token and no cookie, and every route asks for its own (core-app §3.9).

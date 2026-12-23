@@ -26,6 +26,12 @@ export type DirectAnswer =
   | { outcome: 'second-step'; continuation: string; methods: SecondStepMethod[] }
   | { outcome: 'continue-on-core' };
 
+/** What the app's page asks the browser for a passkey with. */
+export type PasskeyAsked = { continuation: string; challenge: string; rpId: string };
+
+/** Marks a row of `direct_sign_ins` that waits for a passkey: the challenge follows. better-auth's own value never has a colon. */
+const PASSKEY = 'passkey:';
+
 /** What the app asked with its first call, without the address and the sign-in value. */
 export type Asked = {
   redirectUri: string;
@@ -57,6 +63,7 @@ export class DirectSignIn {
   readonly #auth: Auth;
   readonly #database: Database;
   readonly #baseUrl: string;
+  readonly #rpId: string;
   readonly #operatorsAllowed: () => Promise<boolean>;
   readonly #now: () => number;
 
@@ -65,6 +72,8 @@ export class DirectSignIn {
     database: Database,
     options: {
       baseUrl: string;
+      /** The relying party of core's passkeys. */
+      rpId: string;
       operatorsAllowed: () => Promise<boolean>;
       now?: () => number;
     },
@@ -72,6 +81,7 @@ export class DirectSignIn {
     this.#auth = auth;
     this.#database = database;
     this.#baseUrl = options.baseUrl;
+    this.#rpId = options.rpId;
     this.#operatorsAllowed = options.operatorsAllowed;
     this.#now = options.now ?? Date.now;
   }
@@ -135,18 +145,7 @@ export class DirectSignIn {
 
     if ((reply.body as { twoFactorRedirect?: unknown } | null)?.twoFactorRedirect === true) {
       const challenge = await this.#cookieIn(reply, await this.#name('two_factor'));
-      const continuation = randomBytes(32).toString('base64url');
-      await this.#database.run('delete from direct_sign_ins where expires_at <= ?', [this.#now()]);
-      await this.#database.run(
-        'insert into direct_sign_ins (id, client_id, two_factor, request, expires_at) values (?, ?, ?, ?, ?)',
-        [
-          digest(continuation),
-          app.clientId,
-          challenge,
-          JSON.stringify(asked),
-          this.#now() + CONTINUATION_MS,
-        ],
-      );
+      const continuation = await this.#wait(app, asked, challenge);
       return { outcome: 'second-step', continuation, methods: [...METHODS] };
     }
     return this.open(app, asked, reply);
@@ -164,7 +163,8 @@ export class DirectSignIn {
       [id, app.clientId, this.#now()],
     );
     const row = rows[0];
-    if (!row) throw expired();
+    // One that waits for a passkey is no second step.
+    if (!row || String(row.two_factor).startsWith(PASSKEY)) throw expired();
     const asked = JSON.parse(String(row.request)) as Asked;
     // The app's addresses may have changed since; the provider would refuse the code after the session was opened.
     this.#mayReturnTo(app, asked.redirectUri);
@@ -179,6 +179,67 @@ export class DirectSignIn {
     // Any answer but a wrong code, or a wait, is the end of this continuation.
     if (reply.code !== undefined && AGAIN.has(reply.code)) refuse(reply);
     await this.#database.run('delete from direct_sign_ins where id = ?', [id]);
+    if (reply.code === CONTINUE_ON_CORE) return { outcome: 'continue-on-core' };
+    refuse(reply);
+    return this.open(app, asked, reply);
+  }
+
+  /** Keeps what waits for the next call, for ten minutes, under a name only the app is given. */
+  async #wait(app: ClientView, asked: Asked, value: string): Promise<string> {
+    const continuation = randomBytes(32).toString('base64url');
+    await this.#database.run('delete from direct_sign_ins where expires_at <= ?', [this.#now()]);
+    await this.#database.run(
+      'insert into direct_sign_ins (id, client_id, two_factor, request, expires_at) values (?, ?, ?, ?, ?)',
+      [
+        digest(continuation),
+        app.clientId,
+        value,
+        JSON.stringify(asked),
+        this.#now() + CONTINUATION_MS,
+      ],
+    );
+    return continuation;
+  }
+
+  /** Begins a sign-in with a passkey: a challenge for the app's page. It says nothing about anyone, since nobody is named yet. */
+  async startPasskey(app: ClientView, body: Record<string, unknown>): Promise<PasskeyAsked> {
+    const asked = this.asked(app, body);
+    const challenge = randomBytes(32).toString('base64url');
+    const continuation = await this.#wait(app, asked, `${PASSKEY}${challenge}`);
+    return { continuation, challenge, rpId: this.#rpId };
+  }
+
+  /**
+   * The passkey's answer. It must come from the origin of the address the app asked to return to, and from no other, core's own included.
+   * The challenge is taken whatever the outcome, so an answer counts once.
+   */
+  async answerPasskey(app: ClientView, body: Record<string, unknown>): Promise<DirectAnswer> {
+    const continuation = text(body, 'continuation', 1, 255);
+    const { response } = body;
+    if (!response || typeof response !== 'object' || Array.isArray(response)) {
+      throw invalidRequest('response must be the browser’s answer.');
+    }
+    const { rows } = await this.#database.run(
+      `delete from direct_sign_ins where id = ? and client_id = ? and two_factor like ?
+        returning two_factor, request, expires_at`,
+      [digest(continuation), app.clientId, `${PASSKEY}%`],
+    );
+    const row = rows[0];
+    if (!row || Number(row.expires_at) <= this.#now()) throw expired();
+    const asked = JSON.parse(String(row.request)) as Asked;
+    this.#mayReturnTo(app, asked.redirectUri);
+
+    const reply = await this.asPerson(() =>
+      this.#auth.api.openWithDirectPasskey({
+        body: {
+          challenge: String(row.two_factor).slice(PASSKEY.length),
+          origin: new URL(asked.redirectUri).origin,
+          response,
+        },
+        headers: new Headers({ 'user-agent': asked.device?.userAgent ?? '' }),
+        asResponse: true,
+      }),
+    );
     if (reply.code === CONTINUE_ON_CORE) return { outcome: 'continue-on-core' };
     refuse(reply);
     return this.open(app, asked, reply);

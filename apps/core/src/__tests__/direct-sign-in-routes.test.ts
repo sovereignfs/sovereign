@@ -12,13 +12,22 @@ let folder: string;
 // What a sign-in comes to is tested with a real provider in direct-sign-in.suite.ts; here the app is who the test says, and what the
 // routes do with a request and an answer is what is under test.
 const app = vi.fn();
-const work = { start: vi.fn(), secondStep: vi.fn(), check: vi.fn(), end: vi.fn() };
+const work = {
+  start: vi.fn(),
+  secondStep: vi.fn(),
+  startPasskey: vi.fn(),
+  answerPasskey: vi.fn(),
+  check: vi.fn(),
+  end: vi.fn(),
+};
 vi.mock('../direct/sign-in', async (original) => ({
   ...(await original<typeof import('../direct/sign-in')>()),
   DirectSignIn: class {
     app = app;
     start = work.start;
     secondStep = work.secondStep;
+    startPasskey = work.startPasskey;
+    answerPasskey = work.answerPasskey;
     check = work.check;
     end = work.end;
   },
@@ -48,7 +57,7 @@ vi.mock('../direct/account', () => ({
 }));
 
 type Route = { POST: (request: Request) => Promise<Response> };
-let routes: Record<'start' | 'secondStep' | 'check' | 'end', Route>;
+let routes: Record<keyof typeof work, Route>;
 let db: Awaited<ReturnType<(typeof import('../database'))['getDatabase']>>;
 
 beforeAll(async () => {
@@ -65,6 +74,8 @@ beforeAll(async () => {
   routes = {
     start: await import('../../app/api/v1/sign-in/route'),
     secondStep: await import('../../app/api/v1/sign-in/second-step/route'),
+    startPasskey: await import('../../app/api/v1/sign-in/passkey/route'),
+    answerPasskey: await import('../../app/api/v1/sign-in/passkey/answer/route'),
     check: await import('../../app/api/v1/sign-in/check/route'),
     end: await import('../../app/api/v1/sign-in/end/route'),
   };
@@ -95,6 +106,8 @@ describe('the direct sign-in routes', () => {
     const operations = {
       start: 'startDirectSignIn',
       secondStep: 'continueDirectSignIn',
+      startPasskey: 'startDirectPasskey',
+      answerPasskey: 'answerDirectPasskey',
       check: 'checkDirectSession',
       end: 'endDirectSession',
     } as const;

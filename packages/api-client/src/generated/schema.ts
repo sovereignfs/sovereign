@@ -36,6 +36,10 @@ export type DirectSignInOptions = {
    * What a password must hold, checked by the page, which alone sees it.
    */
   passwordPolicy: Record<string, never>;
+  /**
+   * The domain the instance's passkeys belong to. A page asks whether the browser can use them there.
+   */
+  rpId: string;
   termsUrl: string;
   privacyUrl: string;
 };
@@ -134,9 +138,9 @@ export type MyVault = {
    */
   account: VaultAccount | null;
   /**
-   * The password's ways in, and no other way's. Two while a password change is under way.
+   * The password's ways in, two while a password change is under way, and those of the passkeys that unlock.
    */
-  waysIn: VaultPasswordWay[];
+  waysIn: (VaultPasswordWay | VaultPasskeyWay)[];
   /**
    * The recovery kit's way in, for someone whose password no longer opens the keys. It opens nothing without the kit.
    */
@@ -162,6 +166,16 @@ export type VaultPasswordWay = {
   way: string;
   id: string;
   record: string;
+};
+
+export type VaultPasskeyWay = {
+  way: string;
+  /**
+   * The passkey's credential ID.
+   */
+  id: string;
+  record: string;
+  prfSalt: string;
 };
 
 export type VaultSetUp = {

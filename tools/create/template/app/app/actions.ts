@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { coreSignOutUrl } from '@sovereignfs/auth/core';
+import { coreSignOutUrl, endWithCore } from '@sovereignfs/auth/core';
 import { getSession } from '@/lib/session';
 import { signIn, waysIn } from '@/lib/sign-in';
 import { sovereign } from '@/lib/sovereign';
@@ -29,8 +29,13 @@ export async function signOut(): Promise<void> {
     session && waysIn().core
       ? await coreSignOutUrl(database, sovereign(), session.session.id)
       : undefined;
+  // A session opened on this app's own page is ended at core by the server, with no visit to it (auth.md §8.3).
+  const atCore =
+    session && waysIn().core
+      ? await endWithCore(database, sovereign(), session.session.id)
+      : 'not-direct';
   await auth.api.signOut({ headers: await headers() });
-  redirect(throughCore ?? '/sign-in');
+  redirect(throughCore ?? (atCore === 'unreachable' ? '/sign-in?error=core_sign_out' : '/sign-in'));
 }
 
 export async function addNote(formData: FormData): Promise<void> {

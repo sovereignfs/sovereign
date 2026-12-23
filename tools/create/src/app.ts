@@ -119,12 +119,22 @@ export function appPackageJson(
   )}\n`;
 }
 
+/** The manifest of an app that asks to show its own sign-in page for core's accounts: manifest 6 (contracts/app-manifest.md §5.5). */
+const askingDirect = (manifest: string) =>
+  manifest
+    .replace(/"manifest": \d+/, '"manifest": 6')
+    .replace(/("signIn": \{\n)( +)/, '$1$2"direct": true,\n$2');
+
 /** Writes the files of an app into `target`, which must be empty or absent, and returns what it wrote. */
 export async function writeApp(
   target: string,
   names: AppNames,
   port: number = DEFAULT_APP_PORT,
-  options: { encryption?: boolean; packageManager?: PackageManager } = {},
+  options: {
+    encryption?: boolean;
+    directSignIn?: boolean;
+    packageManager?: PackageManager;
+  } = {},
 ): Promise<string[]> {
   await checkEmpty(target);
   const written = new Set<string>();
@@ -157,7 +167,10 @@ export async function writeApp(
       await mkdir(path.dirname(target_), { recursive: true });
       let text = replace(await readFile(path.join(source, file), 'utf8'));
       // The template's manifest stays valid JSON (it is formatted and checked as such), so its port is a number and not a placeholder.
-      if (out === 'sovereign.manifest.json') text = text.replace(/"port": \d+/, `"port": ${port}`);
+      if (out === 'sovereign.manifest.json') {
+        text = text.replace(/"port": \d+/, `"port": ${port}`);
+        if (options.directSignIn) text = askingDirect(text);
+      }
       if (out === path.join('.github', 'repository.json'))
         text = repositorySettings(text, DEFAULT_REQUIRED_CHECKS);
       // A hook runs only when it is executable.
@@ -179,7 +192,13 @@ export async function writeApp(
  * as it stands. The files, `git init`, the lockfile, the first commit on `main`, and `develop` checked out. It does not install or build.
  */
 export async function createApp(
-  request: { dir: string; port?: number; encryption?: boolean; packageManager?: PackageManager },
+  request: {
+    dir: string;
+    port?: number;
+    encryption?: boolean;
+    directSignIn?: boolean;
+    packageManager?: PackageManager;
+  },
   io: CreateIo,
   exec: Exec,
   cwd: string,
@@ -191,6 +210,7 @@ export async function createApp(
   const manager = MANAGERS[packageManager];
   const written = await writeApp(target, names, port, {
     encryption: request.encryption ?? false,
+    directSignIn: request.directSignIn ?? false,
     packageManager,
   });
   io.err(

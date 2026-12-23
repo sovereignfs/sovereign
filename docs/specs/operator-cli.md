@@ -71,6 +71,8 @@ npm create @sovereignfs instance my-instance
 - `--encryption` (or `npm_config_encryption`) makes an app whose notes are encrypted in the browser (RFC 0005): manifest 4 with
   `encryption`, the notes shared between people of the instance, and `ENCRYPTION.md` saying what is protected and that it is not yet
   audited. It is written over the app's files, which are otherwise the same. `--encryption` with `instance` is refused.
+- `--direct-sign-in` (or `npm_config_direct_sign_in`) makes an app whose manifest asks to show its own sign-in page for core's accounts (`contracts/app-manifest.md` §5.5). The
+  page is in every app and shows only when the instance allows it. `--direct-sign-in` with `instance` is refused.
 - `--package-manager pnpm|npm|yarn` (or `npm_config_package_manager`) names the package manager an app is made with (§2.2). With none it
   MUST ask when there is a terminal, and otherwise use **pnpm**, whatever tool started `create`. Yarn is Yarn 4 with its packages in
   `node_modules`. Any other value, and `--package-manager` with `instance`, is refused.

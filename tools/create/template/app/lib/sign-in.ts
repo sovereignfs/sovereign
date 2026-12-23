@@ -3,6 +3,7 @@ import { nextCookies } from 'better-auth/next-js';
 import {
   coreSignInMigrations,
   CORE_SIGN_IN_MIGRATIONS_TABLE,
+  directSignIn,
   sovereignSignIn,
 } from '@sovereignfs/auth/core';
 import {
@@ -28,6 +29,8 @@ export function waysIn() {
     local: setting('__PREFIX___AUTH_LOCAL'),
     signUp: setting('__PREFIX___AUTH_SIGNUP'),
     coreUrl: setting('__PREFIX___CORE_URL'),
+    // Core's accounts on this app's own sign-in page, when the instance's operator allowed it (auth.md §8.3).
+    direct: setting('__PREFIX___CORE_DIRECT'),
   });
 }
 
@@ -82,6 +85,7 @@ async function make() {
       localAccounts: ways.local,
       plugins: [
         ...(ways.core ? [sovereignSignIn({ sovereign: sovereign(), database })] : []),
+        ...(ways.direct ? [directSignIn({ sovereign: sovereign(), database })] : []),
         // The session's key secret for the pages that keep a person's keys (auth.md §8.1): made only when a page asks.
         keySecrets({ database, core: Boolean(ways.core) }),
         // Last: it turns the cookies a server action sets into the response's.

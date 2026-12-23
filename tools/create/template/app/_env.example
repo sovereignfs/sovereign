@@ -5,6 +5,9 @@ __PREFIX___URL=http://localhost:__PORT__
 __PREFIX___CORE_URL=
 __PREFIX___CORE_CLIENT_ID=
 __PREFIX___CORE_CLIENT_SECRET=
+# true: people use their core account on this app's own sign-in page, with no redirect. Only for an app core allows it, and never with
+# __PREFIX___AUTH_LOCAL=true. An instance sets it when its operator said yes.
+__PREFIX___CORE_DIRECT=false
 # The database: sqlite (a file), sqld, or postgres (contracts/env.md §2). An instance gives PostgreSQL.
 __PREFIX___DB_DIALECT=postgres
 __PREFIX___POSTGRES_URL=postgres://user:password@localhost:5432/__NAME__

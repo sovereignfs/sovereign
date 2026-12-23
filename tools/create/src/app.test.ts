@@ -178,6 +178,31 @@ describe('the files of an app', () => {
     expect(code).toContain("prefix: 'MYNOTES'");
   });
 
+  it.each([false, true])(
+    'ask for their own sign-in page only when told to, with encryption %s',
+    async (encryption) => {
+      const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
+        JSON.parse(
+          readFileSync(path.join(root, 'contracts/schemas/app-manifest-v6.schema.json'), 'utf8'),
+        ),
+      );
+      const target = path.join(temp(), 'my-notes');
+      await writeApp(target, namesOf(target), DEFAULT_APP_PORT, { encryption, directSignIn: true });
+      const manifest = JSON.parse(read(target, 'sovereign.manifest.json')) as {
+        signIn: { direct?: boolean };
+      };
+      expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
+      expect(manifest.signIn.direct).toBe(true);
+      // The page is in every app, and shows when the instance says so.
+      expect(read(target, 'lib/sign-in.ts')).toContain("direct: setting('MYNOTES_CORE_DIRECT')");
+      expect(read(target, '.env.example')).toContain('MYNOTES_CORE_DIRECT=false');
+      expect(read(target, 'lib/after-sign-in.tsx').includes('directVault')).toBe(encryption);
+      const plain = path.join(temp(), 'my-notes');
+      await writeApp(plain, namesOf(plain), DEFAULT_APP_PORT, { encryption });
+      expect(read(plain, 'sovereign.manifest.json')).not.toContain('"direct"');
+    },
+  );
+
   it('ask core for the scopes the SDK asks for, which includes the one that gives it a refresh token', async () => {
     const target = path.join(temp(), 'my-notes');
     await writeApp(target, namesOf(target));

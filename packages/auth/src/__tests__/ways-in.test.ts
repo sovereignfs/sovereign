@@ -3,14 +3,21 @@ import { resolveWaysIn, WaysInError } from '../server/ways-in';
 
 describe('the ways in (auth.md §5)', () => {
   it('turns own accounts on with no core and off with one, and sign-up open only when core is the only way in', () => {
-    expect(resolveWaysIn({})).toEqual({ local: true, core: undefined, signUp: 'closed' });
+    expect(resolveWaysIn({})).toEqual({
+      local: true,
+      core: undefined,
+      direct: false,
+      signUp: 'closed',
+    });
     expect(resolveWaysIn({ coreUrl: 'https://core.test' })).toEqual({
       local: false,
       core: 'https://core.test',
+      direct: false,
       signUp: 'open',
     });
     expect(resolveWaysIn({ coreUrl: 'https://core.test', local: 'true' })).toMatchObject({
       local: true,
+      direct: false,
       signUp: 'closed',
     });
     expect(resolveWaysIn({ signUp: 'open' }).signUp).toBe('open');

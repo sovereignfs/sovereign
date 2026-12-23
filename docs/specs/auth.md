@@ -106,15 +106,16 @@ through the user-create hook).
 
 Read with the app's prefix (`contracts/env.md` §2):
 
-| Name                                               | Meaning                                                                                                                     |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `URL`                                              | The app's address; the relying party of its passkeys and the origin requests must come from                                 |
-| `AUTH_SECRET`                                      | Required (rule 15)                                                                                                          |
-| `AUTH_TRUSTED_ORIGINS`                             | Other origins requests may come from                                                                                        |
-| `AUTH_LOCAL`                                       | `true` turns on the app's own accounts. Default `true` when `CORE_URL` is unset, `false` when it is set                     |
-| `AUTH_SIGNUP`                                      | `open`, `closed` (the first account only) or `invite` (`contracts/env.md` §2); for the app's own accounts                   |
-| `AUTH_PASSWORD_MIN_LENGTH`                         | The shortest password the app's own accounts accept: default 8, with `AUTH_PASSWORD_REQUIRE_*`, as core's (core-app §3.3.2) |
-| `CORE_URL`, `CORE_CLIENT_ID`, `CORE_CLIENT_SECRET` | Core as a way in (§8), all three or none                                                                                    |
+| Name                                               | Meaning                                                                                                                                                         |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `URL`                                              | The app's address; the relying party of its passkeys and the origin requests must come from                                                                     |
+| `AUTH_SECRET`                                      | Required (rule 15)                                                                                                                                              |
+| `AUTH_TRUSTED_ORIGINS`                             | Other origins requests may come from                                                                                                                            |
+| `AUTH_LOCAL`                                       | `true` turns on the app's own accounts. Default `true` when `CORE_URL` is unset, `false` when it is set                                                         |
+| `AUTH_SIGNUP`                                      | `open`, `closed` (the first account only) or `invite` (`contracts/env.md` §2); for the app's own accounts                                                       |
+| `AUTH_PASSWORD_MIN_LENGTH`                         | The shortest password the app's own accounts accept: default 8, with `AUTH_PASSWORD_REQUIRE_*`, as core's (core-app §3.3.2)                                     |
+| `CORE_URL`, `CORE_CLIENT_ID`, `CORE_CLIENT_SECRET` | Core as a way in (§8), all three or none                                                                                                                        |
+| `CORE_DIRECT`                                      | `true` when an operator let the app show its own sign-in page for core's accounts (§8.3). Default `false`; needs `CORE_URL`, and refused with `AUTH_LOCAL=true` |
 
 An app with neither way in (`AUTH_LOCAL=false` and no `CORE_URL`) MUST refuse to start. `AUTH_LOCAL` is a boolean of the contract,
 exactly `true` or `false`; the `1` some apps read today is refused.
@@ -265,19 +266,23 @@ so that signing in through core opens that account from then on.
 
 ### 8.3 The app's own page for core's accounts (direct sign-in)
 
-Specified, not built ([RFC 0014](../rfcs/0014-direct-sign-in.md), epic 24). For an app that core lets sign people in directly ([core-app §3.6.7](core-app.md)):
+[RFC 0014](../rfcs/0014-direct-sign-in.md), epic 24. For an app that core lets sign people in directly ([core-app §3.6.7](core-app.md)):
 the accounts are core's, the pages are the app's.
 
 - **`directSignIn({ sovereign, database })`** (`./core`) is a better-auth plugin used beside `sovereignSignIn`, which stays the way for `continue-on-core`. Its routes are
-  `POST /api/auth/sv/direct/sign-in` and `/second-step`. Each asks core, exchanges the code, and makes the same session, matched by `sub`, as §8 does, with a mark
-  that it is direct. The continuation is kept in a signed, `HttpOnly` cookie for ten minutes and is never given to the page.
-- **The pages are the same in all three ways in**: `signInWithPassword` and `verifySecondStep` (`./client`) work against either set of routes, with one more outcome,
-  `continue-on-core`, for which the page offers the ordinary flow. The page derives with core's `instanceId`, not the app's.
+  `POST /api/auth/sv/direct/sign-in` and `/second-step`, answered only to the app's own origin, with or without a cookie, ten a minute from one network address. Each asks core,
+  exchanges the code, and makes a session matched by `sub`, as §8 does, with a mark that it is direct. The session is always a new one, and takes the place of the one the browser
+  had, here and at core. The continuation is kept in a signed, `HttpOnly` cookie for ten minutes and is never given to the page. An app that core does not let do this (the operator
+  switched it off, or core is older) is answered `continue-on-core`.
+- **`GET /api/auth/sv/direct/instance`** gives the page the instance's name and its `instanceId`, so the page asks no other site for them.
+- **The pages are the same in all three ways in**: `signInWithPassword` and `verifySecondStep` (`./client`) take `directSignInClient()` in place of better-auth's client, with one
+  more outcome, `continue-on-core`, for which the page offers the ordinary flow. The page derives with core's `instanceId` (the client's `readSalt`), not the app's.
 - **The page MUST say whose account it is**, with the instance's name from its branding document ("Sign in with your Acme account").
-- **Checking** (`checkWithCore`) is made by the server when `needsCoreCheck` says so: `live` renews the claims, `ended` ends the session. When core cannot be reached the
-  session goes on and is asked about a minute later, until six days have passed since the last answer. A direct session is never sent to core with `prompt=none`.
-- **Signing out** ends the core session by the server's call, then the app's own. When core cannot be reached the app's session ends all the same, and the page says that core's may not have.
-- **An app cannot have both** local accounts and direct sign-in: one page could not say which account a password belongs to. Start-up refuses it.
+- **Checking** (`checkWithCore`) is made by the server when `needsCoreCheck` says so: `live` renews the claims, `ended` ends the session, as does an operator taking the setting from
+  the app. When core cannot be reached the session goes on (`unanswered`) and is asked about a minute later, until six days have passed since the last answer. A direct session is
+  never sent to core with `prompt=none`; for one that came through core's page the answer is `not-direct`, and §8 applies.
+- **Signing out** ends the core session by the server's call (`endWithCore`), then the app's own. When core cannot be reached the app's session ends all the same, and the page says that core's may not have.
+- **An app cannot have both** local accounts and direct sign-in: one page could not say which account a password belongs to. Start-up refuses it: `resolveWaysIn` (`<P>_CORE_DIRECT`), and the plugin itself.
 
 How each rule of §4 holds:
 

@@ -5,6 +5,16 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.151.1] - 2026-12-23
+
+### Security
+
+- Wrong passwords are now counted for each account, not only for each network address, so guesses sent from many addresses are stopped too:
+  after 20 in an hour, signing in to that account with a password is refused until the hour is over. A passkey still signs in, and resetting
+  the password works at once.
+- Limits that last longer than a minute are kept for as long as they say. They could be forgotten early: the one on wrong passwords when a
+  password is asked for again, and the hourly and daily ones on the emails, notifications and activity an app sends.
+
 ## [0.151.0] - 2026-12-22
 
 ### Changed

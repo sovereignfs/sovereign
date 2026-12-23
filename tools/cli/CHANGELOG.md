@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.32.3] - 2026-12-23
+
+### Security
+
+- An app made by `npm create @sovereignfs app` starts on `@sovereignfs/auth` 0.9, which stops guesses at one account's password sent from
+  many network addresses. **Publish `@sovereignfs/auth` before this version.**
+
 ## [0.32.2] - 2026-12-22
 
 ### Changed

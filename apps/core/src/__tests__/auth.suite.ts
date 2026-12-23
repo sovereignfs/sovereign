@@ -398,6 +398,94 @@ export function authSuite(createDatabase: () => Promise<TestDatabase>): void {
     });
   });
 
+  describe('guessing one account\u2019s password from many addresses', () => {
+    const wrong = (a: ReturnType<typeof auth>, email: string, label: string) =>
+      call(a, 'POST', '/sign-in/email', {
+        address: freshAddress(),
+        body: { email, password: signInValueOf(label) },
+      });
+    const right = (a: ReturnType<typeof auth>, email: string) =>
+      call(a, 'POST', '/sign-in/email', {
+        address: freshAddress(),
+        body: { email, password: PASSWORD },
+      });
+
+    it('stops at twenty wrong passwords in an hour, the right one included, whoever asks', async () => {
+      const a = auth();
+      const { email } = await signUp(a);
+      for (let i = 0; i < 20; i++) expect((await wrong(a, email, `guess ${i}`)).status).toBe(401);
+      const refused = await right(a, email);
+      expect(refused.status).toBe(429);
+      expect(refused.body.code).toBe('TOO_MANY_PASSWORDS');
+      expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(3000);
+      // The same address written another way is the same account.
+      expect((await right(a, email.toUpperCase())).status).toBe(429);
+    });
+
+    it('answers alike for an address with no account', async () => {
+      const a = auth();
+      const email = freshEmail();
+      for (let i = 0; i < 20; i++) expect((await wrong(a, email, `guess ${i}`)).status).toBe(401);
+      const refused = await wrong(a, email, 'one more');
+      expect(refused.status).toBe(429);
+      expect(refused.body.code).toBe('TOO_MANY_PASSWORDS');
+    });
+
+    it('lets no more through when the guesses arrive together', async () => {
+      const a = auth();
+      const { email } = await signUp(a);
+      const statuses = (
+        await Promise.all(Array.from({ length: 30 }, (_, i) => wrong(a, email, `guess ${i}`)))
+      ).map((reply) => reply.status);
+      expect(statuses.filter((status) => status === 401)).toHaveLength(20);
+      expect(statuses.filter((status) => status === 429)).toHaveLength(10);
+    });
+
+    it('starts again after a right password, and after the hour', async () => {
+      const a = auth();
+      const { email } = await signUp(a);
+      for (let i = 0; i < 19; i++) await wrong(a, email, `guess ${i}`);
+      expect((await right(a, email)).status).toBe(200);
+      expect(await count('rate_limits', "where key like 'sign-in-password|%'")).toBe(0);
+
+      for (let i = 0; i < 20; i++) await wrong(a, email, `again ${i}`);
+      expect((await right(a, email)).status).toBe(429);
+      await db.run(
+        "update rate_limits set last_request = last_request - ? where key like 'sign-in-password|%'",
+        [61 * 60 * 1000],
+      );
+      expect((await right(a, email)).status).toBe(200);
+    });
+
+    it('keeps no address in the counter', async () => {
+      const a = auth();
+      const email = freshEmail();
+      await wrong(a, email, 'guess');
+      const { rows } = await db.run('select key from rate_limits');
+      expect(rows.some((row) => String(row.key).startsWith('sign-in-password|'))).toBe(true);
+      expect(JSON.stringify(rows)).not.toContain(email);
+    });
+  });
+
+  it('keeps a counter of ten minutes or an hour while better-auth clears its own old ones', async () => {
+    const a = auth();
+    const address = freshAddress();
+    const { email } = await signUp(a);
+    const attempt = () =>
+      call(a, 'POST', '/sign-in/email', { address, body: { email, password: PASSWORD } });
+    await attempt();
+    // Five minutes pass: better-auth's counter for this address has run out, and one of ours has not.
+    await db.run('update rate_limits set last_request = last_request - ?', [5 * 60 * 1000]);
+    await db.run('insert into rate_limits (id, key, count, last_request) values (?, ?, 5, ?)', [
+      'ours',
+      'confirm-password|someone',
+      Date.now() - 5 * 60 * 1000,
+    ]);
+    await attempt();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await count('rate_limits', "where key = 'confirm-password|someone'")).toBe(1);
+  });
+
   describe('a session is never too old to use', () => {
     it('is configured with no freshness requirement', () => {
       expect(auth().options.session?.freshAge).toBe(0);

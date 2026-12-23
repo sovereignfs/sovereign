@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.151.0 · **Last updated:** 2026-12-22
+**Version:** 0.151.1 · **Last updated:** 2026-12-23
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -494,3 +494,29 @@ workstream [0014](docs/workstreams/0014-shadcn-base.md)
 | —       | 13       | Core, checked and released                                  | 📋     | [23.13](docs/epics/shadcn-base.md) |
 | —       | 14       | Tally, the first app                                        | 📋     | [23.14](docs/epics/shadcn-base.md) |
 | —       | 15       | The other apps                                              | 📋     | [23.15](docs/epics/shadcn-base.md) |
+
+### M27 — Accounts are harder to take, and easier to run
+
+Epics [1](docs/epics/configuration-data.md), [3](docs/epics/mail.md), [4](docs/epics/identity-auth.md), [6](docs/epics/oidc-provider.md)
+
+| Version | Priority | Task                                            | Status | Epic task                               |
+| ------- | -------- | ----------------------------------------------- | ------ | --------------------------------------- |
+| 0.151.1 | 1        | Wrong passwords counted by account              | ✅     | [4.18](docs/epics/identity-auth.md)     |
+| —       | 2        | Emails that say an account changed `[parallel]` | 📋     | [3.3](docs/epics/mail.md)               |
+| —       | 3        | Replacing `SV_AUTH_SECRET` `[parallel]`         | 📋     | [1.5](docs/epics/configuration-data.md) |
+| —       | 4        | Who may use an app `[parallel]`                 | 📋     | [4.19](docs/epics/identity-auth.md)     |
+| —       | 5        | Return addresses for native apps `[parallel]`   | 📋     | [6.7](docs/epics/oidc-provider.md)      |
+
+### M28 — A trusted app signs people in with its own pages
+
+Epic [24](docs/epics/direct-sign-in.md) · RFC [0014](docs/rfcs/0014-direct-sign-in.md) (accepted)
+
+| Version | Priority | Task                                    | Status | Epic task                            |
+| ------- | -------- | --------------------------------------- | ------ | ------------------------------------ |
+| 0.151.1 | 1        | The specification                       | ✅     | [24.1](docs/epics/direct-sign-in.md) |
+| —       | 2        | Password and second step                | 📋     | [24.2](docs/epics/direct-sign-in.md) |
+| —       | 3        | A session checked by the app's server   | 📋     | [24.3](docs/epics/direct-sign-in.md) |
+| —       | 4        | Keys in the app's page `[parallel]`     | 📋     | [24.4](docs/epics/direct-sign-in.md) |
+| —       | 5        | The first app                           | 📋     | [24.5](docs/epics/direct-sign-in.md) |
+| —       | 6        | Sign-up, verification, reset and change | 📋     | [24.6](docs/epics/direct-sign-in.md) |
+| —       | 7        | Passkeys `[parallel]`                   | 📋     | [24.7](docs/epics/direct-sign-in.md) |

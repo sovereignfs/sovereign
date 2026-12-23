@@ -536,6 +536,15 @@ pointing here.
   because better-auth's limiter guards its HTTP routes and a server-side
   verification never reaches it. Use it before anything that cannot be undone
   (a transfer, deleting the account).
+- **Every counter in `rate_limits` lives in one table with better-auth's, which
+  clears rows older than its own longest window.** With only its defaults that was
+  a minute, so counters of ten minutes, an hour or a day (wrong passwords, app
+  email, notifications, activity) were forgotten early whenever anyone else's
+  counter ran out. The preset names a one-day window for a path that does not exist
+  (`/sv/longest-counter`) to keep them; a counter longer than a day needs that
+  raised. Guesses at one account's password are counted by a digest of its address
+  before the password is checked, in one statement, because a count read first and
+  written later lets guesses sent together all through.
 - **The owner's guarantees are held in the code that changes things, not only
   in the Console.** `changeRole` refuses anyone but the owner, refuses to make
   an owner or change the owner, and `AccountStates` refuses to deactivate the

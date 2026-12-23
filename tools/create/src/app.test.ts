@@ -851,6 +851,7 @@ describe('the content security policy of an app', () => {
 describe('what the app depends on', () => {
   it('are ranges the Sovereign packages of this repository satisfy', () => {
     for (const [name, dir] of [
+      ['@sovereignfs/auth', 'auth'],
       ['@sovereignfs/config', 'config'],
       ['@sovereignfs/pwa', 'pwa'],
       ['@sovereignfs/push', 'push'],

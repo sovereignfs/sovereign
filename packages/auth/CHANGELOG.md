@@ -4,6 +4,22 @@ What changed in each version of the sign-in core and every Sovereign app share, 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is
 written in the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- `needsCoreCheck(database, sessionId, { everySeconds })`: how often a session from core is checked against it, for an app that wants to
+  ask less often than every hour, such as one people use offline. Up to six days (`LONGEST_CORE_CHECK_SECONDS`), because core ends a
+  session after seven without use. Nothing changes for an app that does not say.
+
+### Security
+
+- Wrong passwords are counted for each email address, whichever network addresses they come from: after 20 in an hour, signing in to it with
+  a password answers 429 with the code `TOO_MANY_PASSWORDS` and a `Retry-After`, with the right password too. `signInWithPassword` says so in
+  a sentence. A right password or a reset clears the count, and a passkey is not affected.
+- Counters longer than a minute (`confirmPassword`'s, the password move's, and an app's own in `rate_limits`) are no longer cleared early by
+  better-auth's own clean-up. They are kept for a day.
+
 ## [0.8.0] - 2026-12-16
 
 ### Changed

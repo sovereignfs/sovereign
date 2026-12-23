@@ -254,6 +254,17 @@ describe('signing in through core (auth.md §8)', () => {
     expect(await needsCoreCheck(db, sessionId)).toBe(false);
     expect(await needsCoreCheck(db, sessionId, Date.now() + 2 * 60 * 60 * 1000)).toBe(true);
     expect(await needsCoreCheck(db, 'a-local-session')).toBe(false);
+    // An app that asks less often, such as one people use offline, says how often (auth.md §8).
+    const inTwoHours = Date.now() + 2 * 60 * 60 * 1000;
+    const day = { everySeconds: 24 * 60 * 60 };
+    expect(await needsCoreCheck(db, sessionId, { now: inTwoHours, ...day })).toBe(false);
+    expect(await needsCoreCheck(db, sessionId, { now: Date.now() + 25 * 3_600_000, ...day })).toBe(
+      true,
+    );
+    expect(await needsCoreCheck(db, sessionId, { now: inTwoHours })).toBe(true);
+    // Core ends a session after seven days without use, so a check has to come before that.
+    for (const everySeconds of [0, 1.5, -60, 6 * 24 * 60 * 60 + 1])
+      await expect(needsCoreCheck(db, sessionId, { everySeconds })).rejects.toThrow(RangeError);
     const out = new URL((await coreSignOutUrl(db, sovereign, sessionId)) as string);
     expect(out.searchParams.get('id_token_hint')).toBeTruthy();
     expect(await coreSignOutUrl(db, sovereign, 'a-local-session')).toBeUndefined();

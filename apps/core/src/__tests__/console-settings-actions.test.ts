@@ -114,7 +114,20 @@ describe('what an operator asks of the instance, as a public endpoint', () => {
     expect(await failure(() => actions.resetSmtpAction(null))).toMatchObject({
       code: 'forbidden',
     });
+    expect(
+      await failure(() => actions.saveDirectSignInAction(null, form({ allowed: 'true' }))),
+    ).toMatchObject({ code: 'forbidden' });
     expect(await saved()).toEqual({});
+  });
+});
+
+describe('where operators sign in', () => {
+  it('is the owner’s to change, and takes only yes or no', async () => {
+    signedInAs('owner', 'platform:owner');
+    expect((await actions.saveDirectSignInAction(null, form({ allowed: 'on' }))).ok).toBe(false);
+    expect(await saved()).toEqual({});
+    expect((await actions.saveDirectSignInAction(null, form({ allowed: 'true' }))).ok).toBe(true);
+    expect(Object.keys(await saved())).toEqual(['auth.direct_sign_in_for_operators']);
   });
 });
 

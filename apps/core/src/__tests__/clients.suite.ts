@@ -656,6 +656,51 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
     });
   });
 
+  describe('direct sign-in (core-app §3.6.7)', () => {
+    it('is off unless set, and kept only when it is on', async () => {
+      const { registry, asOwner } = await instance();
+      const { client } = await registry.register(asOwner, settings({ trusted: true }));
+      expect(client.directSignIn).toBe(false);
+      expect(JSON.stringify((await rowOf(client.clientId))?.metadata ?? null)).not.toContain(
+        'directSignIn',
+      );
+      const on = await registry.update(asOwner, client.clientId, { directSignIn: true });
+      expect(on.directSignIn).toBe(true);
+      expect(
+        (await registry.update(asOwner, client.clientId, { name: 'Renamed' })).directSignIn,
+      ).toBe(true);
+    });
+
+    it('is refused for an app that is not trusted, and for one with no secret', async () => {
+      const { registry, asOwner } = await instance();
+      for (const wrong of [
+        { trusted: false, directSignIn: true },
+        { trusted: true, type: 'public' as const, directSignIn: true },
+        { trusted: true, directSignIn: 'yes' as unknown as boolean },
+      ]) {
+        const error = (await refused(() =>
+          registry.register(asOwner, settings(wrong)),
+        )) as ClientRegistryError;
+        expect(error.code).toBe('invalid');
+        expect(error.problems.map(({ field }) => field)).toContain('directSignIn');
+      }
+    });
+
+    it('goes when the trust does, and does not come back with it', async () => {
+      const { registry, asOwner } = await instance();
+      const { client } = await registry.register(
+        asOwner,
+        settings({ trusted: true, directSignIn: true }),
+      );
+      expect(
+        (await registry.update(asOwner, client.clientId, { trusted: false })).directSignIn,
+      ).toBe(false);
+      expect(
+        (await registry.update(asOwner, client.clientId, { trusted: true })).directSignIn,
+      ).toBe(false);
+    });
+  });
+
   describe('encryption (core-app §5.6)', () => {
     const keyReturn = 'https://notes.example/auth/keys';
 

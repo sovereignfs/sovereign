@@ -126,6 +126,7 @@ describe('what an app form sends, as the registry takes it', () => {
       keyReturnUri: '',
       endSession: true,
       signOutOfCore: true,
+      directSignIn: false,
       scopes: ['openid', 'email'],
       appScopes: [],
       trusted: true,

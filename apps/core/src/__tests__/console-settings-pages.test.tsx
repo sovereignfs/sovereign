@@ -28,6 +28,7 @@ vi.mock('../../app/console/settings/actions', () => ({
   saveSmtpAction: vi.fn(),
   resetSmtpAction: vi.fn(),
   saveEscrowAction: vi.fn(),
+  saveDirectSignInAction: vi.fn(),
   clearEscrowAction: vi.fn(),
 }));
 vi.mock('../instance/service', () => ({
@@ -48,6 +49,7 @@ const shown = (overrides: Partial<ShownInstance> = {}): ShownInstance => ({
     'app-icon-maskable': undefined,
   },
   smtp: undefined,
+  directSignInForOperators: undefined,
   ...overrides,
 });
 const SMTP: NonNullable<ShownInstance['smtp']> = {
@@ -73,7 +75,9 @@ beforeEach(() => {
   describeInstance
     .mockReset()
     .mockImplementation((_s, _b, options: { withMail: boolean }) =>
-      Promise.resolve(shown({ smtp: options.withMail ? SMTP : undefined })),
+      Promise.resolve(
+        shown(options.withMail ? { smtp: SMTP, directSignInForOperators: false } : {}),
+      ),
     );
   mailStatus.mockReset().mockResolvedValue({ state: 'configured' });
   cipher.mockReset().mockReturnValue({});

@@ -4,6 +4,8 @@ export type WaysIn = {
   local: boolean;
   /** Core as a way in: its address, when one is set. */
   core: string | undefined;
+  /** Core's accounts on the app's own sign-in page (`CORE_DIRECT`, auth.md §8.3). Only with core, and never beside accounts of the app's own. */
+  direct: boolean;
   /** Who may make an account of the app's own (`AUTH_SIGNUP`). `invite` needs the app's own check, and is `closed` without one. */
   signUp: 'open' | 'closed' | 'invite';
 };
@@ -22,6 +24,8 @@ export function resolveWaysIn(settings: {
   local?: string | undefined;
   signUp?: string | undefined;
   coreUrl?: string | undefined;
+  /** `<P>_CORE_DIRECT`. */
+  direct?: string | undefined;
 }): WaysIn {
   const core = settings.coreUrl?.trim() || undefined;
   let local: boolean;
@@ -34,9 +38,19 @@ export function resolveWaysIn(settings: {
       'The app has no way in: set CORE_URL, or AUTH_LOCAL=true for accounts of its own.',
     );
   }
+  if (settings.direct && settings.direct !== 'true' && settings.direct !== 'false') {
+    throw new WaysInError('CORE_DIRECT must be true or false.');
+  }
+  const direct = settings.direct === 'true';
+  if (direct && core === undefined) throw new WaysInError('CORE_DIRECT needs CORE_URL.');
+  if (direct && local) {
+    throw new WaysInError(
+      'CORE_DIRECT and AUTH_LOCAL cannot both be on: one sign-in page could not say which account a password belongs to.',
+    );
+  }
   const signUp = settings.signUp?.trim() || (core !== undefined && !local ? 'open' : 'closed');
   if (signUp !== 'open' && signUp !== 'closed' && signUp !== 'invite') {
     throw new WaysInError('AUTH_SIGNUP must be open, closed or invite.');
   }
-  return { local, core, signUp };
+  return { local, core, direct, signUp };
 }

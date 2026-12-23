@@ -225,6 +225,9 @@ each: `docs/architecture-rules.md`.
   counter in `rate_limits` may outlast the preset's `/sv/longest-counter` window (one day).
 - **Every way of opening a session must pass the second step** when TOTP is on,
   and core offers no "trust this device".
+- **Direct sign-in adds no way round a rule** (core-app §3.6.7): an app's own page reaches core only through `src/direct`, which calls better-auth's own
+  steps as the person and answers the app; every call checks the operator's setting itself, the vault's too; an emailed link leads
+  only to a registered address, a passkey is accepted from the asking app's origin alone, and no session cookie is given to an app.
 - **Passkeys must be user-verified** (checked in core's hooks, not left to
   better-auth). Every session passes `assertMayOpenSession` (the hook on creating
   one), and deactivating an account is `AccountStates`, one transaction.

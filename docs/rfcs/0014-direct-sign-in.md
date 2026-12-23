@@ -2,7 +2,7 @@
 
 |               |                                                                                                                                                                                       |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**    | Accepted (2026-12-23). Specified (24.1): core-app §3.6.7, auth.md §8.3, sdk §9.10, the contract. Not built but the setting for how often a session is checked (§6)                    |
+| **Status**    | Accepted (2026-12-23). Partially implemented: built in core, the packages, the toolkit and the app template (24.1 to 24.4, 24.6, 24.7); the first app is still to use it (24.5)       |
 | **Date**      | December 2026                                                                                                                                                                         |
 | **Author**    | Claude Code (from `kasunben`'s requirement)                                                                                                                                           |
 | **Scope**     | `apps/core` (a sign-in API for apps, its setting, the vault for such an app); `@sovereignfs/auth`, `@sovereignfs/sdk`, `@sovereignfs/crypto`; the manifest, `sv` and the app template |
@@ -186,7 +186,7 @@ Accepted by the goal owner on 2026-12-23, with the answers this document propose
 
 ## Changed while specifying it
 
-Where this document and the specification differ, the specification is right. Four things changed, none of them what was decided:
+Where this document and the specification differ, the specification is right. Seven things changed, none of them what was decided:
 
 - **Four calls, in the contract's own form**, in place of one challenge call in the draft's: `POST /api/v1/sign-in`, `/sign-in/second-step`, `/sign-in/check` and
   `/sign-in/end`. Every failure of the Core API has one body, and the draft's answers carry a continuation inside an error. What happens is the same.
@@ -195,3 +195,8 @@ Where this document and the specification differ, the specification is right. Fo
   one kind of credential fewer.
 - **Unlocking again is signing in again.** A page that has lost its key asks for the password; the new session takes the old one's place, so a person does not
   collect sessions.
+- **Key ways after a reset.** The vault's calls could replace nothing, so someone who reset their password would have needed the kit at every sign-in. The page may now put the new password's way in in place
+  of the old, only where a kit is kept.
+- **Emailed links have one registered address** for each app (`directReturn`), with the token after `#`, in place of a `direct_return` in the request.
+- **A passkey has a step of its own at core**, which accepts the one origin of the app that asked. better-auth's has one list of origins for every page, which would have let each allowed app's
+  page answer for the others.

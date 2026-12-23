@@ -541,13 +541,19 @@ For an app that shows its own sign-in page ([core-app §3.6.7](core-app.md)):
   token exactly as `finishSignIn` does (§9.8), returning the same. `second-step` returns a continuation for `sv.auth.directSecondStep`, with the verifier and nonce sealed
   in it for the caller to keep; `continue-on-core` returns nothing but that.
 - `signInValue` that is not a sign-in value is refused before anything is sent, so a password passed by mistake never leaves the app. Neither is ever logged.
+- `sv.auth.directOptions`, `directSignUp`, `directSendLink('verify' | 'reset', email)`, `directVerify`, `directResetLink`, `directReset` and `directChangePassword` are the account's other forms. Those that end in a
+  sign-in answer as `directSignIn` does; `directSignUp` may also answer `verify-email`.
+- `sv.auth.directPasskey({ replaces, device })` gives a challenge, the passkeys' domain and a sealed continuation; `directPasskeyAnswer({ continuation, response })` finishes. What the browser's extensions gave is
+  taken out of `response` before it is sent, since the PRF output opens keys.
 - `sv.auth.checkSession(sid)` and `sv.auth.endSession(sid)` are core's check and end.
-- `sv.as(person).keys.vault` (`read`, `setUp`, `keepKit`, `putApp`) is the person's key vault just after a direct sign-in ([core-app §5.7](core-app.md)); core answers
+- `sv.as(person).keys.vault` (`read`, `setUp`, `keepKit`, `putApp`, `replacePassword`) is the person's key vault just after a direct sign-in ([core-app §5.7](core-app.md)); core answers
   `sign_in_again` at any other time. A sign-in drops the access token kept for the person, so these calls are made with the new session's.
 - **`directVault({ clientId })`** (`/local-vault`) is the page's side. `afterSignIn(secret)`, called at once with what `signInWithPassword` gave, opens the account key in memory,
   opens or makes the app's key, keeps that where `appKeys().open()` finds it, and overwrites the account key. It answers `open`, with a `kit` to show while the person has not kept
-  one (its `keep()` stores a record made beforehand, so nothing holds the account key while they read it); `locked` for a password that does not open the keys; or `changed` when the
+  one (its `keep()` stores a record made beforehand, so nothing holds the account key while they read it); `needs-kit` when the password was reset since the keys were made; `locked` when nothing here opens them; or `changed` when the
   account's signing key is not the one remembered (§9.4). An app MUST NOT say that a sign-in failed because the keys stayed locked: it offers `unlock()`, core's page.
+  `openWithKit(typed, secret)` opens them with the recovery kit and gives the new password its way in; `wayInFor(current, next)` makes the new password's way in for a change of password; `passkeys(readSalt, opened)` opens them with the
+  touch of a passkey that signs in.
 - The fake core answers all of these, with a person's second step, `continue-on-core` and an ended session set by the test.
 
 ## 10. From the legacy SDK
@@ -653,4 +659,4 @@ of its own; an app catalogue.
 | 2026-11-22 | §9.3: the key secret is also served by `@sovereignfs/auth`'s `keySecrets` (RFC 0007 amendment 1 A4, task 20.6).                                                                                                                                           |
 | 2026-11-26 | §9.3: `unlock()` keeps the request's private key wrapped by a browser key, not as an X25519 WebCrypto key, which Safari and every iOS browser silently do not keep in IndexedDB.                                                                          |
 | 2026-12-18 | §11: the fake core releases an app key (`release`) and makes a person's keys anew (`resetKeys`).                                                                                                                                                          |
-| 2026-12-23 | §8, §9.10: direct sign-in (RFC 0014): specified, not built.                                                                                                                                                                                               |
+| 2026-12-23 | §8, §9.10: direct sign-in (RFC 0014): specified, then built with the account's other forms and passkeys.                                                                                                                                                  |

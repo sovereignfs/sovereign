@@ -660,6 +660,15 @@ pointing here.
   copies would split its errors, its context and its types; a refusal at start-up was
   considered and dropped, since a second copy cannot be told reliably from inside.
 
+- **Direct sign-in adds no way round a rule** (core-app §3.6.7, RFC 0014). An app's server asks core to sign someone in, so the temptation is to check
+  a password, open a session or send a mail in a new place, where a hook added later would be missed. `src/direct` therefore calls better-auth's own
+  sign-in, second step, sign-up, reset and change, and the provider's own authorization, and only turns their answers into the
+  contract's. The parts that are its own: the operator's setting is checked on **every** call (the vault's are made with the person's token, not the app's
+  secret, and first went without the check: an app that had just lost the setting could read wrapped records for five minutes more);
+  the address emailed links lead to is registered, never named by a request; a passkey's answer is checked against the one origin of the
+  app that asked, since better-auth's list of origins would let any allowed app's page answer for core's; and the session stays
+  at core, the app being given a code.
+
 ## Data layer
 
 - **The data layer is always async**, even on SQLite, so code never depends on

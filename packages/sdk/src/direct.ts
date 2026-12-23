@@ -2,7 +2,7 @@ import type { Operations } from '@sovereignfs/api-client';
 import { SignInError } from './errors';
 
 /**
- * Direct sign-in (sdk §9.10, core-app §3.6.7): core's four calls for an app that shows its own sign-in page, made with the app's ID and
+ * Direct sign-in (sdk §9.10, core-app §3.6.7): core's calls for an app that shows its own sign-in pages, made with the app's ID and
  * secret. `sv.auth.directSignIn` is what an app uses; these are what it is made of. A refusal is a `CoreApiError` with core's code.
  */
 export interface DirectCalls {
@@ -14,6 +14,28 @@ export interface DirectCalls {
   ): Promise<Operations['continueDirectSignIn']['response']>;
   check(sid: string): Promise<Operations['checkDirectSession']['response']>;
   end(sid: string): Promise<Operations['endDirectSession']['response']>;
+  options(): Promise<Operations['getDirectSignInOptions']['response']>;
+  signUp(
+    request: NonNullable<Operations['signUpDirectly']['request']>['body'],
+  ): Promise<Operations['signUpDirectly']['response']>;
+  sendVerification(
+    request: NonNullable<Operations['sendDirectVerification']['request']>['body'],
+  ): Promise<Operations['sendDirectVerification']['response']>;
+  verify(
+    request: NonNullable<Operations['confirmDirectVerification']['request']>['body'],
+  ): Promise<Operations['confirmDirectVerification']['response']>;
+  sendReset(
+    request: NonNullable<Operations['sendDirectReset']['request']>['body'],
+  ): Promise<Operations['sendDirectReset']['response']>;
+  resetLink(
+    request: NonNullable<Operations['readDirectResetLink']['request']>['body'],
+  ): Promise<Operations['readDirectResetLink']['response']>;
+  reset(
+    request: NonNullable<Operations['confirmDirectReset']['request']>['body'],
+  ): Promise<Operations['confirmDirectReset']['response']>;
+  changePassword(
+    request: NonNullable<Operations['changeDirectPassword']['request']>['body'],
+  ): Promise<Operations['changeDirectPassword']['response']>;
 }
 
 /** What waits for the second step besides core's own name for it: without these two the code would be of no use. */

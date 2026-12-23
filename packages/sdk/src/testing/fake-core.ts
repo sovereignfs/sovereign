@@ -220,6 +220,10 @@ export type FakeCore = {
     sub: string,
     how: { signInValue: string; secondStep?: string; continueOnCore?: boolean },
   ): void;
+  /** Who may sign up on the app's own page. `open` unless set. */
+  setSignUp(who: 'open' | 'invite-only' | 'on-core'): void;
+  /** The token in the last link core emailed to an address, or `undefined` when it sent none that still works. */
+  linkToken(kind: 'verify' | 'reset', email: string): string | undefined;
   /** Ends a session opened from the app's own page, as when the person ends it at core: the next check of it says so. */
   endDirectSession(sid: string): void;
   /** Ends a person's tokens, as core does when their sessions end: the next use of any is refused. */
@@ -370,12 +374,15 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     { sub: string; asked: Record<string, string>; until: number }
   >();
   const directSessions = new Map<string, { sub: string; scope: string }>();
+  let signUpBy: 'open' | 'invite-only' | 'on-core' = 'open';
+  const links = new Map<string, { kind: 'verify' | 'reset'; sub: string }>();
+  const unverified = new Set<string>();
   /** When each person last signed in from the app's own page, which opens their vault for five minutes. */
   const directAt = new Map<string, number>();
   type Vault = {
     account: Record<string, unknown> & { signingPublic: string };
     password: { id: string; record: string };
-    kit: boolean;
+    kit: string | null;
     app?: { appKey: string; identity: string; signature: string };
   };
   const vaults = new Map<string, Vault>();
@@ -583,8 +590,30 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
         'www-authenticate': 'Basic realm="core"',
       });
     }
+    if (path.pathname === '/api/v1/sign-in/options' && request.method === 'GET') {
+      return json({
+        signUp: signUpBy,
+        email: true,
+        passwordPolicy: { minLength: 8 },
+        termsUrl: `${url}/tos`,
+        privacyUrl: `${url}/privacy`,
+      });
+    }
     if (request.method !== 'POST') return problem(404, 'not_found', 'There is no such route.');
     const body = (await request.json().catch(() => ({}))) as Record<string, string>;
+    const byEmail = (email = '') =>
+      [...people.values()].find((each) => each.email?.toLowerCase() === email.toLowerCase());
+    const sendLink = (kind: 'verify' | 'reset', sub: string) => {
+      for (const [token, link] of links) {
+        if (link.kind === kind && link.sub === sub) links.delete(token);
+      }
+      links.set(random(kind), { kind, sub });
+    };
+    const linkOf = (kind: 'verify' | 'reset') => {
+      const link = links.get(body.token ?? '');
+      return link?.kind === kind ? link : undefined;
+    };
+    const expired = () => problem(401, 'link_expired', 'This link no longer works.');
     const denied = () => problem(401, 'access_denied', 'That is not right.');
     if (path.pathname === '/api/v1/sign-in') {
       const person = [...people.values()].find(
@@ -592,6 +621,9 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       );
       const way = person && waysIn.get(person.sub);
       if (!person || !way || way.signInValue !== body.signInValue) return denied();
+      if (unverified.has(person.sub)) {
+        return problem(403, 'email_not_verified', 'The address is not verified yet.');
+      }
       if (person.active === false) {
         return problem(403, 'account_deactivated', 'This account is deactivated.');
       }
@@ -609,6 +641,71 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       if (waysIn.get(waiting.sub)?.secondStep !== body.code) return denied();
       continuations.delete(body.continuation ?? '');
       return openDirect(waiting.sub, waiting.asked);
+    }
+    switch (path.pathname) {
+      case '/api/v1/sign-in/sign-up': {
+        if (signUpBy === 'on-core') return json({ outcome: 'continue-on-core' });
+        if (signUpBy === 'invite-only' && !body.invite) {
+          return problem(403, 'sign_up_closed', 'Sign-up needs an invitation.');
+        }
+        if (!byEmail(body.email)) {
+          const sub = random('u');
+          people.set(sub, { sub, name: body.name ?? '', email: body.email ?? '' });
+          waysIn.set(sub, { signInValue: body.signInValue ?? '' });
+          unverified.add(sub);
+          sendLink('verify', sub);
+        }
+        return json({ outcome: 'verify-email' });
+      }
+      case '/api/v1/sign-in/verification': {
+        const person = byEmail(body.email);
+        if (person && unverified.has(person.sub)) sendLink('verify', person.sub);
+        return json({ sent: true });
+      }
+      case '/api/v1/sign-in/verification/confirm': {
+        const link = linkOf('verify');
+        if (!link) return expired();
+        links.delete(body.token ?? '');
+        unverified.delete(link.sub);
+        return json({ verified: true });
+      }
+      case '/api/v1/sign-in/reset': {
+        const person = byEmail(body.email);
+        if (person) sendLink('reset', person.sub);
+        return json({ sent: true });
+      }
+      case '/api/v1/sign-in/reset/link': {
+        const link = linkOf('reset');
+        if (!link) return expired();
+        return json({ email: people.get(link.sub)?.email ?? '', hasKeys: vaults.has(link.sub) });
+      }
+      case '/api/v1/sign-in/reset/confirm': {
+        const link = linkOf('reset');
+        if (!link) return expired();
+        links.delete(body.token ?? '');
+        waysIn.set(link.sub, { ...waysIn.get(link.sub), signInValue: body.signInValue ?? '' });
+        for (const [sid, { sub }] of directSessions) {
+          if (sub === link.sub) directSessions.delete(sid);
+        }
+        return json({ changed: true });
+      }
+      case '/api/v1/sign-in/password': {
+        const sub = directSessions.get(body.sid ?? '')?.sub;
+        const way = sub === undefined ? undefined : waysIn.get(sub);
+        if (sub === undefined || !way) {
+          return problem(403, 'sign_in_again', 'That session is over.');
+        }
+        if (way.signInValue !== body.signInValue) return denied();
+        const vault = vaults.get(sub);
+        const wayIn = body.wayIn as unknown as Vault['password'] | undefined;
+        if (vault && !wayIn) return json({ outcome: 'continue-on-core' });
+        if (vault && wayIn) vault.password = wayIn;
+        way.signInValue = body.newSignInValue ?? '';
+        for (const [sid, session] of directSessions) {
+          if (session.sub === sub) directSessions.delete(sid);
+        }
+        return openDirect(sub, body);
+      }
     }
     const session = directSessions.get(body.sid ?? '');
     if (path.pathname === '/api/v1/sign-in/check') {
@@ -887,8 +984,9 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     if (request.method === 'GET') {
       return json({
         sub: who.sub,
-        account: vault ? { ...vault.account, kitConfirmed: vault.kit } : null,
+        account: vault ? { ...vault.account, kitConfirmed: vault.kit !== null } : null,
         waysIn: vault ? [{ way: 'password', ...vault.password }] : [],
+        kit: vault?.kit ?? null,
         app: vault?.app ?? null,
       });
     }
@@ -899,11 +997,14 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       vaults.set(who.sub, {
         account: body.account ?? {},
         password: body.password,
-        kit: false,
+        kit: null,
       } as never);
     } else if (path.pathname === '/api/v1/keys/vault/kit') {
       if (!vault || vault.kit) return conflict();
-      vault.kit = true;
+      vault.kit = String(body.record);
+    } else if (path.pathname === '/api/v1/keys/vault/password') {
+      if (!vault?.kit) return conflict();
+      vault.password = body as unknown as Vault['password'];
     } else {
       if (!vault || vault.app) return conflict();
       vault.app = body as unknown as NonNullable<Vault['app']>;
@@ -1241,6 +1342,15 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
         );
       }
       waysIn.set(sub, how);
+    },
+    setSignUp(who) {
+      signUpBy = who;
+    },
+    linkToken(kind, email) {
+      for (const [token, link] of links) {
+        if (link.kind === kind && people.get(link.sub)?.email === email) return token;
+      }
+      return undefined;
     },
     endDirectSession(sid) {
       directSessions.delete(sid);

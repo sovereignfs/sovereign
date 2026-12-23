@@ -44,8 +44,8 @@ async function world() {
   });
   const sent: string[] = [];
   /** A browser with the app's page open, signed in: its session's secret and what it keeps. */
-  async function browser(backend: KeyStoreBackend = memoryBackend()) {
-    await sv.auth.directSignIn({ email: EMAIL, signInValue: made.signIn });
+  async function browser(backend: KeyStoreBackend = memoryBackend(), as = made) {
+    await sv.auth.directSignIn({ email: EMAIL, signInValue: as.signIn });
     const secret = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
     const http = (async (address: string, init?: RequestInit) => {
       if (address === SECRET_PATH) return Response.json({ sub: 'u1', secret });
@@ -55,8 +55,13 @@ async function world() {
         if (!init?.body) return Response.json(await vault.read());
         sent.push(String(init.body));
         const { op, ...body } = JSON.parse(String(init.body)) as { op: string };
-        const run =
-          op === 'set-up' ? vault.setUp : op === 'keep-kit' ? vault.keepKit : vault.putApp;
+        const run = {
+          'set-up': vault.setUp,
+          'keep-kit': vault.keepKit,
+          'put-app': vault.putApp,
+          'replace-password': vault.replacePassword,
+        }[op];
+        if (!run) throw new Error(op);
         return Response.json(await run(body as never));
       } catch (error) {
         return new Response(null, { status: (error as { status?: number }).status ?? 503 });
@@ -196,6 +201,54 @@ describe('opening the person’s key on the app’s page', () => {
     time.advance(5 * 60_000);
     expect(await page.vault.afterSignIn(made.secret)).toEqual({ state: 'locked' });
     expect((await page.keys.open()).state).toBe('locked');
+  });
+
+  it('opens with the kit after a reset, and with the new password from then on', async () => {
+    const { browser, made, sv, core, sent } = await world();
+    const page = await browser();
+    const first = await page.vault.afterSignIn(made.secret);
+    if (first.state !== 'open' || !first.kit) throw new Error('no kit');
+    const opened = await page.keys.open();
+    if (opened.state !== 'open') throw new Error('locked');
+    const book = await encrypt(opened.key);
+    await first.kit.keep();
+
+    const next = await derive('another horse');
+    await sv.auth.directSendLink('reset', EMAIL);
+    const token = core.linkToken('reset', EMAIL) ?? '';
+    expect(await sv.auth.directResetLink(token)).toEqual({ email: EMAIL, hasKeys: true });
+    await sv.auth.directReset({ token, signInValue: next.signIn });
+
+    const after = await browser(memoryBackend(), next);
+    expect((await after.vault.afterSignIn(next.secret)).state).toBe('needs-kit');
+    expect((await after.vault.openWithKit('nonsense', next.secret)).state).toBe('mistyped');
+    expect((await after.vault.openWithKit(first.kit.text, next.secret)).state).toBe('open');
+    const again = await after.keys.open();
+    if (again.state !== 'open') throw new Error('locked');
+    const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: IV }, again.key, book);
+    expect(new TextDecoder().decode(text)).toBe('book');
+    expect(sent.join()).not.toContain(first.kit.text);
+
+    const later = await browser(memoryBackend(), next);
+    expect((await later.vault.afterSignIn(next.secret)).state).toBe('open');
+  });
+
+  it('makes the new password’s way in for a change, and none without the current one', async () => {
+    const { browser, made, sv } = await world();
+    const next = await derive('another horse');
+    const page = await browser();
+    expect(await page.vault.wayInFor(made.secret, next.secret)).toBe('none');
+    await page.vault.afterSignIn(made.secret);
+    expect(await page.vault.wayInFor(next.secret, next.secret)).toBeUndefined();
+    const wayIn = await page.vault.wayInFor(made.secret, next.secret);
+    if (!wayIn || wayIn === 'none') throw new Error('no way in');
+    const signedIn = await sv.auth.directSignIn({ email: EMAIL, signInValue: made.signIn });
+    if (signedIn.outcome !== 'signed-in') throw new Error(signedIn.outcome);
+    const change = { sid: signedIn.sid, signInValue: made.signIn, newSignInValue: next.signIn };
+    expect((await sv.auth.directChangePassword(change)).outcome).toBe('continue-on-core');
+    expect((await sv.auth.directChangePassword({ ...change, wayIn })).outcome).toBe('signed-in');
+    const after = await browser(memoryBackend(), next);
+    expect((await after.vault.afterSignIn(next.secret)).state).toBe('open');
   });
 
   it('refuses an account whose signing key is not the one it remembers', async () => {

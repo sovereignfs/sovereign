@@ -91,6 +91,12 @@ export class InstanceManager {
     await this.#settings.clear(SETTINGS.inviteOnly);
   }
 
+  /** Whether owners and administrators may sign in from an app's own page (core-app §3.6.7). The owner's alone. */
+  async saveDirectSignInForOperators(actor: Actor, allowed: boolean): Promise<void> {
+    await this.#allow(actor, 'instance:configure-secrets');
+    await this.#settings.set(SETTINGS.directSignInForOperators, allowed, actor.id);
+  }
+
   /** Keeps a picture, or throws an `ImageError` saying why it is not one. */
   async setImage(actor: Actor, kind: BrandingKind, bytes: Buffer): Promise<{ path: string }> {
     await this.#allow(actor, 'instance:configure');

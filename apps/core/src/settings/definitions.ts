@@ -60,6 +60,15 @@ export const SETTINGS = {
     builtin: true,
     problem: none,
   }),
+  /** Whether an owner or administrator may sign in from an app's own page (core-app §3.6.7). The owner's to change; off unless saved. */
+  directSignInForOperators: define<boolean>({
+    key: 'auth.direct_sign_in_for_operators',
+    kind: 'boolean',
+    secret: false,
+    fromEnvironment: () => undefined,
+    builtin: false,
+    problem: none,
+  }),
   smtpHost: define<string>({
     key: 'smtp.host',
     kind: 'string',

@@ -55,6 +55,11 @@ export type ClientSettings = {
    * only when off, so an app that never chose keeps what it always did.
    */
   signOutOfCore: boolean;
+  /**
+   * Whether the app may show its own sign-in page for core's accounts (core-app §3.6.7): its page then sees the password, so it could reach
+   * everything in a person's account. Only a confidential, trusted app can have it, and it goes when the trust does. Off unless set.
+   */
+  directSignIn: boolean;
   scopes: string[];
   /**
    * What the app may do for itself, with no person present (core-app §3.6.6, §3.7.1): the scopes of its own token. None unless an
@@ -461,6 +466,7 @@ export class ClientRegistry {
       ['enabled', input.enabled],
       ['endSession', input.endSession],
       ['signOutOfCore', input.signOutOfCore],
+      ['directSignIn', input.directSignIn],
       ['launcher.show', input.launcher?.show],
     ] as const) {
       if (value !== undefined && typeof value !== 'boolean') {
@@ -495,6 +501,16 @@ export class ClientRegistry {
         message: 'cannot be set: a public app has no secret to act for itself with',
       });
     }
+    // Stopping trust takes this with it, as it takes `roles`. Asking for it without trust, or without a secret, is a mistake.
+    const directSignIn = input.directSignIn ?? (trusted && (before?.directSignIn ?? false));
+    if (directSignIn === true && (input.type ?? before?.type ?? 'confidential') === 'public') {
+      problems.push({
+        field: 'directSignIn',
+        message: 'cannot be set: a public app has no secret to ask core with',
+      });
+    } else if (directSignIn === true && !trusted) {
+      problems.push({ field: 'directSignIn', message: 'is only for a trusted app' });
+    }
     if (problems.length > 0) {
       throw new ClientRegistryError(
         'invalid',
@@ -525,6 +541,7 @@ export class ClientRegistry {
       scopes: [...scopes.list.filter((scope) => scope !== 'keys'), ...(encryption ? ['keys'] : [])],
       appScopes: [...new Set(appScopes.map(String))],
       signOutOfCore: input.signOutOfCore ?? before?.signOutOfCore ?? true,
+      directSignIn,
       trusted,
       enabled: input.enabled ?? before?.enabled ?? true,
       launcher: {
@@ -590,6 +607,7 @@ export class ClientRegistry {
           ...(settings.exportUri ? { exportUri: settings.exportUri } : {}),
           ...(settings.keyReturnUri ? { keyReturnUri: settings.keyReturnUri } : {}),
           ...(settings.signOutOfCore ? {} : { keepCoreSession: true }),
+          ...(settings.directSignIn ? { directSignIn: true } : {}),
         },
         updatedAt: new Date(),
       },
@@ -615,6 +633,7 @@ export function clientView(row: ClientRow): ClientView {
     keyReturnUri: blank(metadata.keyReturnUri),
     endSession: row.enableEndSession === true,
     signOutOfCore: metadata.keepCoreSession !== true,
+    directSignIn: metadata.directSignIn === true,
     scopes: list(row.scopes),
     appScopes: list(row.clientCredentialsScopes),
     trusted: row.skipConsent === true,

@@ -50,6 +50,7 @@ export function inputOf(app: Extract<Command, { name: 'ensure' }>['app']): Regis
     appScopes: app.appScopes,
     trusted: app.trusted,
     signOutOfCore: !app.keepCoreSession,
+    directSignIn: app.directSignIn,
     enabled: true,
     launcher: {
       description: app.description ?? '',

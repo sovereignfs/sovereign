@@ -20,6 +20,8 @@ export type ShownInstance = {
   images: Record<BrandingKind, BrandingSummary | undefined>;
   /** Present only when the caller may see the mail settings (`instance:configure-secrets`). */
   smtp: ShownSmtp | undefined;
+  /** Whether operators may sign in from an app's own page (core-app §3.6.7). The owner's to see, as the mail settings are. */
+  directSignInForOperators: boolean | undefined;
 };
 
 /**
@@ -44,6 +46,7 @@ export async function describeInstance(
     branding.describe(),
   ]);
   let smtp: ShownSmtp | undefined;
+  let directSignInForOperators: boolean | undefined;
   if (options.withMail) {
     const [host, port, user, from, password] = await Promise.all([
       shown(SETTINGS.smtpHost),
@@ -52,6 +55,7 @@ export async function describeInstance(
       shown(SETTINGS.smtpFrom),
       settings.describe(SETTINGS.smtpPassword),
     ]);
+    directSignInForOperators = (await shown(SETTINGS.directSignInForOperators)).value === true;
     smtp = {
       host,
       port,
@@ -64,5 +68,5 @@ export async function describeInstance(
       },
     };
   }
-  return { name, inviteOnly, images, smtp };
+  return { name, inviteOnly, images, smtp, directSignInForOperators };
 }

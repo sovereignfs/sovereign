@@ -20,6 +20,7 @@ const view = (
   keyReturnUri: undefined,
   endSession: false,
   signOutOfCore: true,
+  directSignIn: false,
   scopes: ['openid'],
   appScopes: [],
   trusted: false,

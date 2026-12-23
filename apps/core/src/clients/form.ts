@@ -98,6 +98,7 @@ export function appFromForm(form: FormData): UpdateInput & { name: string } {
     keyReturnUri: text(form.get('keyReturnUri')).trim(),
     endSession: on(form.get('endSession')),
     signOutOfCore: on(form.get('signOutOfCore')),
+    directSignIn: on(form.get('directSignIn')),
     scopes: form.getAll('scope').map(String),
     // Only a confidential app's form has these boxes; a public app sends none, which is none allowed.
     appScopes: form.getAll('appScope').map(String),
@@ -146,6 +147,7 @@ const FIELD_OF: Record<string, string> = {
   trusted: 'trusted',
   endSession: 'endSession',
   signOutOfCore: 'signOutOfCore',
+  directSignIn: 'directSignIn',
   'launcher.description': 'description',
   'launcher.icon': 'icon',
   'launcher.launchUrl': 'launchUrl',
@@ -161,6 +163,7 @@ const LABEL_OF: Record<string, string> = {
   accountDeletedUri: 'The account-deleted address',
   exportUri: 'The export address',
   keyReturnUri: 'The key return address',
+  directSignIn: 'The app’s own sign-in page',
   scopes: 'What the app may see',
   appScopes: 'What the app may do on its own',
   secretIn: 'How the app sends its secret',

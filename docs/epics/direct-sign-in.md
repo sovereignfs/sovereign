@@ -37,7 +37,7 @@
 **As specified (December 2026):** four calls in the contract, marked `x-planned`; the manifest field is manifest 6, with its schema left to 24.2. What changed from the
 RFC on the way is at its end.
 
-#### 📋 24.2 — Password and second step
+#### ✅ 24.2 — Password and second step
 
 **Goal:** An app an operator allowed signs a person in with its own page.
 
@@ -57,7 +57,10 @@ RFC on the way is at its end.
 - One list of checks runs against core's page and the API with the same results: second step, unverified, deactivated, too many wrong passwords
 - An app without the setting, an untrusted one, a public one and a browser from any origin are refused
 
-#### 📋 24.3 — A session checked by the app's server
+**As built (December 2026):** four calls under `/api/v1/sign-in`, each through better-auth's own steps (`apps/core/src/direct`); the setting, its warning in the Console and in `sv app add`, and the owner's
+setting for operators. One list of cases runs against core's page and the calls.
+
+#### ✅ 24.3 — A session checked by the app's server
 
 **Goal:** A direct session follows core's with no page moving.
 
@@ -73,7 +76,9 @@ RFC on the way is at its end.
 
 - A session ended at core ends in the app at the next check, and one used daily with a check every six days stays open for a month
 
-#### 📋 24.4 — Keys in the app's page
+**As built (December 2026):** `checkWithCore` in the template's session guard. While core cannot be reached the session goes on, asked about each minute, until six days have passed since core last answered.
+
+#### ✅ 24.4 — Keys in the app's page
 
 **Goal:** An app that uses encryption opens its key without a visit to core.
 
@@ -90,7 +95,10 @@ RFC on the way is at its end.
 - What was encrypted after a release from core opens after a direct sign-in, and the other way round
 - The calls read and write no other app's row, answer only in the five minutes, and the account key is kept nowhere
 
-#### 📋 24.5 — The first app
+**As built (December 2026):** `directVault` in the page, and the vault's calls at core. The security review found that the vault's calls did not look at the operator's setting: an app that had just lost it could read
+wrapped records for up to five minutes. They now look, as every other call does.
+
+#### ⏳ 24.5 — The first app
 
 **Goal:** Ledger signs people in with its own pages on a development instance.
 
@@ -106,7 +114,9 @@ RFC on the way is at its end.
 
 - Signing in, the second step, opening the book, signing out, and a day offline, seen on a phone
 
-#### 📋 24.6 — Sign-up, verification, reset and change
+**So far (December 2026):** the review of 24.2 to 24.4, 24.6 and 24.7, the template's option and [the guide](../direct-sign-in.md) are done. Left: Ledger, in its own repository, and seeing it on a phone.
+
+#### ✅ 24.6 — Sign-up, verification, reset and change
 
 **Goal:** Every form of the account can be the app's.
 
@@ -122,7 +132,10 @@ RFC on the way is at its end.
 
 - Known and unknown addresses answer alike, and no link goes to an address a request named
 
-#### 📋 24.7 — Passkeys
+**As built (December 2026):** built before 24.5, since Ledger needs whole pages. Emailed links lead to one address the operator registered (`signIn.directReturn`), with the token after `#`. A change of password
+moves the password's way into the keys with it; after a reset the kit is asked for once.
+
+#### ⏳ 24.7 — Passkeys
 
 **Goal:** A passkey made at core signs in, and opens the keys, on the app's page.
 
@@ -137,3 +150,6 @@ RFC on the way is at its end.
 **Review checklist:**
 
 - Seen in Safari, Chrome and Firefox, each either working or offering the way through core
+
+**So far (December 2026):** built, with the same touch opening the keys. The passkey's answer is checked against the one origin of the app that asked, by a step of core's own. Seen working in Chromium across two https domains.
+Left: seeing it in Safari and Firefox.

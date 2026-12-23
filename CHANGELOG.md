@@ -5,6 +5,20 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.152.0] - 2026-12-23
+
+### Added
+
+- **Direct sign-in:** an app you trust as much as core itself may show its own pages for core's accounts, with no redirect: signing in with a password, a second step or a passkey,
+  signing up, verifying an address, and choosing or changing a password. It is off for every app until an operator turns it on, in the Console, with `sovereign-admin apps ensure --direct-sign-in`, or through
+  `sv`. **Whoever controls such an app's page could reach everything in a person's account**, so turn it on only for an app you would trust with that.
+  The [guide](docs/direct-sign-in.md) says how an app does it.
+- Such an app's sessions are shown on a person's Sessions page as the app's, and end there as any other does.
+- An app that uses encryption opens a person's keys in its own page, for five minutes after they sign in there.
+- The links core emails when someone asks from an app's own page lead to that app's registered address.
+- Console, Settings: _Let operators sign in from an app's own page_, for the owner alone to change. Off, an owner or administrator is sent to core's page.
+- `/.well-known/webauthn` lists the addresses of the apps allowed this, so that browsers accept core's passkeys there. While there is none, it is not there.
+
 ## [0.151.1] - 2026-12-23
 
 ### Security

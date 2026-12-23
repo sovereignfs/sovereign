@@ -5,6 +5,17 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 2.1.0; earlier versions are in the repository's
 history and tags.
 
+## [2.14.0] - 2026-12-23
+
+### Added
+
+- Direct sign-in, for an app that shows its own pages for core's accounts ([the guide](https://github.com/sovereignfs/sovereign/blob/main/docs/direct-sign-in.md)). It needs core 0.152.0 or later and an operator's leave; an older core
+  raises `NotSupportedError` without anything being sent.
+  - `sv.auth.directSignIn`, `directSecondStep`, `directPasskey`, `directPasskeyAnswer`, `checkSession` and `endSession`.
+  - `sv.auth.directOptions`, `directSignUp`, `directSendLink`, `directVerify`, `directResetLink`, `directReset` and `directChangePassword`.
+  - `sv.as(person).keys.vault`, and `directVault` in `/local-vault`, which opens the person's keys in the app's page with their password, a passkey or the recovery kit.
+- The fake core answers all of it: `setSignIn` with a second step, a passkey or `continue-on-core`, `setSignUp`, and `linkToken` for what it would have emailed.
+
 ## [2.13.0] - 2026-12-18
 
 ### Added

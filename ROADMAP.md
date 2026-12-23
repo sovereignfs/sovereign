@@ -1,6 +1,6 @@
 # Sovereign — Roadmap
 
-**Version:** 0.151.1 · **Last updated:** 2026-12-23
+**Version:** 0.152.0 · **Last updated:** 2026-12-23
 
 _(This header tracks the root `package.json` version as of the date above.
 `/sv-update-task-docs` syncs it whenever a branch bumps the root version, and
@@ -514,9 +514,9 @@ Epic [24](docs/epics/direct-sign-in.md) · RFC [0014](docs/rfcs/0014-direct-sign
 | Version | Priority | Task                                    | Status | Epic task                            |
 | ------- | -------- | --------------------------------------- | ------ | ------------------------------------ |
 | 0.151.1 | 1        | The specification                       | ✅     | [24.1](docs/epics/direct-sign-in.md) |
-| —       | 2        | Password and second step                | 📋     | [24.2](docs/epics/direct-sign-in.md) |
-| —       | 3        | A session checked by the app's server   | 📋     | [24.3](docs/epics/direct-sign-in.md) |
-| —       | 4        | Keys in the app's page `[parallel]`     | 📋     | [24.4](docs/epics/direct-sign-in.md) |
-| —       | 5        | The first app                           | 📋     | [24.5](docs/epics/direct-sign-in.md) |
-| —       | 6        | Sign-up, verification, reset and change | 📋     | [24.6](docs/epics/direct-sign-in.md) |
-| —       | 7        | Passkeys `[parallel]`                   | 📋     | [24.7](docs/epics/direct-sign-in.md) |
+| 0.152.0 | 2        | Password and second step                | ✅     | [24.2](docs/epics/direct-sign-in.md) |
+| 0.152.0 | 3        | A session checked by the app's server   | ✅     | [24.3](docs/epics/direct-sign-in.md) |
+| 0.152.0 | 4        | Keys in the app's page `[parallel]`     | ✅     | [24.4](docs/epics/direct-sign-in.md) |
+| —       | 5        | The first app                           | ⏳     | [24.5](docs/epics/direct-sign-in.md) |
+| 0.152.0 | 6        | Sign-up, verification, reset and change | ✅     | [24.6](docs/epics/direct-sign-in.md) |
+| —       | 7        | Passkeys `[parallel]`                   | ⏳     | [24.7](docs/epics/direct-sign-in.md) |

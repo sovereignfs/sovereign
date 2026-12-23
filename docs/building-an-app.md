@@ -220,6 +220,8 @@ account-deleted notices); the app's own accounts when `<P>_AUTH_LOCAL=true`, whi
 does all three. This is what the app template makes: thin pages in `app/sign-in`, `app/sign-up` and `app/security` on the package and
 `@sovereignfs/ui`'s forms, with the setup in `lib/sign-in.ts` and `lib/session.ts`. Choose in the design which ways in the app offers.
 
+A trusted app may also keep its own pages for core's accounts, with no redirect ([direct sign-in](direct-sign-in.md)); an operator allows it for each app.
+
 An app made with `--encryption`, and an app already on it, sign in through core with the SDK's `nextAuth` (core only), which stays for
 them ([using the SDK](using-the-sdk.md)).
 

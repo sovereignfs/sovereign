@@ -11,7 +11,8 @@ rules without copying them. What it does is [`docs/specs/auth.md`](../../docs/sp
 - `@sovereignfs/auth/client`: the sign-in in a page: the browser client's plugins (`signInClientPlugins`), the sign-in value
   (`signInDerivation`), and the flows behind the design system's forms (`signInWithPassword`, `signUp`, `resetPassword`, …).
 - `@sovereignfs/auth/core`: core as a way in (`sovereignSignIn`, `coreNotices`, `coreSignOutUrl`, `needsCoreCheck`), and core's accounts
-  on the app's own sign-in page where an operator allows it (`directSignIn`, `checkWithCore`, `endWithCore`).
+  on the app's own pages where an operator allows it (`directSignIn`, `checkWithCore`, `endWithCore`;
+  [the guide](https://github.com/sovereignfs/sovereign/blob/main/docs/direct-sign-in.md)).
 - `@sovereignfs/auth/next`: the page guards.
 
 ## Using it

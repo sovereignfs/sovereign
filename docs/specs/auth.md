@@ -1,9 +1,9 @@
 # Sovereign sign-in package — specification
 
-|            |                                                                                                                                                                                                                                                          |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status** | Built ([epic 17](../epics/one-sign-in.md), from [RFC 0007](../rfcs/0007-one-sign-in.md) and its amendment 1) and published. Core and the app template use it. Direct sign-in (§8.3) is specified, not built ([RFC 0014](../rfcs/0014-direct-sign-in.md)) |
-| **Covers** | `@sovereignfs/auth`                                                                                                                                                                                                                                      |
+|            |                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status** | Built ([epic 17](../epics/one-sign-in.md), from [RFC 0007](../rfcs/0007-one-sign-in.md) and its amendment 1) and published. Core and the app template use it. Direct sign-in (§8.3) is built ([RFC 0014](../rfcs/0014-direct-sign-in.md)) |
+| **Covers** | `@sovereignfs/auth`                                                                                                                                                                                                                       |
 
 This document is the single source of truth for what `@sovereignfs/auth` does. Where code, another document or an issue disagrees with
 it, this document wins until it is changed. What core does on top of the package stays in [`core-app.md`](core-app.md); how an app is
@@ -275,8 +275,13 @@ the accounts are core's, the pages are the app's.
   had, here and at core. The continuation is kept in a signed, `HttpOnly` cookie for ten minutes and is never given to the page. An app that core does not let do this (the operator
   switched it off, or core is older) is answered `continue-on-core`.
 - **`GET /api/auth/sv/direct/instance`** gives the page the instance's name and its `instanceId`, so the page asks no other site for them.
+- **The account's other forms** are routes beside these, each answered only to the app's own origin and limited by network address: `/options` (`GET`), `/sign-up`, `/verification` and `/verification/confirm`,
+  `/reset`, `/reset/link` and `/reset/confirm`, `/password`, `/passkey` and `/passkey/answer`. `/vault` passes the page's key records to core and back, and can open none of them.
 - **The pages are the same in all three ways in**: `signInWithPassword` and `verifySecondStep` (`./client`) take `directSignInClient()` in place of better-auth's client, with one
   more outcome, `continue-on-core`, for which the page offers the ordinary flow. The page derives with core's `instanceId` (the client's `readSalt`), not the app's.
+  `signUp`, `requestPasswordReset`, `resetPassword` and `signInWithPasskey` take the same client; `signInWithDirectPasskey` and `changeDirectPassword` are for direct sign-in alone.
+- **`emailedLink()`** reads the token of a link core emailed from after the `#` of the address, and takes it out of the address and the history at once.
+- **`passkeysWork(rpId)`** says whether this page may use core's passkeys: on their domain or under it, or in a browser that reads core's list of sites. Where it says no, the page offers the way through core.
 - **The page MUST say whose account it is**, with the instance's name from its branding document ("Sign in with your Acme account").
 - **Checking** (`checkWithCore`) is made by the server when `needsCoreCheck` says so: `live` renews the claims, `ended` ends the session, as does an operator taking the setting from
   the app. When core cannot be reached the session goes on (`unanswered`) and is asked about a minute later, until six days have passed since the last answer. A direct session is
@@ -290,9 +295,9 @@ How each rule of §4 holds:
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1             | The app's server receives a sign-in value, never a password, passes it on, and MUST NOT keep or log it. §8.1's exception does not apply                     |
 | 2, 3, 4, 6, 7 | Core's, in its own hooks: the call goes through them. An action that asks for the password again asks core, by a new direct sign-in in place of the session |
-| 5             | Passkeys are not offered until 24.7; the page offers the way through core                                                                                   |
+| 5             | Core's, checked at core for this app's origin alone and user-verified. They are added and removed on core's pages                                           |
 | 8, 10, 11, 13 | The app's session is the app's, as in §8. Core's is ended only through `/sign-in/end`                                                                       |
-| 9             | Reset and sign-up stay on core until 24.6; the page links to them                                                                                           |
+| 9             | Core's, through its own calls. A known and an unknown address answer alike, and links lead only to an address an operator registered                        |
 | 12            | By account at core, by network address at the app's routes, which see the browser                                                                           |
 | 14            | No redirect takes place; the page navigates itself after `continue-on-core`                                                                                 |
 | 15, 16, 17    | Unchanged                                                                                                                                                   |
@@ -354,4 +359,4 @@ session gives it as one typed `user`: `id`, `sub` (linked accounts), `name`, `em
 | November 2026 | §2: `./database`, the app's database on any of the three forms (task 13.36)                                                                                                                                                   |
 | November 2026 | §8.2: linking an account of the app's own to core (task 20.7): `/sv/link-sovereign`, `linkToSovereign`, `LinkSovereignPanel`                                                                                                  |
 | December 2026 | §4 rule 12: wrong passwords counted by account; §8: how often a session is checked is the app's to set, up to six days; §12: no change of address and no social sign-in, as decisions; the status, which still said not built |
-| December 2026 | §8.3: direct sign-in, the app's own page for core's accounts, and how each rule of §4 holds in it (RFC 0014); specified, not built                                                                                            |
+| December 2026 | §8.3: direct sign-in, the app's own page for core's accounts, and how each rule of §4 holds in it (RFC 0014); specified, then built with every form of the account and passkeys                                               |

@@ -281,10 +281,14 @@ Manifest 5 is [`schemas/app-manifest-v5.schema.json`](schemas/app-manifest-v5.sc
 
 ### 5.5 Manifest 6
 
-Manifest 6 is [`schemas/app-manifest-v6.schema.json`](schemas/app-manifest-v6.schema.json): manifest 5 and one more field, `direct` in `signIn`, and nothing else
+Manifest 6 is [`schemas/app-manifest-v6.schema.json`](schemas/app-manifest-v6.schema.json): manifest 5 and two more fields in `signIn`, `direct` and `directReturn`, and nothing else
 ([RFC 0014](../docs/rfcs/0014-direct-sign-in.md)). A toolkit that reads only 1 to 5 refuses it and names the version that does.
 
 `signIn.direct` is `true` when the app can show its own sign-in page for core's accounts ([core-app §3.6.7](../docs/specs/core-app.md)). It asks and does not
 grant: `sv app add` tells the operator that the app's page could reach everything in a person's account, and asks; the answer is `directSignIn` in the instance's file ([`suite.md`](suite.md) §1.7), and
 `sv apply` registers it (`sovereign-admin apps ensure --direct-sign-in`) on a core of 0.152.0 or later. The app is told by `<PREFIX>_CORE_DIRECT=true` and MUST work without it, through core's pages.
+
+`signIn.directReturn`, a path, is the app's page that the links core emails lead to (verifying an address, choosing a new password), when a person asked for them on the app's own pages. It needs `direct`. The link's token comes after `#`, and the
+page MUST take it out of the address at once. Without the field the links lead to core's pages.
+
 Its sign-in page MUST have a nonce-based `script-src`, load no script from another origin, and send nothing before its own script runs.

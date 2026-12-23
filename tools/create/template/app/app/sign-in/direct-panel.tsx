@@ -1,9 +1,14 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AuthNotice, SignInForm, TwoFactorForm } from '@sovereignfs/ui';
-import { signInWithPassword, verifySecondStep } from '@sovereignfs/auth/client';
-import { afterDirectSignIn } from '@/lib/after-sign-in';
+import {
+  passkeysWork,
+  signInWithDirectPasskey,
+  signInWithPassword,
+  verifySecondStep,
+} from '@sovereignfs/auth/client';
+import { afterDirectSignIn, passkeyKeys } from '@/lib/after-sign-in';
 import { deriveForCore, directClient } from '@/lib/sign-in-client';
 import { SendAgain } from '../sign-up/direct-panel';
 import { ContinueOnCore, OnCore } from './on-core';
@@ -19,11 +24,14 @@ export function DirectPanel({
   returnTo,
   instance,
   clientId,
+  rpId,
   problem,
 }: {
   returnTo: string;
   instance: string;
   clientId: string;
+  /** The site the instance's passkeys belong to, or nothing while it cannot be reached. */
+  rpId: string | undefined;
   problem: string | undefined;
 }) {
   const [step, setStep] = useState<'password' | 'code' | 'over' | 'core' | 'verify'>('password');
@@ -32,6 +40,23 @@ export function DirectPanel({
   const [error, setError] = useState(problem);
   const [pending, setPending] = useState(false);
   const [shown, setShown] = useState<ReactNode>();
+  const [passkeys, setPasskeys] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  // Passkeys belong to the instance's own site: they are offered here only where the browser lets this one ask for them.
+  useEffect(() => {
+    if (rpId) void passkeysWork(rpId).then(setPasskeys);
+  }, [rpId]);
+
+  async function onPasskey() {
+    setAsking(true);
+    setError(undefined);
+    const result = await signInWithDirectPasskey(directClient, passkeyKeys(clientId));
+    if (result.outcome === 'signed-in') return done();
+    setAsking(false);
+    if (result.outcome === 'continue-on-core') setStep('core');
+    else if (result.outcome === 'refused') setError(result.message);
+  }
 
   async function signedIn(made: Secret) {
     // An app that keeps its people's data encrypted opens their keys here, and may have something to show first.
@@ -99,6 +124,7 @@ export function DirectPanel({
       error={error}
       pending={pending}
       onSubmit={(values) => void onPassword(values)}
+      passkey={passkeys ? { pending: asking, onClick: () => void onPasskey() } : undefined}
       forgotPasswordHref="/forgot-password"
       signUpHref={`/sign-up?returnTo=${encodeURIComponent(returnTo)}`}
       otherWays={<ContinueOnCore instance={instance} returnTo={returnTo} />}

@@ -3,7 +3,7 @@ import { safeReturnTo } from '@sovereignfs/auth';
 import { sendOnIfSignedIn } from '@/lib/session';
 import { signIn, waysIn } from '@/lib/sign-in';
 import { required } from '@/lib/config';
-import { sovereign } from '@/lib/sovereign';
+import { directOptions } from '@/lib/direct';
 import { AuthCard, BrandBadge } from '../ui';
 import { DirectPanel } from './direct-panel';
 import { SignInPanel } from './panel';
@@ -42,13 +42,9 @@ export default async function SignInPage({
     redirect(`/api/auth/sign-in/sovereign?returnTo=${encodeURIComponent(returnTo)}`);
   }
   // The accounts are the instance's, on this app's page: the page says whose they are, and that is asked of core (auth.md §8.3).
-  const instance = ways.direct
-    ? await sovereign()
-        .instance.getBranding()
-        .then((branding) => branding.name)
-        .catch(() => 'Sovereign')
-    : undefined;
-  if (instance !== undefined) {
+  if (ways.direct) {
+    const found = await directOptions();
+    const instance = found?.instance ?? 'Sovereign';
     return (
       <main>
         <AuthCard
@@ -60,6 +56,7 @@ export default async function SignInPage({
             returnTo={returnTo}
             instance={instance}
             clientId={required('__PREFIX___CORE_CLIENT_ID')}
+            rpId={found?.options.rpId}
             problem={error}
           />
         </AuthCard>

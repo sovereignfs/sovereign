@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { AuthNotice, Button, FormField, Input, RecoveryKit } from '@sovereignfs/ui';
 import { directVault, type KitToKeep } from '@sovereignfs/sdk/local-vault';
-import type { deriveForCore } from './sign-in-client';
+import type { PasskeyKeys } from '@sovereignfs/auth/client';
+import { directClient, type deriveForCore } from './sign-in-client';
 
 type Secret = Awaited<ReturnType<typeof deriveForCore>>['secret'];
 
@@ -26,6 +27,13 @@ export async function afterDirectSignIn(signedIn: DirectlySignedIn): Promise<Rea
   if (opened.state !== 'open' || !opened.kit) return undefined;
   return <KeepKit kit={opened.kit} instance={signedIn.instance} done={signedIn.done} />;
 }
+
+/**
+ * A passkey's part in opening the keys: the same touch opens them, if the person let that passkey unlock on core's Security page. When it
+ * does not, the notes offer to unlock on core's page.
+ */
+export const passkeyKeys = (clientId: string): PasskeyKeys =>
+  directVault({ clientId }).passkeys(directClient.readSalt, () => undefined);
 
 /** The new password's way into the keys, for a change of password (sdk §9.10). */
 export const newPasswordWayIn = (clientId: string) => directVault({ clientId }).wayInFor;

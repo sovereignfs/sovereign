@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { changeDirectPassword } from '@sovereignfs/auth/client';
+import type { changeDirectPassword, PasskeyKeys } from '@sovereignfs/auth/client';
 import type { deriveForCore } from './sign-in-client';
 
 /** What a sign-in on this app's own page leaves the page with. */
@@ -16,6 +16,9 @@ export type DirectlySignedIn = {
 export async function afterDirectSignIn(_signedIn: DirectlySignedIn): Promise<ReactNode> {
   return undefined;
 }
+
+/** What a passkey opens besides the session. Nothing here is encrypted, so there is nothing. */
+export const passkeyKeys = (_clientId: string): PasskeyKeys | undefined => undefined;
 
 /** The new password's way into the person's keys, for a change of password. Nothing here is encrypted, so there is none. */
 export const newPasswordWayIn = (_clientId: string): Parameters<typeof changeDirectPassword>[3] =>

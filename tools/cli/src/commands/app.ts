@@ -76,6 +76,7 @@ const KIND = {
     'account-deleted': 'value',
     export: 'value',
     'key-return': 'value',
+    'direct-return': 'value',
     scope: 'list',
     public: 'switch',
     trusted: 'switch',
@@ -162,6 +163,9 @@ async function add(ctx: Context, argv: string[]): Promise<void> {
       ...(args.values.has('export') ? { export: args.values.get('export') as string } : {}),
       ...(args.values.has('key-return')
         ? { keyReturn: args.values.get('key-return') as string }
+        : {}),
+      ...(args.values.has('direct-return')
+        ? { directReturn: args.values.get('direct-return') as string }
         : {}),
       ...(args.lists.has('scope') ? { scopes: args.lists.get('scope') as string[] } : {}),
       ...(args.switches.has('public') ? { type: 'public' as const } : {}),
@@ -338,6 +342,7 @@ const UPDATE = {
   'account-deleted': 'value',
   export: 'value',
   'key-return': 'value',
+  'direct-return': 'value',
   scope: 'list',
   trusted: 'switch',
   untrusted: 'switch',
@@ -397,6 +402,7 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
     'account-deleted',
     'export',
     'key-return',
+    'direct-return',
     'scope',
   ] as const) {
     if (args.values.has(flag) || args.lists.has(flag)) only(ext, flag, 'external apps');
@@ -473,6 +479,7 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
   setValue('account-deleted', 'accountDeleted');
   setValue('export', 'export');
   setValue('key-return', 'keyReturn');
+  setValue('direct-return', 'directReturn');
   setList('scope', 'scopes');
   for (const [flag, trusted] of [
     ['trusted', true],
@@ -490,7 +497,10 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
     if (args.switches.has(flag)) {
       only(!box, flag, 'hosted apps and external apps');
       if (direct) next.directSignIn = true;
-      else Reflect.deleteProperty(next, 'directSignIn');
+      else {
+        Reflect.deleteProperty(next, 'directSignIn');
+        Reflect.deleteProperty(next, 'directReturn');
+      }
       changed.push(flag);
     }
   }

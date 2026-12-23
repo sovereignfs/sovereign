@@ -8,9 +8,10 @@ import {
   type LinkOutcome,
   type SessionRow,
 } from '@sovereignfs/ui';
-import { changePassword, linkToSovereign } from '@sovereignfs/auth/client';
+import { changeDirectPassword, changePassword, linkToSovereign } from '@sovereignfs/auth/client';
 import { newPasswordProblem, type PasswordPolicy } from '@sovereignfs/auth';
-import { authClient, deriveForSignIn } from '@/lib/sign-in-client';
+import { afterDirectSignIn, newPasswordWayIn } from '@/lib/after-sign-in';
+import { authClient, deriveForCore, deriveForSignIn, directClient } from '@/lib/sign-in-client';
 import { endOtherSessionsAction, endSessionAction } from './actions';
 
 /** Changing the password: both are sent as sign-in values made with the account's address, and every other session ends. */
@@ -40,6 +41,55 @@ export function Password({ address, policy }: { address: string; policy: Passwor
       done={done}
       pending={pending}
       onSubmit={(v) => void onSubmit(v)}
+    />
+  );
+}
+
+/** Changing the instance's password, for someone who signed in on this app's own page: every other session of theirs ends, in every app. */
+export function CorePassword({
+  address,
+  policy,
+  instance,
+  clientId,
+}: {
+  address: string;
+  policy: PasswordPolicy;
+  instance: string;
+  clientId: string;
+}) {
+  const [error, setError] = useState<string | undefined>();
+  const [done, setDone] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(values: { current: string; next: string }) {
+    setError(undefined);
+    setDone(false);
+    const problem = newPasswordProblem(values.next, undefined, policy);
+    if (problem) return setError(problem);
+    setPending(true);
+    const result = await changeDirectPassword(
+      directClient,
+      deriveForCore,
+      { ...values, address },
+      newPasswordWayIn(clientId),
+    );
+    if (result.outcome === 'changed') {
+      // The session is new, and so is what opens this page's keys. A kit still to be kept is asked for at the next sign-in.
+      await afterDirectSignIn({ secret: result.secret, clientId, instance, done: () => undefined });
+      setDone(true);
+    } else if (result.outcome === 'refused') setError(result.message);
+    else if (result.outcome === 'sign-in-again')
+      setError('Sign out and in again first, then change your password within five minutes.');
+    else setError(`Change your password on ${instance}’s own page.`);
+    setPending(false);
+  }
+
+  return (
+    <ChangePasswordForm
+      error={error}
+      done={done}
+      pending={pending}
+      onSubmit={(values) => void onSubmit(values)}
     />
   );
 }

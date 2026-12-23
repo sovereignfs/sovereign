@@ -59,7 +59,6 @@ export default async function SignInPage({
           <DirectPanel
             returnTo={returnTo}
             instance={instance}
-            core={ways.core ?? ''}
             clientId={required('__PREFIX___CORE_CLIENT_ID')}
             problem={error}
           />

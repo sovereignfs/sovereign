@@ -244,6 +244,16 @@ describe('manifest 6', () => {
     });
   });
 
+  it('takes a page for emailed links only beside direct', () => {
+    expect(problemsOf(manifest6Of({ directReturn: '/sign-in/link' }))).toEqual([]);
+    expect(
+      problemsOf(manifest6Of({ directReturn: 'https://evil.example' })).length,
+    ).toBeGreaterThan(0);
+    const alone = manifest6Of({ directReturn: '/sign-in/link' });
+    Reflect.deleteProperty(alone.signIn, 'direct');
+    expect(problemsOf(alone).length).toBeGreaterThan(0);
+  });
+
   it('takes direct only from version 6, and only as true or false', () => {
     expect(validate({ ...manifest6Of(), manifest: 5 }).ok).toBe(false);
     expect(problemsOf(manifest6Of({ direct: 'yes' })).length).toBeGreaterThan(0);

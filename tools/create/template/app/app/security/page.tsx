@@ -1,8 +1,10 @@
 import { listSessions } from '@sovereignfs/auth/server';
 import { requireSignedIn } from '@/lib/session';
+import { required } from '@/lib/config';
+import { directOptions } from '@/lib/direct';
 import { signIn, signInSettings, waysIn } from '@/lib/sign-in';
 import { ButtonLink, PageHeader } from '../ui';
-import { LinkSovereign, Password, Sessions } from './panels';
+import { CorePassword, LinkSovereign, Password, Sessions } from './panels';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +26,8 @@ export default async function SecurityPage({
   const linked = accounts.some((account) => account.providerId === 'sovereign');
   const link = (await searchParams).link;
   const outcome = OUTCOMES.find((each) => each === link);
+  // The password is the instance's, changed here only by an app with its own sign-in page (auth.md §8.3).
+  const direct = waysIn().direct && linked && !hasPassword ? await directOptions() : undefined;
   const sessions = await listSessions(database, session.user.id, session.session.id);
   return (
     <main>
@@ -37,6 +41,14 @@ export default async function SecurityPage({
       />
       {hasPassword ? (
         <Password address={session.user.email} policy={signInSettings().passwordPolicy} />
+      ) : null}
+      {direct ? (
+        <CorePassword
+          address={session.user.email}
+          policy={direct.options.passwordPolicy}
+          instance={direct.instance}
+          clientId={required('__PREFIX___CORE_CLIENT_ID')}
+        />
       ) : null}
       {/* An account of the app's own may also sign in through core, once linked by the person (auth.md §8.2). */}
       {waysIn().core && hasPassword ? (

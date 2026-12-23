@@ -123,7 +123,7 @@ export function appPackageJson(
 const askingDirect = (manifest: string) =>
   manifest
     .replace(/"manifest": \d+/, '"manifest": 6')
-    .replace(/("signIn": \{\n)( +)/, '$1$2"direct": true,\n$2');
+    .replace(/("signIn": \{\n)( +)/, '$1$2"direct": true,\n$2"directReturn": "/sign-in/link",\n$2');
 
 /** Writes the files of an app into `target`, which must be empty or absent, and returns what it wrote. */
 export async function writeApp(

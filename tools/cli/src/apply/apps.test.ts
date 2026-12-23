@@ -58,7 +58,7 @@ describe('what a hosted app is registered as', () => {
   it('is allowed its own sign-in page only when it asks, the operator said yes and the core can', () => {
     const asks = manifest({
       manifest: 6,
-      signIn: { redirect: ['/cb'], scopes: ['openid'], direct: true },
+      signIn: { redirect: ['/cb'], scopes: ['openid'], direct: true, directReturn: '/link' },
     });
     const yes = { ...app, directSignIn: true };
     const at = (version: string) => ({ ...suite, core: { version } });
@@ -76,6 +76,9 @@ describe('what a hosted app is registered as', () => {
         internalCa: false,
       });
       expect(env.NOTES_CORE_DIRECT).toBe(registered ? 'true' : undefined);
+      expect(flags(hostedClient(world, 'notes', one, its))['--direct-return']).toEqual(
+        registered ? ['https://notes.sovereign.local/link'] : undefined,
+      );
       return registered;
     };
     expect(told(CORE_SIGNS_IN_DIRECTLY, yes, asks)).toBe(true);

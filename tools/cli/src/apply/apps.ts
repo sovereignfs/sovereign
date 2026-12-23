@@ -118,7 +118,14 @@ export function hostedClient(
     // A hosted app is the operator's own: people are not asked about it, and it may ask for roles (contracts/app-manifest.md §2.1).
     '--trusted',
     // Its own sign-in page, only with the operator's yes (contracts/app-manifest.md §5.5).
-    ...(signsInDirectly(suite, app, manifest) ? ['--direct-sign-in'] : []),
+    ...(signsInDirectly(suite, app, manifest)
+      ? [
+          '--direct-sign-in',
+          ...(signIn.directReturn
+            ? ['--direct-return', absolute(suite, name, signIn.directReturn)]
+            : []),
+        ]
+      : []),
     '--launch-url',
     launchUrl,
     ...(description ? ['--description', description] : []),
@@ -156,7 +163,7 @@ export function externalClient(app: ExternalApp, coreVersion?: string): string[]
       ? ['--keep-core-session']
       : []),
     ...(app.directSignIn && coreVersion !== undefined && gte(coreVersion, CORE_SIGNS_IN_DIRECTLY)
-      ? ['--direct-sign-in']
+      ? ['--direct-sign-in', ...(app.directReturn ? ['--direct-return', app.directReturn] : [])]
       : []),
     ...(launcher.launchUrl ? ['--launch-url', launcher.launchUrl] : []),
     ...(launcher.description ? ['--description', launcher.description] : []),

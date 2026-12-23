@@ -11,6 +11,8 @@ export type SignIn = {
   export?: string;
   /** Manifest 6 only: the app can show its own sign-in page for core's accounts, if the operator allows it (core-app §3.6.7). */
   direct?: boolean;
+  /** Manifest 6 only: its page that core's emailed links lead to, for an app with its own sign-in page. */
+  directReturn?: string;
   scopes: string[];
 };
 

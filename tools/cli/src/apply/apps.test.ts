@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { manifestOf } from '../testing/world.js';
 import type { ExternalApp, HostedApp, Manifest, Suite } from '../suite/types.js';
+import { CORE_SIGNS_IN_DIRECTLY } from '../suite/apps.js';
+import { appEnvironment } from './render.js';
 import { CORE_KEEPS_SESSION, databaseOf, externalClient, hostedClient } from './apps.js';
 
 const suite: Suite = {
@@ -51,6 +53,35 @@ describe('what a hosted app is registered as', () => {
       ),
     );
     expect(args['--account-deleted']).toEqual(['https://notes.sovereign.local/gone']);
+  });
+
+  it('is allowed its own sign-in page only when it asks, the operator said yes and the core can', () => {
+    const asks = manifest({
+      manifest: 6,
+      signIn: { redirect: ['/cb'], scopes: ['openid'], direct: true },
+    });
+    const yes = { ...app, directSignIn: true };
+    const at = (version: string) => ({ ...suite, core: { version } });
+    const told = (version: string, one: HostedApp, its: Manifest) => {
+      const world = { ...at(version), apps: { notes: one } };
+      const registered = '--direct-sign-in' in flags(hostedClient(world, 'notes', one, its));
+      const env = appEnvironment({
+        name: 'notes',
+        suite: world,
+        image: 'i',
+        manifest: its,
+        clientId: 'c',
+        stateDir: '/s',
+        secrets: {},
+        internalCa: false,
+      });
+      expect(env.NOTES_CORE_DIRECT).toBe(registered ? 'true' : undefined);
+      return registered;
+    };
+    expect(told(CORE_SIGNS_IN_DIRECTLY, yes, asks)).toBe(true);
+    expect(told(CORE_SIGNS_IN_DIRECTLY, app, asks)).toBe(false);
+    expect(told(CORE_SIGNS_IN_DIRECTLY, yes, manifest())).toBe(false);
+    expect(told('0.151.1', yes, asks)).toBe(false);
   });
 
   it('gives core the key return address a manifest 4 names, and none without one', () => {

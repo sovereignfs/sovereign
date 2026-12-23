@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { normalise } from '../normalise';
 import { validate } from '../validate';
 import { manifest2Of, manifestOf } from './helpers';
 
@@ -223,5 +224,28 @@ describe('manifest 5', () => {
     ['a way up', '/a/../export'],
   ])('refuses an export path with %s', (_, path) => {
     expect(problemsOf(manifest5Of({ export: path })).length).toBeGreaterThan(0);
+  });
+});
+
+describe('manifest 6', () => {
+  const manifest6Of = (signIn: Record<string, unknown> = {}) => {
+    const base = manifest2Of() as { signIn: Record<string, unknown> };
+    return { ...base, manifest: 6, signIn: { ...base.signIn, direct: true, ...signIn } };
+  };
+
+  it('accepts direct in signIn, and an encryption beside it', () => {
+    expect(problemsOf(manifest6Of())).toEqual([]);
+    expect(problemsOf(manifest6Of({ direct: false }))).toEqual([]);
+    const encrypted = { ...manifest6Of(), encryption: { return: '/keys' } };
+    expect(problemsOf(encrypted)).toEqual([]);
+    expect(normalise(encrypted as never)).toMatchObject({
+      encryption: { return: '/keys' },
+      signIn: { direct: true },
+    });
+  });
+
+  it('takes direct only from version 6, and only as true or false', () => {
+    expect(validate({ ...manifest6Of(), manifest: 5 }).ok).toBe(false);
+    expect(problemsOf(manifest6Of({ direct: 'yes' })).length).toBeGreaterThan(0);
   });
 });

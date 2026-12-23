@@ -37,6 +37,7 @@ export function reservedForApp(prefix: string, generate: readonly string[] = [])
     `${prefix}_CORE_URL`,
     `${prefix}_CORE_CLIENT_ID`,
     `${prefix}_CORE_CLIENT_SECRET`,
+    `${prefix}_CORE_DIRECT`,
     `${prefix}_DB_DIALECT`,
     `${prefix}_POSTGRES_URL`,
     `${prefix}_POSTGRES_DIRECT_URL`,

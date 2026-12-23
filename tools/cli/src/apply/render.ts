@@ -22,6 +22,7 @@ import {
   type Manifest,
   type Suite,
 } from '../suite/types.js';
+import { signsInDirectly } from '../suite/apps.js';
 import { containerHost, parsePublish, targetOf } from '../suite/container.js';
 import {
   CA_DIR_IN_CONTAINER,
@@ -461,6 +462,8 @@ export function appEnvironment(input: AppInput): Record<string, string> {
   if (clientId !== undefined) {
     env[`${prefix}_CORE_URL`] = `https://${suite.domain}`;
     env[`${prefix}_CORE_CLIENT_ID`] = clientId;
+    if (app && isHosted(app) && signsInDirectly(suite, app, manifest))
+      env[`${prefix}_CORE_DIRECT`] = 'true';
   }
   if (keepsFiles(manifest)) {
     // The instance's defaults, under what the operator set (RFC 0004 §5); the driver and the folder are the instance's.

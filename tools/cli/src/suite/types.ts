@@ -14,6 +14,8 @@ export type HostedApp = {
   /** Its connection pool size, instead of `database.connections.app` (contracts/suite.md §1.3). */
   connections?: number;
   env?: Record<string, string>;
+  /** The operator's yes to the app showing its own sign-in page, which its manifest asks for (`signIn.direct`, core-app §3.6.7). */
+  directSignIn?: boolean;
   launcher?: Launcher;
 };
 
@@ -32,6 +34,8 @@ export type ExternalApp = {
   scopes?: string[];
   type?: 'confidential' | 'public';
   trusted?: boolean;
+  /** It may show its own sign-in page for core's accounts (core-app §3.6.7): only a trusted, confidential app. */
+  directSignIn?: boolean;
   launcher?: Launcher;
 };
 

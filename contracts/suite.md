@@ -220,14 +220,15 @@ A map from an app's name to what it is. A name:
 
 A **hosted app**:
 
-| Field         | Required | Meaning                                                                                                                                                                                                      |
-| ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `image`       | yes      | The image, with a tag or digest. Never `latest`, and never with no tag                                                                                                                                       |
-| `connections` | no       | Its connection pool size (§1.3), instead of `database.connections.app`                                                                                                                                       |
-| `manifest`    | no       | An `https` address of its manifest, for an image with no label                                                                                                                                               |
-| `source`      | no       | The GitHub repository the image was found from (`https://github.com/OWNER/REPO`), written by `sv app add --git`, which `sv app upgrade` follows. Not built yet                                               |
-| `env`         | no       | Other settings for the app. Names begin with the manifest's variable prefix, and values are strings. Holds to §1.2's rule on secrets, and MUST NOT set what [`app-manifest.md`](app-manifest.md) §3 provides |
-| `launcher`    | no       | Changes to its launcher entry (below)                                                                                                                                                                        |
+| Field          | Required | Meaning                                                                                                                                                                                                      |
+| -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `image`        | yes      | The image, with a tag or digest. Never `latest`, and never with no tag                                                                                                                                       |
+| `connections`  | no       | Its connection pool size (§1.3), instead of `database.connections.app`                                                                                                                                       |
+| `manifest`     | no       | An `https` address of its manifest, for an image with no label                                                                                                                                               |
+| `source`       | no       | The GitHub repository the image was found from (`https://github.com/OWNER/REPO`), written by `sv app add --git`, which `sv app upgrade` follows. Not built yet                                               |
+| `env`          | no       | Other settings for the app. Names begin with the manifest's variable prefix, and values are strings. Holds to §1.2's rule on secrets, and MUST NOT set what [`app-manifest.md`](app-manifest.md) §3 provides |
+| `directSignIn` | no       | `true` when the operator allows the app its own sign-in page for core's accounts, which its manifest must ask for ([`app-manifest.md`](app-manifest.md) §5.5). Default `false`                               |
+| `launcher`     | no       | Changes to its launcher entry (below)                                                                                                                                                                        |
 
 A hosted app's trust, addresses and scopes are not here: they come from the manifest and its name. An app whose manifest has no `signIn`
 has none of them, no client at core and no launcher entry ([`app-manifest.md`](app-manifest.md) §2.3), and `launcher` is refused for it.
@@ -244,20 +245,21 @@ Signing out of an external app ends that app's session and leaves the person's c
 registers it with `--keep-core-session` on a core of 0.119.0 or later, and on an older one leaves it as it was. A hosted app
 signs the person out of core too, as signing out of core does.
 
-| Field            | Required | Meaning                                                                                                                        |
-| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `external`       | yes      | `true`                                                                                                                         |
-| `name`           | yes      | The name people see                                                                                                            |
-| `redirect`       | yes      | Sign-in addresses, at least one. `https`, matched exactly                                                                      |
-| `postLogout`     | no       | Addresses core may return a person to after sign-out                                                                           |
-| `backChannel`    | no       | The address core posts a logout notice to                                                                                      |
-| `accountDeleted` | no       | The address core tells when a person who used the app deleted their account (core-app §4.5)                                    |
-| `export`         | no       | The address core asks for a person's part of their export (core-app §4.7.2)                                                    |
-| `keyReturn`      | no       | Where core's key release returns a person with the app's key. Set, the app may use encryption and holds `keys` (core-app §5.6) |
-| `scopes`         | no       | What it may ask for. Default `openid`, `profile`, `email`                                                                      |
-| `type`           | no       | `confidential` (the default) or `public`. It cannot change afterwards                                                          |
-| `trusted`        | no       | Default `false`. `roles` needs `true`                                                                                          |
-| `launcher`       | no       | Its launcher entry (below)                                                                                                     |
+| Field            | Required | Meaning                                                                                                                                    |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `external`       | yes      | `true`                                                                                                                                     |
+| `name`           | yes      | The name people see                                                                                                                        |
+| `redirect`       | yes      | Sign-in addresses, at least one. `https`, matched exactly                                                                                  |
+| `postLogout`     | no       | Addresses core may return a person to after sign-out                                                                                       |
+| `backChannel`    | no       | The address core posts a logout notice to                                                                                                  |
+| `accountDeleted` | no       | The address core tells when a person who used the app deleted their account (core-app §4.5)                                                |
+| `export`         | no       | The address core asks for a person's part of their export (core-app §4.7.2)                                                                |
+| `keyReturn`      | no       | Where core's key release returns a person with the app's key. Set, the app may use encryption and holds `keys` (core-app §5.6)             |
+| `scopes`         | no       | What it may ask for. Default `openid`, `profile`, `email`                                                                                  |
+| `type`           | no       | `confidential` (the default) or `public`. It cannot change afterwards                                                                      |
+| `trusted`        | no       | Default `false`. `roles` needs `true`                                                                                                      |
+| `directSignIn`   | no       | `true` lets it show its own sign-in page for core's accounts (core-app §3.6.7). Default `false`. Needs `trusted`, and never a `public` app |
+| `launcher`       | no       | Its launcher entry (below)                                                                                                                 |
 
 A `launcher`: `description`, `icon` and `launchUrl` are text, and `show` is true or false. An address follows
 [core-app §3.7.3](../docs/specs/core-app.md).

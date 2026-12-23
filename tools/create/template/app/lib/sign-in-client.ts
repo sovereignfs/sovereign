@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  directSignInClient,
   saltReader,
   SIGN_IN_CLIENT,
   SIGN_IN_USER_FIELDS,
@@ -20,3 +21,7 @@ export const authClient = createAuthClient({
 export const { deriveForSignIn, signInValue } = signInDerivation(
   saltReader('/api/sign-in-salt', 'vaultId'),
 );
+
+/** For core's accounts on this app's own page (auth.md §8.3): the calls, and the sign-in value made with core's salt and not the app's. */
+export const directClient = directSignInClient();
+export const { deriveForSignIn: deriveForCore } = signInDerivation(directClient.readSalt);

@@ -101,12 +101,20 @@ async function main(): Promise<number> {
         packageManager = answer === '' ? DEFAULT_PACKAGE_MANAGER : parsePackageManager(answer);
       }
       await createApp(
-        { dir, port, encryption: request.encryption, packageManager },
+        {
+          dir,
+          port,
+          encryption: request.encryption,
+          directSignIn: request.directSignIn,
+          packageManager,
+        },
         io,
         exec,
         process.cwd(),
       );
     } else {
+      if (request.directSignIn)
+        throw new CreateError('--direct-sign-in is for an app.', 2, 'Make an app with it instead.');
       if (request.encryption)
         throw new CreateError('--encryption is for an app.', 2, 'Make an app with it instead.');
       if (request.packageManager !== undefined)

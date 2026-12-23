@@ -136,6 +136,11 @@ way in, the sign-in page sends a person straight on to it. Without a core addres
 instance hosting the app gives it a core address, so there it signs people in through core. Signing out of an app an instance hosts
 signs out of core too.
 
+`__PREFIX___CORE_DIRECT=true` shows this app's own sign-in page for the instance's accounts, with no redirect (`app/sign-in/direct-panel.tsx`).
+An instance sets it only when the manifest asks (`"manifest": 6` and `"direct": true` in `signIn`, which `--direct-sign-in` writes) and
+its operator agrees. Whoever controls such a page can reach everything in a person's account, so keep its scripts your own. Without it
+the app works through core's pages.
+
 An app made with `--encryption` signs in through core only, on the same package, which serves the key secret its pages keep the keys
 with; it keeps everything of a person under the `sub` core knows them by (`ENCRYPTION.md`).
 

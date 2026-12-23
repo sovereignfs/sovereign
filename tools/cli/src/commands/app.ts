@@ -8,7 +8,7 @@ import { readManifest } from '../manifest.js';
 import { SuiteFile, readLock, writeLock } from '../suite/files.js';
 import { refreshedLock } from '../suite/lock.js';
 import { RESERVED_APP_NAMES } from '../suite/names.js';
-import { appEnvProblems } from '../suite/apps.js';
+import { appEnvProblems, asksDirect } from '../suite/apps.js';
 import { containerHost } from '../suite/container.js';
 import {
   canPool,
@@ -49,7 +49,13 @@ function checkName(name: string, suite: Suite): void {
 }
 
 const KIND = {
-  'add-hosted': { image: 'value', manifest: 'value', env: 'list', yes: 'switch' },
+  'add-hosted': {
+    image: 'value',
+    manifest: 'value',
+    env: 'list',
+    'direct-sign-in': 'switch',
+    yes: 'switch',
+  },
   'add-container': {
     container: 'switch',
     image: 'value',
@@ -73,6 +79,7 @@ const KIND = {
     scope: 'list',
     public: 'switch',
     trusted: 'switch',
+    'direct-sign-in': 'switch',
     yes: 'switch',
   },
 } as const;
@@ -159,6 +166,7 @@ async function add(ctx: Context, argv: string[]): Promise<void> {
       ...(args.lists.has('scope') ? { scopes: args.lists.get('scope') as string[] } : {}),
       ...(args.switches.has('public') ? { type: 'public' as const } : {}),
       ...(args.switches.has('trusted') ? { trusted: true } : {}),
+      ...(args.switches.has('direct-sign-in') ? { directSignIn: true } : {}),
     };
     await commit(ctx, file, setApp(file, name, app));
     ctx.io.err(`Added ${name} as an external app: it gets a sign-in and nothing else.`);
@@ -239,9 +247,34 @@ async function add(ctx: Context, argv: string[]): Promise<void> {
           : 'It gets its own database, and needs a session, so it connects to the server itself.'
     }`,
   );
+  if (asksDirect(manifest)) {
+    if (await allowDirect(ctx, name, args)) app.directSignIn = true;
+    else ctx.io.err('  People will sign in to it on core’s page.');
+  } else if (args.switches.has('direct-sign-in')) {
+    throw new Refused(
+      `${name} does not ask to show its own sign-in page, so it cannot be allowed one.`,
+    );
+  }
   await confirm(ctx.io, `Add ${name}?`, args.switches.has('yes'));
   await commit(ctx, file, setApp(file, name, app));
   ctx.io.err(`Added ${name}. Run sv push and sv deploy to start it.`);
+}
+
+/**
+ * The operator's answer to an app that asks to show its own sign-in page (contracts/app-manifest.md §5.5). `--yes` agrees to adding the
+ * app and not to this: without `--direct-sign-in` or a person to ask, it is no.
+ */
+async function allowDirect(ctx: Context, name: string, args: Parsed): Promise<boolean> {
+  ctx.io.err(
+    `  It asks to show its own sign-in page. People would type their Sovereign password into ${name}, so whoever controls ${name} could reach everything in their accounts, not only in this app.`,
+  );
+  if (args.switches.has('direct-sign-in')) return true;
+  if (!ctx.io.interactive || args.switches.has('yes')) {
+    ctx.io.err('  Not allowed: pass --direct-sign-in to allow it.');
+    return false;
+  }
+  const answer = await ctx.io.ask('Allow it its own sign-in page? (yes/no)', 'no');
+  return ['y', 'yes'].includes(answer.toLowerCase());
 }
 
 /** The port a flag gives, as a whole number the server can listen on. */
@@ -308,6 +341,8 @@ const UPDATE = {
   scope: 'list',
   trusted: 'switch',
   untrusted: 'switch',
+  'direct-sign-in': 'switch',
+  'core-sign-in': 'switch',
   description: 'value',
   icon: 'value',
   'launch-url': 'value',
@@ -445,6 +480,17 @@ async function update(ctx: Context, argv: string[]): Promise<void> {
   ] as const) {
     if (args.switches.has(flag)) {
       next.trusted = trusted;
+      changed.push(flag);
+    }
+  }
+  for (const [flag, direct] of [
+    ['direct-sign-in', true],
+    ['core-sign-in', false],
+  ] as const) {
+    if (args.switches.has(flag)) {
+      only(!box, flag, 'hosted apps and external apps');
+      if (direct) next.directSignIn = true;
+      else Reflect.deleteProperty(next, 'directSignIn');
       changed.push(flag);
     }
   }

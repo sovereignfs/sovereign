@@ -136,6 +136,8 @@ The port is written once, in `sovereign.manifest.json`; everything else reads it
   second, what the app holds of a person outlives their account.
 - **`export`** (manifest 5): have it if the app holds anything of people. Core asks it for a person's part when they download their data
   from core; without it, their download says the app's part is missing (§8).
+- **`signIn.direct`** (manifest 6): `true` only if the app has its own sign-in page for core's accounts. The operator is asked, and told what it risks; without
+  their yes the app must still work, through core's pages (`docs/specs/auth.md` §8.3).
 - **`database`**: `true` gives a PostgreSQL database and role. `{ "pooling": "transaction" }` only if every statement is safe on any
   pooled connection (no advisory lock, `SET`, `LISTEN`, temporary table or named prepared statement).
 - **`generate`**: secrets the server makes once and keeps. An app with sessions generates `<PREFIX>_AUTH_SECRET`; one that stores
@@ -154,7 +156,7 @@ toolkit would refuse.
 Under its prefix ([`app-manifest.md`](../contracts/app-manifest.md) §3). A secret may arrive as `NAME` or as `NAME_FILE`, so the app
 reads both:
 
-`PORT` · `<P>_URL` · with `signIn`: `<P>_CORE_URL`, `<P>_CORE_CLIENT_ID`, `<P>_CORE_CLIENT_SECRET` · with `database`: `<P>_DB_DIALECT`
+`PORT` · `<P>_URL` · with `signIn`: `<P>_CORE_URL`, `<P>_CORE_CLIENT_ID`, `<P>_CORE_CLIENT_SECRET`, `<P>_CORE_DIRECT` when allowed · with `database`: `<P>_DB_DIALECT`
 (`postgres`), `<P>_POSTGRES_URL`, `<P>_POSTGRES_DIRECT_URL`, `<P>_POSTGRES_POOL_MAX` · each name in `generate`.
 
 Anything else is the operator's, in `suite.yml` (`apps.<name>.env`) or `secrets.age.yml`.

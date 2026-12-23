@@ -260,10 +260,13 @@ Each command MUST state what it changed, and MUST exit as §11 says.
 - A manifest with no `signIn` is added with no scopes to show and no client: `sv app add` MUST say that the app is hosted without sign-in
   through core and has no launcher entry, and MUST refuse `launcher` settings for it (`sv app update`).
 - `sv app add NAME --external` MUST take `--name`, at least one `--redirect`, and MAY take `--post-logout`, `--back-channel`,
-  `--account-deleted`, `--export`, `--key-return`, `--scope`, `--public` and `--trusted`; `sv app update` changes each of them. An external app is untrusted unless `--trusted` is given.
+  `--account-deleted`, `--export`, `--key-return`, `--scope`, `--public`, `--trusted` and `--direct-sign-in`; `sv app update` changes each of them. An external app is untrusted unless `--trusted` is given.
 - `sv app add` and `sv app upgrade` MUST say whether an app can be pooled: what its manifest says in `database.pooling`
   (`contracts/app-manifest.md` §2.2), or that it needs a session, and that an app with no database has nothing to pool. They never decide it
   from anything but the manifest.
+- For an app that asks to show its own sign-in page (`signIn.direct`, `contracts/app-manifest.md` §5.5), `sv app add` MUST say that whoever controls the app could reach everything
+  in a person's account, and ask. `--direct-sign-in` answers yes; `--yes` does not, and with nobody to ask the answer is no. `sv app update NAME --direct-sign-in` and
+  `--core-sign-in` change it. It is refused for an app that does not ask.
 - A hosted app's scopes come from its manifest and MUST be shown to the operator when it is added. A scope outside the
   manifest cannot be given to it.
 - `sv app add NAME --container` MUST take `--image` and `--port`, and MAY take `--host`, `--health PATH`, `--volume`, `--publish` and

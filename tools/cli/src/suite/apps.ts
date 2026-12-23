@@ -1,4 +1,5 @@
 import { secretsOf, variablePrefix } from '@sovereignfs/manifest';
+import { gte } from 'semver';
 import { readManifest } from '../manifest.js';
 import type { Context } from '../context.js';
 import { Refused } from '../errors.js';
@@ -27,6 +28,10 @@ export async function manifestOf(
   );
 }
 
+/** Whether an app asks to show its own sign-in page for core's accounts (contracts/app-manifest.md §5.5). */
+export const asksDirect = (manifest: Pick<Manifest, 'signIn'>): boolean =>
+  manifest.signIn?.direct === true;
+
 /** What an app's `env` may and may not hold, given its manifest (contracts/suite.md §1.7, contracts/app-manifest.md §3). */
 export function appEnvProblems(name: string, app: HostedApp, manifest: Manifest): Problem[] {
   const problems: Problem[] = [];
@@ -36,6 +41,13 @@ export function appEnvProblems(name: string, app: HostedApp, manifest: Manifest)
     problems.push({
       at: `apps.${name}.launcher`,
       message: 'cannot be set: the app’s manifest has no signIn, so it has no launcher entry',
+    });
+  }
+  if (app.directSignIn && !asksDirect(manifest)) {
+    problems.push({
+      at: `apps.${name}.directSignIn`,
+      message:
+        'cannot be true: the app’s manifest does not ask to show its own sign-in page (signIn.direct)',
     });
   }
   for (const variable of Object.keys(app.env ?? {})) {
@@ -64,3 +76,19 @@ export function appEnvProblems(name: string, app: HostedApp, manifest: Manifest)
   }
   return problems;
 }
+
+/**
+ * The first core with direct sign-in (core-app §3.6.7). An older one refuses the option, so neither it nor the app is told: the app
+ * signs people in through core's pages, as it must be able to.
+ */
+export const CORE_SIGNS_IN_DIRECTLY = '0.152.0';
+
+/** Whether a hosted app shows its own sign-in page here: its manifest asks, the operator said yes, and the suite's core can. */
+export const signsInDirectly = (
+  suite: Pick<Suite, 'core'>,
+  app: Pick<HostedApp, 'directSignIn'>,
+  manifest: Pick<Manifest, 'signIn'>,
+): boolean =>
+  app.directSignIn === true &&
+  asksDirect(manifest) &&
+  gte(suite.core.version, CORE_SIGNS_IN_DIRECTLY);

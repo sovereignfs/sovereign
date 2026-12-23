@@ -130,6 +130,11 @@ describe('every method of the capabilities (sdk §8) is checked against the cont
       'dismissAllNotifications',
       'sendEmail',
       'logActivity',
+      // `app.signIn`, tried through `auth.directSignIn` in direct.test.ts, against the contract too.
+      'startDirectSignIn',
+      'continueDirectSignIn',
+      'checkDirectSession',
+      'endDirectSession',
     ];
     expect(servedOperationIds()).toEqual([...covered].sort());
   });

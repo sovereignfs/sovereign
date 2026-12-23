@@ -211,6 +211,17 @@ export type FakeCore = {
   ): Promise<string>;
   /** A signed export request, as core sends to an app's export address for a person's export (core-app §4.7.2). */
   exportRequestToken(who: { sub: string }, options?: { wrong?: WrongLogoutToken }): Promise<string>;
+  /**
+   * Lets a person sign in from the app's own page (sdk §9.10, core-app §3.6.7): their address is the one `addPerson` was given, and
+   * `signInValue` the value the page derives. `secondStep` is the code that is right for them, and asks for one; `continueOnCore` is an
+   * operator's answer, or that of anyone with something to do on core's own page. Until it is set, every try is `access_denied`.
+   */
+  setSignIn(
+    sub: string,
+    how: { signInValue: string; secondStep?: string; continueOnCore?: boolean },
+  ): void;
+  /** Ends a session opened from the app's own page, as when the person ends it at core: the next check of it says so. */
+  endDirectSession(sid: string): void;
   /** Ends a person's tokens, as core does when their sessions end: the next use of any is refused. */
   revoke(sub: string): void;
   /** Ends every access token but keeps the refresh tokens, so the next call must refresh. */
@@ -276,7 +287,15 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       ? options.api
       : {
           versions: ['v1'],
-          capabilities: ['directory', 'notifications', 'email', 'activity', 'keys', 'apps'],
+          capabilities: [
+            'directory',
+            'notifications',
+            'email',
+            'activity',
+            'keys',
+            'apps',
+            'sign-in',
+          ],
         };
   const appTokens = options.appTokens ?? true;
 
@@ -341,6 +360,16 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     }
   >();
   const sessionOf = new Map<string, string>();
+  /** Signing in from the app's own page: how each person may, what waits for a second step, and the sessions opened. */
+  const waysIn = new Map<
+    string,
+    { signInValue: string; secondStep?: string; continueOnCore?: boolean }
+  >();
+  const continuations = new Map<
+    string,
+    { sub: string; asked: Record<string, string>; until: number }
+  >();
+  const directSessions = new Map<string, { sub: string; scope: string }>();
   let signing: Promise<{ privateKey: CryptoKey; publicJwk: JWK }> | undefined;
   const keys = () =>
     (signing ??= generateKeyPair('EdDSA', { extractable: true }).then(async (pair) => ({
@@ -509,6 +538,88 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     // The request was handled. Whether the answer arrives is what `lost-answer` decides.
     if (failure?.kind === 'lost-answer') return hang(signal);
     return answer;
+  };
+
+  const openDirect = (sub: string, asked: Record<string, string>): Response => {
+    const code = random('code');
+    const sid = random('sid');
+    codes.set(code, {
+      sub,
+      sid,
+      nonce: asked.nonce ?? null,
+      challenge: asked.codeChallenge ?? '',
+      redirectUri: asked.redirectUri ?? '',
+      scope: asked.scope ?? '',
+      roles: [],
+      authTime: now(),
+      used: false,
+    });
+    sessionOf.set(sub, sid);
+    directSessions.set(sid, { sub, scope: asked.scope ?? '' });
+    if (asked.replaces && directSessions.get(asked.replaces)?.sub === sub) {
+      directSessions.delete(asked.replaces);
+    }
+    return json({ outcome: 'signed-in', code });
+  };
+
+  /** The direct sign-in calls (core-app §3.6.7), by the app's ID and secret. */
+  const signInApi = async (request: Request, path: URL): Promise<Response> => {
+    const given = request.headers.get('authorization') ?? '';
+    const expected = `Basic ${btoa(
+      `${encodeURIComponent(credentials.clientId)}:${encodeURIComponent(credentials.clientSecret)}`,
+    )}`;
+    if (given !== expected) {
+      return problem(401, 'invalid_client', 'The app is not recognised.', {
+        'www-authenticate': 'Basic realm="core"',
+      });
+    }
+    if (request.method !== 'POST') return problem(404, 'not_found', 'There is no such route.');
+    const body = (await request.json().catch(() => ({}))) as Record<string, string>;
+    const denied = () => problem(401, 'access_denied', 'That is not right.');
+    if (path.pathname === '/api/v1/sign-in') {
+      const person = [...people.values()].find(
+        ({ email }) => email?.toLowerCase() === body.email?.toLowerCase(),
+      );
+      const way = person && waysIn.get(person.sub);
+      if (!person || !way || way.signInValue !== body.signInValue) return denied();
+      if (person.active === false) {
+        return problem(403, 'account_deactivated', 'This account is deactivated.');
+      }
+      if (way.continueOnCore) return json({ outcome: 'continue-on-core' });
+      if (way.secondStep === undefined) return openDirect(person.sub, body);
+      const continuation = random('step');
+      continuations.set(continuation, { sub: person.sub, asked: body, until: now() + 600_000 });
+      return json({ outcome: 'second-step', continuation, methods: ['totp', 'backup-code'] });
+    }
+    if (path.pathname === '/api/v1/sign-in/second-step') {
+      const waiting = continuations.get(body.continuation ?? '');
+      if (!waiting || waiting.until <= now()) {
+        return problem(401, 'continuation_expired', 'This sign-in took too long.');
+      }
+      if (waysIn.get(waiting.sub)?.secondStep !== body.code) return denied();
+      continuations.delete(body.continuation ?? '');
+      return openDirect(waiting.sub, waiting.asked);
+    }
+    const session = directSessions.get(body.sid ?? '');
+    if (path.pathname === '/api/v1/sign-in/check') {
+      const person = session && people.get(session.sub);
+      if (!session || !person || person.active === false) return json({ live: false });
+      const scopes = session.scope.split(' ');
+      return json({
+        live: true,
+        claims: {
+          sub: person.sub,
+          ...(scopes.includes('profile') ? { name: person.name } : {}),
+          ...(scopes.includes('email') && person.email
+            ? { email: person.email, email_verified: true }
+            : {}),
+        },
+      });
+    }
+    if (path.pathname === '/api/v1/sign-in/end') {
+      return json({ ended: directSessions.delete(body.sid ?? '') });
+    }
+    return problem(404, 'not_found', 'There is no such route.');
   };
 
   const bearer = (request: Request): (Access & { expiresAt: number }) | Response => {
@@ -847,6 +958,10 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       const answer = await emailApi(request);
       return failure?.kind === 'lost-answer' ? hang(signal) : answer;
     }
+    if (path.pathname.startsWith('/api/v1/sign-in')) {
+      const answer = await signInApi(request, path);
+      return failure?.kind === 'lost-answer' ? hang(signal) : answer;
+    }
     if (path.pathname.startsWith('/api/v1/notifications')) {
       const answer = await notificationsApi(request, path);
       return failure?.kind === 'lost-answer' ? hang(signal) : answer;
@@ -1058,7 +1173,20 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     get emailsSent() {
       return [...emails.values()];
     },
+    setSignIn(sub, how) {
+      if (!people.get(sub)?.email) {
+        throw new Error(
+          `the fake core has no person ${sub} with an email address: addPerson first`,
+        );
+      }
+      waysIn.set(sub, how);
+    },
+    endDirectSession(sid) {
+      directSessions.delete(sid);
+    },
     revoke(sub) {
+      for (const [sid, session] of directSessions)
+        if (session.sub === sub) directSessions.delete(sid);
       for (const [token, other] of refreshTokens)
         if (other.sub === sub) refreshTokens.delete(token);
       for (const [token, other] of accessTokens)

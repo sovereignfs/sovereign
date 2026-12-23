@@ -18,9 +18,11 @@ import {
   newKey,
   openAccountSigningKey,
   openAppKey,
+  prepareNewPassword,
   importWrappingKey,
   publicKeyFrom,
   toBase64Url,
+  unlockWithKit,
   unlockWithPassword,
   wrapSecret,
   type AppKeyActions,
@@ -50,7 +52,9 @@ export type KitToKeep = {
 
 export type DirectlyOpened =
   | { readonly state: 'open'; readonly kit?: KitToKeep }
-  /** This password does not open the keys (a reset: the recovery kit will, on core's page), or core did not answer. */
+  /** The password was reset since the keys were made: ask for the recovery kit, and give it to `openWithKit`. */
+  | { readonly state: 'needs-kit' }
+  /** Nothing here opens the keys, or core did not answer. */
   | { readonly state: 'locked' }
   /** The account's signing key is not the one this browser remembers for the person (sdk §9.4). */
   | { readonly state: 'changed' };
@@ -66,6 +70,7 @@ type VaultAnswer = {
     kitConfirmed: boolean;
   } | null;
   waysIn: { way: string; id: string; record: string }[];
+  kit?: string | null;
   app: { appKey: string; identity: string; signature: string } | null;
 };
 
@@ -116,81 +121,139 @@ export function directVault(options: DirectVaultOptions) {
     }
   }
 
+  /** The vault as the shared routines take it: every call goes to the app's server, and nothing outlives the call that made this. */
+  function vaultActions(): AppKeyActions {
+    const once = toBase64Url(newKey());
+    return {
+      async read() {
+        const found = await call<VaultAnswer>();
+        if (!found.ok) return found;
+        const { sub, account, waysIn, kit } = found.value;
+        return {
+          ok: true,
+          value: {
+            sub,
+            waysIn: kit ? [...waysIn, { way: 'kit', id: '', record: kit }] : waysIn,
+            ...(account ? { account } : {}),
+          },
+        };
+      },
+      setUp: (account, [password]) =>
+        change({
+          op: 'set-up',
+          account,
+          password: { id: password?.id, record: password?.record },
+        }),
+      // Only after the kit opened the keys: core takes the earlier passwords' ways away with it, so nothing is left to remove.
+      putWayIn: ({ way, id, record }) =>
+        way === 'password' ? change({ op: 'replace-password', id, record }) : refused(),
+      removeWayIn: () => Promise.resolve({ ok: true, value: true }),
+      sessionSecret: () => Promise.resolve({ ok: true, value: once }),
+      async readApp(clientId) {
+        const found = await call<VaultAnswer>();
+        if (!found.ok) return found;
+        return {
+          ok: true,
+          value: found.value.app ? { clientId, ...found.value.app } : undefined,
+        };
+      },
+      putApp: ({ appKey, identity, signature }) =>
+        change({ op: 'put-app', appKey, identity, signature }),
+    };
+  }
+
+  /** Opens the account key as `unlock` does, and with it the app's own key, which is what is kept. */
+  async function openWith<T extends string>(
+    unlock: (actions: AppKeyActions, memory: KeyStore) => Promise<'open' | T>,
+  ): Promise<Exclude<DirectlyOpened, { state: 'needs-kit' }> | { readonly state: T }> {
+    const session = await sessionSecret();
+    if (!session) return { state: 'locked' };
+
+    // The shared routine keeps the account key in a store: here one in memory, under a secret of this call's alone.
+    const memory = new KeyStore(memoryBackend());
+    const actions = vaultActions();
+    let accountKey: Uint8Array | undefined;
+    let appKey: Uint8Array | undefined;
+    try {
+      const unlocked = await unlock(actions, memory);
+      if (unlocked !== 'open') return { state: unlocked };
+      const read = await actions.read();
+      accountKey = await keptAccountKey(actions, memory);
+      // Whose keys they are is said by core and by the app's own session: both must name one person.
+      if (!read.ok || !read.value.account || !accountKey || read.value.sub !== session.sub)
+        return { state: 'locked' };
+      const { sub, account } = read.value;
+      if (!(await isOurs(accountKey, account, sub))) return { state: 'changed' };
+      const remembered = await backend.get(SIGNER(sub));
+      if (remembered !== undefined && remembered !== account.signingPublic)
+        return { state: 'changed' };
+
+      appKey = await openAppKey(accountKey, sub, account.signingPrivate, options.clientId, actions);
+      if (!appKey) return { state: 'locked' };
+      if (remembered === undefined) await backend.set(SIGNER(sub), account.signingPublic);
+      await new KeyStore(backend).keep(appKey, session.secret);
+      if (account.kitConfirmed) return { state: 'open' };
+      return { state: 'open', kit: await newKit(accountKey, sub) };
+    } catch {
+      return { state: 'locked' };
+    } finally {
+      accountKey?.fill(0);
+      appKey?.fill(0);
+      await memory.forget();
+    }
+  }
+
   return {
     /**
      * After the server accepted a direct sign-in: opens the person's key for this app and keeps it for the session, making their keys
      * the first time. `secret` is what `signInWithPassword` gave. Call it at once: core answers for five minutes.
      */
-    async afterSignIn(secret: WebKey): Promise<DirectlyOpened> {
-      const session = await sessionSecret();
-      if (!session) return { state: 'locked' };
-
-      // The shared routine keeps the account key in a store: here one in memory, under a secret of this call's alone.
-      const once = toBase64Url(newKey());
-      const memory = new KeyStore(memoryBackend());
-      const actions: AppKeyActions = {
-        async read() {
-          const found = await call<VaultAnswer>();
-          if (!found.ok) return found;
-          const { sub, account, waysIn } = found.value;
-          return { ok: true, value: { sub, waysIn, ...(account ? { account } : {}) } };
-        },
-        setUp: (account, [password]) =>
-          change({
-            op: 'set-up',
-            account,
-            password: { id: password?.id, record: password?.record },
-          }),
-        putWayIn: refused,
-        removeWayIn: refused,
-        sessionSecret: () => Promise.resolve({ ok: true, value: once }),
-        async readApp(clientId) {
-          const found = await call<VaultAnswer>();
-          if (!found.ok) return found;
-          return {
-            ok: true,
-            value: found.value.app ? { clientId, ...found.value.app } : undefined,
-          };
-        },
-        putApp: ({ appKey, identity, signature }) =>
-          change({ op: 'put-app', appKey, identity, signature }),
-      };
-
-      let accountKey: Uint8Array | undefined;
-      let appKey: Uint8Array | undefined;
-      try {
-        if ((await unlockWithPassword(secret, actions, memory)) === 'locked')
-          return { state: 'locked' };
+    afterSignIn(secret: WebKey): Promise<DirectlyOpened> {
+      return openWith(async (actions, memory) => {
+        if ((await unlockWithPassword(secret, actions, memory)) !== 'locked') return 'open';
         const read = await actions.read();
-        accountKey = await keptAccountKey(actions, memory);
-        // Whose keys they are is said by core and by the app's own session: both must name one person.
-        if (!read.ok || !read.value.account || !accountKey || read.value.sub !== session.sub)
-          return { state: 'locked' };
-        const { sub, account } = read.value;
-        if (!(await isOurs(accountKey, account, sub))) return { state: 'changed' };
-        const remembered = await backend.get(SIGNER(sub));
-        if (remembered !== undefined && remembered !== account.signingPublic)
-          return { state: 'changed' };
+        return read.ok && read.value.waysIn.some(({ way }) => way === 'kit')
+          ? 'needs-kit'
+          : 'locked';
+      });
+    },
 
-        appKey = await openAppKey(
-          accountKey,
-          sub,
-          account.signingPrivate,
-          options.clientId,
-          actions,
-        );
-        if (!appKey) return { state: 'locked' };
-        if (remembered === undefined) await backend.set(SIGNER(sub), account.signingPublic);
-        await new KeyStore(backend).keep(appKey, session.secret);
-        if (account.kitConfirmed) return { state: 'open' };
-        return { state: 'open', kit: await newKit(accountKey, sub) };
-      } catch {
-        return { state: 'locked' };
-      } finally {
-        accountKey?.fill(0);
-        appKey?.fill(0);
-        await memory.forget();
-      }
+    /**
+     * After a reset, when `afterSignIn` says `needs-kit`: opens the keys with the recovery kit the person typed, and gives the password
+     * they signed in with now (`secret`) its way in, so it opens them from then on. `mistyped` is a kit that is not well formed; `locked`,
+     * one that is not this person's. As `afterSignIn`, within five minutes of signing in.
+     */
+    openWithKit(
+      typed: string,
+      secret: WebKey,
+    ): Promise<Exclude<DirectlyOpened, { state: 'needs-kit' }> | { readonly state: 'mistyped' }> {
+      return openWith(async (actions, memory) => {
+        const unlocked = await unlockWithKit(typed, secret, actions, memory);
+        return unlocked === 'unlocked' ? 'open' : unlocked;
+      });
+    },
+
+    /**
+     * For a change of password: the new password's way into the keys, for core to store as it changes the password. `none` for someone with
+     * no keys; `undefined` when the current password does not open them, or core did not answer, as when five minutes have passed since
+     * signing in: ask the person to sign in again first.
+     */
+    async wayInFor(
+      current: WebKey,
+      next: WebKey,
+    ): Promise<{ id: string; record: string } | 'none' | undefined> {
+      const read = await call<VaultAnswer>();
+      if (!read.ok) return undefined;
+      if (!read.value.account) return 'none';
+      let made: { id: string; record: string } | undefined;
+      await prepareNewPassword(current, next, {
+        ...vaultActions(),
+        putWayIn: ({ id, record }) => {
+          made = { id, record };
+          return Promise.resolve({ ok: true, value: undefined });
+        },
+      });
+      return made;
     },
   };
 

@@ -4,7 +4,9 @@ export type { Session, SessionStore, StoredRecord, User } from './session';
 export type {
   Auth,
   DirectOutcome,
+  DirectPasswordChange,
   DirectSignInOptions,
+  DirectSignUpOptions,
   SignedIn,
   SignInOptions,
   Step,

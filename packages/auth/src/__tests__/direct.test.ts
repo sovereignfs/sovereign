@@ -6,7 +6,16 @@ import { createSovereign } from '@sovereignfs/sdk';
 import { createFakeCore, memorySessionStore } from '@sovereignfs/sdk/testing';
 import { betterAuth } from 'better-auth';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { directSignInClient, signInWithPassword, verifySecondStep } from '../client/index';
+import {
+  changeDirectPassword,
+  directSignInClient,
+  emailedLink,
+  requestPasswordReset,
+  resetPassword,
+  signInWithPassword,
+  signUp,
+  verifySecondStep,
+} from '../client/index';
 import {
   checkWithCore,
   CORE_SIGN_IN_MIGRATIONS_TABLE,
@@ -151,6 +160,8 @@ async function world(options: { localAccounts?: boolean; capabilities?: string[]
       return run();
     };
     return {
+      client,
+      as,
       go,
       cookie,
       answers,
@@ -441,5 +452,128 @@ describe('the session afterwards', () => {
     expect(await checkWithCore({ database: db, sovereign, auth }, sessionId)).toBe('not-direct');
     expect(await endWithCore(db, sovereign, sessionId)).toBe('not-direct');
     expect(await coreSignOutUrl(db, sovereign, sessionId)).toBeDefined();
+  });
+});
+
+describe('an account’s other forms', () => {
+  const NEXT = `svp1.${'A'.repeat(42)}I`;
+  const POLICY = { minLength: 8 } as never;
+  const deriveTo = (value: string) => () => Promise.resolve({ signIn: value, secret: {} as never });
+  const grace = { name: 'Grace', email: 'grace@example.com', password: 'correct horse battery' };
+
+  it('make an account that signs in once its address is verified, with nothing said of who has one', async () => {
+    const { browser, core } = await world();
+    const page = browser();
+    expect((await page.as(() => page.client.options())).signUp).toBe('open');
+    const make = (email: string, extra: Record<string, unknown> = { agreedToTerms: true }) =>
+      page.as(() => signUp(page.client, deriveTo(VALUE), { ...grace, email }, extra));
+    expect((await make(grace.email, {})).outcome).toBe('refused');
+    expect(core.linkToken('verify', grace.email)).toBeUndefined();
+    expect(await make(grace.email)).toEqual({ outcome: 'waiting' });
+    expect(await make(EMAIL)).toEqual({ outcome: 'waiting' });
+    expect((await page.signIn(VALUE, grace.email)).outcome).toBe('unverified');
+    await page.as(() => page.client.sendVerificationEmail({ email: grace.email }));
+    const token = core.linkToken('verify', grace.email) ?? '';
+    expect((await page.as(() => page.client.verifyEmail({ token }))).error).toBeUndefined();
+    expect((await page.as(() => page.client.verifyEmail({ token }))).error?.code).toBe(
+      'INVALID_TOKEN',
+    );
+    expect((await page.signIn(VALUE, grace.email)).outcome).toBe('signed-in');
+  });
+
+  it('say that an invitation is needed, and send the first account to core', async () => {
+    const { browser, core } = await world();
+    const page = browser();
+    const make = () =>
+      page.as(() => signUp(page.client, deriveTo(VALUE), grace, { agreedToTerms: true }));
+    core.setSignUp('invite-only');
+    expect(await make()).toMatchObject({
+      outcome: 'refused',
+      message: expect.stringContaining('invitation'),
+    });
+    core.setSignUp('on-core');
+    expect(await make()).toEqual({ outcome: 'continue-on-core' });
+  });
+
+  it('set a new password from an emailed link, once', async () => {
+    const { browser, core } = await world();
+    const page = browser();
+    const ask = (email: string) =>
+      page.as(() => requestPasswordReset(page.client, { email, redirectTo: '/' }));
+    expect(await ask(EMAIL)).toEqual(await ask('nobody@example.com'));
+    const token = core.linkToken('reset', EMAIL) ?? '';
+    const link = await page.as(() => page.client.resetLink({ token }));
+    expect(link.data).toEqual({ email: EMAIL, hasKeys: false });
+    const set = () =>
+      page.as(() =>
+        resetPassword(page.client, () => Promise.resolve(NEXT), {
+          password: 'another horse',
+          confirm: 'another horse',
+          address: EMAIL,
+          token,
+          policy: POLICY,
+        }),
+      );
+    expect(await set()).toEqual({ outcome: 'done' });
+    expect(await set()).toEqual({ outcome: 'expired' });
+    expect((await page.signIn(VALUE)).outcome).toBe('refused');
+    expect((await page.signIn(NEXT)).outcome).toBe('signed-in');
+  });
+
+  it('change the password into a new session of the app’s, for the person signed in', async () => {
+    const { browser } = await world();
+    const page = browser();
+    const change = (from: string) => {
+      const values = [from, NEXT];
+      return page.as(() =>
+        changeDirectPassword(
+          page.client,
+          () => Promise.resolve({ signIn: values.shift() ?? '', secret: {} as never }),
+          { current: 'a', next: 'b', address: EMAIL },
+        ),
+      );
+    };
+    expect(await change(VALUE)).toEqual({ outcome: 'sign-in-again' });
+    await page.signIn();
+    const before = (await page.session())?.session.id;
+    expect(await change(WRONG)).toMatchObject({
+      outcome: 'refused',
+      message: 'Your current password is not right.',
+    });
+    expect((await change(VALUE)).outcome).toBe('changed');
+    const after = (await page.session())?.session.id;
+    expect(after).toBeTruthy();
+    expect(after).not.toBe(before);
+  });
+
+  it('are refused to another site', async () => {
+    const { browser, core } = await world();
+    const page = browser();
+    for (const route of ['sign-up', 'reset', 'verification', 'password', 'reset/confirm']) {
+      const response = await page.go(`/api/auth/sv/direct/${route}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+        body: JSON.stringify({ email: EMAIL, token: 't', password: VALUE }),
+      });
+      expect(response.status).toBe(403);
+    }
+    expect(core.linkToken('reset', EMAIL)).toBeUndefined();
+  });
+
+  it('take the token out of the address as they read it', () => {
+    const replaced: string[] = [];
+    const at = (hash: string) =>
+      vi.stubGlobal('window', {
+        location: { hash, pathname: '/sign-in/link', search: '' },
+        history: {
+          state: null,
+          replaceState: (_s: unknown, _t: string, to: string) => replaced.push(to),
+        },
+      });
+    at('#reset=a%2Fb');
+    expect(emailedLink()).toEqual({ kind: 'reset', token: 'a/b' });
+    expect(replaced).toEqual(['/sign-in/link']);
+    at('');
+    expect(emailedLink()).toBeUndefined();
   });
 });

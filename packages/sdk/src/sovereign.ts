@@ -63,6 +63,10 @@ export interface KeysApi {
     setUp(body: NonNullable<Request<'setUpMyVault'>>['body']): Promise<Answer<'setUpMyVault'>>;
     keepKit(body: NonNullable<Request<'keepMyKit'>>['body']): Promise<Answer<'keepMyKit'>>;
     putApp(body: NonNullable<Request<'putMyAppKeys'>>['body']): Promise<Answer<'putMyAppKeys'>>;
+    /** After a reset, once the page opened the keys with the recovery kit. */
+    replacePassword(
+      body: NonNullable<Request<'replaceMyPasswordWay'>>['body'],
+    ): Promise<Answer<'replaceMyPasswordWay'>>;
   };
 }
 
@@ -195,6 +199,14 @@ const CAPABILITY: Partial<Record<Name, string>> = {
   continueDirectSignIn: 'sign-in',
   checkDirectSession: 'sign-in',
   endDirectSession: 'sign-in',
+  getDirectSignInOptions: 'sign-in',
+  signUpDirectly: 'sign-in',
+  sendDirectVerification: 'sign-in',
+  confirmDirectVerification: 'sign-in',
+  sendDirectReset: 'sign-in',
+  readDirectResetLink: 'sign-in',
+  confirmDirectReset: 'sign-in',
+  changeDirectPassword: 'sign-in',
 };
 
 /** Calls made with the app's own ID and secret, and no token (core-app §3.6.7). */
@@ -203,6 +215,14 @@ const BY_SECRET = new Set<Name>([
   'continueDirectSignIn',
   'checkDirectSession',
   'endDirectSession',
+  'getDirectSignInOptions',
+  'signUpDirectly',
+  'sendDirectVerification',
+  'confirmDirectVerification',
+  'sendDirectReset',
+  'readDirectResetLink',
+  'confirmDirectReset',
+  'changeDirectPassword',
 ]);
 
 /**
@@ -312,6 +332,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
       setUp: (body) => execute(actor, 'setUpMyVault', { body }),
       keepKit: (body) => execute(actor, 'keepMyKit', { body }),
       putApp: (body) => execute(actor, 'putMyAppKeys', { body }),
+      replacePassword: (body) => execute(actor, 'replaceMyPasswordWay', { body }),
     },
   });
 
@@ -332,6 +353,14 @@ export function createSovereign(options: SovereignOptions): Sovereign {
     secondStep: (body) => execute(undefined, 'continueDirectSignIn', { body }),
     check: (sid) => execute(undefined, 'checkDirectSession', { body: { sid } }),
     end: (sid) => execute(undefined, 'endDirectSession', { body: { sid } }),
+    options: () => execute(undefined, 'getDirectSignInOptions', undefined),
+    signUp: (body) => execute(undefined, 'signUpDirectly', { body }),
+    sendVerification: (body) => execute(undefined, 'sendDirectVerification', { body }),
+    verify: (body) => execute(undefined, 'confirmDirectVerification', { body }),
+    sendReset: (body) => execute(undefined, 'sendDirectReset', { body }),
+    resetLink: (body) => execute(undefined, 'readDirectResetLink', { body }),
+    reset: (body) => execute(undefined, 'confirmDirectReset', { body }),
+    changePassword: (body) => execute(undefined, 'changeDirectPassword', { body }),
   };
 
   return {

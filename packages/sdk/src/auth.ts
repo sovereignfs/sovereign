@@ -104,6 +104,28 @@ export type DirectSignInOptions = {
   device?: { userAgent?: string; ipAddress?: string };
 };
 
+/** An account made on the app's own page (sdk §9.10). */
+export type DirectSignUpOptions = Omit<DirectSignInOptions, 'replaces'> & {
+  name: string;
+  /** The person accepted the instance's terms and privacy policy, whose addresses `directOptions` gives. Refused unless `true`. */
+  agreedToTerms: true;
+  /** The id from an emailed invitation's link. */
+  invite?: string;
+  timezone?: string;
+  locale?: string;
+};
+
+/** A change of password on the app's own page (sdk §9.10). */
+export type DirectPasswordChange = {
+  /** The `sid` of the person's direct session. It ends, with every other of theirs, and the answer is a new one. */
+  sid: string;
+  signInValue: string;
+  newSignInValue: string;
+  /** The new password's way into the person's keys, from `directVault`'s `wayInFor`, for someone who has any. */
+  wayIn?: { id: string; record: string };
+  device?: DirectSignInOptions['device'];
+};
+
 /** What a sign-in from the app's own page came to (sdk §9.10). */
 export type DirectOutcome =
   | ({ outcome: 'signed-in' } & Omit<SignedIn, 'returnTo' | 'setCookies' | 'sid'> & { sid: string })
@@ -276,22 +298,86 @@ export class Auth {
    * password given by mistake never leaves the app. The app must limit its own page by network address: core cannot.
    */
   async directSignIn(options: DirectSignInOptions): Promise<DirectOutcome> {
-    if (!isSignInValue(options.signInValue)) {
-      throw new TypeError(
-        'signInValue must be the value derived from the password in the browser.',
-      );
-    }
+    onlyDerived(options.signInValue);
+    return this.#forACode((code) =>
+      this.#o.direct.start({
+        email: options.email,
+        signInValue: options.signInValue,
+        ...code,
+        ...(options.replaces === undefined ? {} : { replaces: options.replaces }),
+        ...(options.device === undefined ? {} : { device: options.device }),
+      }),
+    );
+  }
+
+  /** What the app's pages need to know to draw an account's forms: who may sign up, whether email works, the password rules, the terms. */
+  directOptions(): ReturnType<DirectCalls['options']> {
+    return this.#o.direct.options();
+  }
+
+  /**
+   * Makes an account from the app's own page. `verify-email` is the answer for a new address and for one that has an account already:
+   * tell the person to look in their inbox. Refused with `sign_up_closed` where the instance needs an invitation for the address.
+   */
+  async directSignUp(
+    options: DirectSignUpOptions,
+  ): Promise<DirectOutcome | { outcome: 'verify-email' }> {
+    onlyDerived(options.signInValue);
+    let waiting = false;
+    const outcome = await this.#forACode(async (code) => {
+      const answer = await this.#o.direct.signUp({ ...options, ...code });
+      waiting = answer.outcome === 'verify-email';
+      return answer.outcome === 'verify-email' ? { outcome: 'continue-on-core' } : answer;
+    });
+    return waiting ? { outcome: 'verify-email' } : outcome;
+  }
+
+  /** Asks core to email a link again. The answer is the same whether or not the address has an account. */
+  async directSendLink(kind: 'verify' | 'reset', email: string): Promise<void> {
+    await (kind === 'verify'
+      ? this.#o.direct.sendVerification({ email })
+      : this.#o.direct.sendReset({ email }));
+  }
+
+  /** Verifies an address with the token of an emailed link; the person signs in next. `link_expired` when it no longer works. */
+  async directVerify(token: string): Promise<void> {
+    await this.#o.direct.verify({ token });
+  }
+
+  /** Whose account a reset link is for: the page derives the new sign-in value with that address. */
+  directResetLink(token: string): ReturnType<DirectCalls['resetLink']> {
+    return this.#o.direct.resetLink({ token });
+  }
+
+  /** Sets the new password. Every session of the person ends; someone with keys opens them with their recovery kit next. */
+  async directReset(options: { token: string; signInValue: string }): Promise<void> {
+    onlyDerived(options.signInValue);
+    await this.#o.direct.reset(options);
+  }
+
+  /** Changes the password of someone signed in from the app's own page. A wrong current one is `access_denied`, and is counted. */
+  async directChangePassword(options: DirectPasswordChange): Promise<DirectOutcome> {
+    onlyDerived(options.signInValue);
+    onlyDerived(options.newSignInValue);
+    return this.#forACode((code) => this.#o.direct.changePassword({ ...options, ...code }));
+  }
+
+  /** Asks core for a code as an authorization request would, and exchanges it, or seals what the second step needs. */
+  async #forACode(
+    ask: (code: {
+      redirectUri: string;
+      scope: string;
+      nonce: string;
+      codeChallenge: string;
+    }) => ReturnType<DirectCalls['start']>,
+  ): Promise<DirectOutcome> {
     const verifier = client.randomPKCECodeVerifier();
     const nonce = client.randomNonce();
-    const answer = await this.#o.direct.start({
-      email: options.email,
-      signInValue: options.signInValue,
+    const answer = await ask({
       redirectUri: this.redirectUri,
       scope: this.#o.scopes.join(' '),
       nonce,
       codeChallenge: await client.calculatePKCECodeChallenge(verifier),
-      ...(options.replaces === undefined ? {} : { replaces: options.replaces }),
-      ...(options.device === undefined ? {} : { device: options.device }),
     });
     if (answer.outcome !== 'second-step') return this.#directOutcome(answer, verifier, nonce);
     return {
@@ -806,4 +892,11 @@ function sessionFrom(id: string, record: StoredRecord): { id: string; session: S
       expiresAt: Number(data.expiresAt ?? 0),
     },
   };
+}
+
+/** A password given by mistake never leaves the app. */
+function onlyDerived(value: string): void {
+  if (!isSignInValue(value)) {
+    throw new TypeError('signInValue must be the value derived from the password in the browser.');
+  }
 }

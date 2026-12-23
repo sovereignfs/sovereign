@@ -1,5 +1,12 @@
 import type { Database } from '@sovereignfs/database';
-import type { DirectOutcome, DirectSignInOptions, KeysApi, User } from '@sovereignfs/sdk';
+import type {
+  DirectOutcome,
+  DirectPasswordChange,
+  DirectSignInOptions,
+  DirectSignUpOptions,
+  KeysApi,
+  User,
+} from '@sovereignfs/sdk';
 import type { BetterAuthPlugin, GenericEndpointContext } from 'better-auth';
 import { APIError, createAuthEndpoint, getIP, getSessionFromCtx } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
@@ -18,6 +25,15 @@ export type DirectSteps = {
     }): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>>;
     checkSession(sid: string): Promise<{ claims: Record<string, unknown>; user: User } | null>;
     endSession(sid: string): Promise<boolean>;
+    directOptions(): Promise<object>;
+    directSignUp(
+      options: DirectSignUpOptions,
+    ): Promise<DirectOutcome | { outcome: 'verify-email' }>;
+    directSendLink(kind: 'verify' | 'reset', email: string): Promise<void>;
+    directVerify(token: string): Promise<void>;
+    directResetLink(token: string): Promise<{ email: string; hasKeys: boolean }>;
+    directReset(options: { token: string; signInValue: string }): Promise<void>;
+    directChangePassword(options: DirectPasswordChange): Promise<DirectOutcome>;
   };
   /** For an app that uses encryption: its page opens the person's key through here (core-app §5.7). */
   as(person: { sub: string }): { keys: Pick<KeysApi, 'vault'> };
@@ -39,7 +55,7 @@ const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code;
 const statusOf = (error: unknown) => (error as { status?: unknown } | null)?.status;
 
 /** Core's refusal in better-auth's words, so the same forms read it. Nothing that was sent is ever in it. */
-function refusal(error: unknown, step: 'password' | 'code'): APIError {
+function refusal(error: unknown, step: 'password' | 'code' | 'form'): APIError {
   const refuse = (
     status: ConstructorParameters<typeof APIError>[0],
     code: string,
@@ -47,6 +63,7 @@ function refusal(error: unknown, step: 'password' | 'code'): APIError {
   ) => new APIError(status, { code, message });
   switch (codeOf(error)) {
     case 'access_denied':
+      if (step === 'form') return refuse('BAD_REQUEST', 'INVALID_PASSWORD', 'Invalid password');
       return step === 'password'
         ? refuse('UNAUTHORIZED', 'INVALID_EMAIL_OR_PASSWORD', 'Invalid email or password')
         : refuse('UNAUTHORIZED', 'INVALID_CODE', 'Invalid code');
@@ -56,6 +73,16 @@ function refusal(error: unknown, step: 'password' | 'code'): APIError {
       return refuse('FORBIDDEN', 'ACCOUNT_DEACTIVATED', 'This account is deactivated.');
     case 'email_not_verified':
       return refuse('FORBIDDEN', 'EMAIL_NOT_VERIFIED', 'The email address is not verified yet.');
+    case 'sign_up_closed':
+      return refuse('UNPROCESSABLE_ENTITY', 'INVITE_REQUIRED', 'Sign-up needs an invitation.');
+    case 'conflict':
+      return refuse('UNPROCESSABLE_ENTITY', 'USER_ALREADY_EXISTS', 'That address has an account.');
+    case 'link_expired':
+      return refuse('BAD_REQUEST', 'INVALID_TOKEN', 'This link no longer works.');
+    case 'email_unavailable':
+      return refuse('SERVICE_UNAVAILABLE', 'EMAIL_NOT_AVAILABLE', 'Email is not set up.');
+    case 'sign_in_again':
+      return refuse('FORBIDDEN', 'SIGN_IN_AGAIN', 'Sign in again first.');
     case 'rate_limited':
       return refuse('TOO_MANY_REQUESTS', 'CORE_LIMITED', 'Too many tries. Wait, then try again.');
     case 'invalid_request':
@@ -83,8 +110,9 @@ function fromThisApp(ctx: GenericEndpointContext): void {
 
 /**
  * Core's accounts on the app's own sign-in page (auth.md §8.3): `POST /api/auth/sv/direct/sign-in` and `/second-step`, which the forms of
- * `./client` call through `directSignInClient`, `/sv/direct/vault` for `directVault` in the page, and `GET /sv/direct/instance`, what the page needs of core (its name, and the salt the
- * sign-in value is made with). Used beside `sovereignSignIn`, which stays the way for `continue-on-core`, and refused beside accounts of
+ * `./client` call through `directSignInClient`, with the account's other forms beside them (`/sign-up`, `/verification`, `/reset`,
+ * `/password`), `/sv/direct/vault` for `directVault` in the page, and `GET /sv/direct/instance`, what the page needs of core (its name,
+ * the salt the sign-in value is made with). Used beside `sovereignSignIn`, which stays the way for `continue-on-core`, and refused beside accounts of
  * the app's own: one page could not say which account a password belongs to. The app's server never receives a password, and keeps and
  * logs nothing of what it passes on.
  */
@@ -162,14 +190,12 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
         if (!email || !signInValue) throw refusal({ code: 'access_denied' }, 'password');
         const current = await getSessionFromCtx(ctx);
         const before = current ? await readSignIn(database, current.session.id) : undefined;
-        const userAgent = ctx.request?.headers.get('user-agent')?.slice(0, 512);
-        const ipAddress = ctx.request ? getIP(ctx.request, ctx.context.options) : null;
         let answer;
         try {
           answer = await sovereign.auth.directSignIn({
             email,
             signInValue,
-            device: { ...(userAgent ? { userAgent } : {}), ...(ipAddress ? { ipAddress } : {}) },
+            device: deviceOf(ctx),
             ...(before?.direct && before.sid ? { replaces: before.sid } : {}),
           });
         } catch (error) {
@@ -220,6 +246,113 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
     ),
   };
 
+  const deviceOf = (ctx: GenericEndpointContext) => {
+    const userAgent = ctx.request?.headers.get('user-agent')?.slice(0, 512);
+    const ipAddress = ctx.request ? getIP(ctx.request, ctx.context.options) : null;
+    return { ...(userAgent ? { userAgent } : {}), ...(ipAddress ? { ipAddress } : {}) };
+  };
+  /** One of the account's other forms: from this app's page only, with core's refusal in the words the forms read. */
+  const form = <const Path extends string>(
+    path: Path,
+    run: (ctx: GenericEndpointContext, body: Record<string, unknown>) => Promise<unknown>,
+  ) =>
+    createAuthEndpoint(path, { method: 'POST', metadata: { isAction: false } }, async (ctx) => {
+      fromThisApp(ctx);
+      ctx.setHeader('cache-control', 'no-store');
+      try {
+        return await run(ctx, (ctx.body ?? {}) as Record<string, unknown>);
+      } catch (error) {
+        if (error instanceof APIError) throw error;
+        if (notAllowed(error)) return ctx.json({ continueOnCore: true });
+        // Not a sign-in value: the page is not one of ours.
+        throw refusal(error instanceof TypeError ? { code: 'invalid_request' } : error, 'form');
+      }
+    });
+  const needed = (body: Record<string, unknown>, field: string): string => {
+    const value = text(body[field]);
+    if (!value) throw refusal({ code: 'invalid_request' }, 'form');
+    return value;
+  };
+
+  const forms = {
+    directOptions: createAuthEndpoint(
+      '/sv/direct/options',
+      { method: 'GET', metadata: { isAction: false } },
+      async (ctx) => {
+        ctx.setHeader('cache-control', 'no-store');
+        try {
+          return ctx.json(await sovereign.auth.directOptions());
+        } catch (error) {
+          throw refusal(error, 'form');
+        }
+      },
+    ),
+    directSignUp: form('/sv/direct/sign-up', async (ctx, body) => {
+      if (body.agreedToTerms !== true) {
+        throw new APIError('BAD_REQUEST', {
+          code: 'TERMS_NOT_ACCEPTED',
+          message:
+            'You must accept the Terms of Service and the Privacy Policy to create an account.',
+        });
+      }
+      const optional = (field: 'invite' | 'timezone' | 'locale') => {
+        const value = text(body[field]);
+        return value ? { [field]: value } : {};
+      };
+      const answer = await sovereign.auth.directSignUp({
+        name: needed(body, 'name'),
+        email: needed(body, 'email'),
+        signInValue: needed(body, 'password'),
+        agreedToTerms: true,
+        ...optional('invite'),
+        ...optional('timezone'),
+        ...optional('locale'),
+        device: deviceOf(ctx),
+      });
+      if (answer.outcome === 'signed-in') return open(ctx, answer);
+      if (answer.outcome === 'continue-on-core') return ctx.json({ continueOnCore: true });
+      return ctx.json({ token: null, user: { emailVerified: false } });
+    }),
+    directVerification: form('/sv/direct/verification', async (ctx, body) => {
+      await sovereign.auth.directSendLink('verify', needed(body, 'email'));
+      return ctx.json({ status: true });
+    }),
+    directVerify: form('/sv/direct/verification/confirm', async (ctx, body) => {
+      await sovereign.auth.directVerify(needed(body, 'token'));
+      return ctx.json({ status: true });
+    }),
+    directReset: form('/sv/direct/reset', async (ctx, body) => {
+      await sovereign.auth.directSendLink('reset', needed(body, 'email'));
+      return ctx.json({ status: true });
+    }),
+    directResetLink: form('/sv/direct/reset/link', async (ctx, body) =>
+      ctx.json(await sovereign.auth.directResetLink(needed(body, 'token'))),
+    ),
+    directResetConfirm: form('/sv/direct/reset/confirm', async (ctx, body) => {
+      await sovereign.auth.directReset({
+        token: needed(body, 'token'),
+        signInValue: needed(body, 'password'),
+      });
+      return ctx.json({ status: true });
+    }),
+    directPassword: form('/sv/direct/password', async (ctx, body) => {
+      const current = await getSessionFromCtx(ctx);
+      const signIn = current ? await readSignIn(database, current.session.id) : undefined;
+      if (!signIn?.direct || !signIn.sid) throw refusal({ code: 'sign_in_again' }, 'form');
+      const answer = await sovereign.auth.directChangePassword({
+        sid: signIn.sid,
+        signInValue: needed(body, 'password'),
+        newSignInValue: needed(body, 'newPassword'),
+        // Core checks what is in it; neither server can open it.
+        ...(body.wayIn ? { wayIn: body.wayIn as { id: string; record: string } } : {}),
+        device: deviceOf(ctx),
+      });
+      return answer.outcome === 'signed-in'
+        ? open(ctx, answer)
+        : ctx.json({ continueOnCore: true });
+    }),
+  };
+
   const vault = createAuthEndpoint(
     '/sv/direct/vault',
     { method: ['GET', 'POST'], metadata: { isAction: false } },
@@ -239,6 +372,9 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
         if (op === 'set-up') return ctx.json(await records.setUp(body as never));
         if (op === 'keep-kit') return ctx.json(await records.keepKit(body as never));
         if (op === 'put-app') return ctx.json(await records.putApp(body as never));
+        if (op === 'replace-password') {
+          return ctx.json(await records.replacePassword(body as never));
+        }
       } catch (error) {
         const status = statusOf(error);
         if (status === 409) throw new APIError('CONFLICT', { message: 'It is there already.' });
@@ -263,8 +399,19 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
     rateLimit: [
       { pathMatcher: (path: string) => path === '/sv/direct/sign-in', window: 60, max: 10 },
       { pathMatcher: (path: string) => path === '/sv/direct/second-step', window: 60, max: 10 },
+      { pathMatcher: (path: string) => path === '/sv/direct/sign-up', window: 60, max: 10 },
+      { pathMatcher: (path: string) => path === '/sv/direct/password', window: 60, max: 10 },
+      // An email each.
+      { pathMatcher: (path: string) => path === '/sv/direct/verification', window: 60, max: 5 },
+      { pathMatcher: (path: string) => path === '/sv/direct/reset', window: 60, max: 5 },
+      // Tries at a link's token.
+      {
+        pathMatcher: (path: string) => /^\/sv\/direct\/(reset|verification)\/./.test(path),
+        window: 60,
+        max: 20,
+      },
     ],
-    endpoints: { ...routes, directVault: vault },
+    endpoints: { ...routes, ...forms, directVault: vault },
   } satisfies BetterAuthPlugin;
 }
 

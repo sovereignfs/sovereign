@@ -163,3 +163,74 @@ describe('the session afterwards', () => {
     expect(error).toMatchObject({ status: 401, code: 'invalid_client' });
   });
 });
+
+describe('an account’s other forms on the app’s own page (sdk §9.10)', () => {
+  const grace = {
+    name: 'Grace',
+    email: 'grace@sovereign.local',
+    signInValue: VALUE,
+    agreedToTerms: true as const,
+  };
+
+  it('makes an account whose address is verified by the emailed link, then signs in', async () => {
+    const { sv, core } = setup();
+    expect((await sv.auth.directOptions()).signUp).toBe('open');
+    expect(await sv.auth.directSignUp(grace)).toEqual({ outcome: 'verify-email' });
+    expect(await failure(() => sv.auth.directSignIn(grace))).toMatchObject({
+      code: 'email_not_verified',
+    });
+    const first = core.linkToken('verify', grace.email) ?? '';
+    await sv.auth.directSendLink('verify', grace.email);
+    expect(await failure(() => sv.auth.directVerify(first))).toMatchObject({
+      code: 'link_expired',
+    });
+    await sv.auth.directVerify(core.linkToken('verify', grace.email) ?? '');
+    expect((await sv.auth.directSignIn(grace)).outcome).toBe('signed-in');
+  });
+
+  it('answers an address that has an account as a new one, and needs an invitation where core does', async () => {
+    const { sv, core } = setup();
+    expect(await sv.auth.directSignUp({ ...grace, email: EMAIL })).toEqual({
+      outcome: 'verify-email',
+    });
+    expect(core.linkToken('verify', EMAIL)).toBeUndefined();
+    core.setSignUp('invite-only');
+    expect(await failure(() => sv.auth.directSignUp(grace))).toMatchObject({
+      code: 'sign_up_closed',
+    });
+    core.setSignUp('on-core');
+    expect(await sv.auth.directSignUp(grace)).toEqual({ outcome: 'continue-on-core' });
+  });
+
+  it('sends no password where a derived value belongs', async () => {
+    const { sv, core } = setup();
+    const signInValue = 'correct horse';
+    for (const run of [
+      () => sv.auth.directSignUp({ ...grace, signInValue }),
+      () => sv.auth.directReset({ token: 't', signInValue }),
+      () =>
+        sv.auth.directChangePassword({ sid: 's', signInValue: VALUE, newSignInValue: signInValue }),
+    ]) {
+      expect(await failure(run)).toBeInstanceOf(TypeError);
+    }
+    expect(core.seen.requests).toHaveLength(0);
+  });
+
+  it('changes the password into a new session, and says when the old one is over', async () => {
+    const { sv } = setup();
+    const before = await sv.auth.directSignIn(ada);
+    if (before.outcome !== 'signed-in') throw new Error(before.outcome);
+    const next = `svp1.${'A'.repeat(42)}E`;
+    const change = { sid: before.sid, signInValue: VALUE, newSignInValue: next };
+    expect(
+      await failure(() => sv.auth.directChangePassword({ ...change, signInValue: next })),
+    ).toMatchObject({ code: 'access_denied' });
+    const after = await sv.auth.directChangePassword(change);
+    if (after.outcome !== 'signed-in') throw new Error(after.outcome);
+    expect(after.sid).not.toBe(before.sid);
+    expect(await sv.auth.checkSession(before.sid)).toBeNull();
+    expect(await failure(() => sv.auth.directChangePassword(change))).toMatchObject({
+      code: 'sign_in_again',
+    });
+  });
+});

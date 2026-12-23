@@ -6,6 +6,7 @@ import {
   type Operations,
 } from '@sovereignfs/api-client';
 import { Auth } from './auth';
+import type { DirectCalls } from './direct';
 import { CoreApiError, ConfigurationError, SessionEndedError } from './errors';
 import { Instance } from './instance';
 import { readSettings, type SettingsSource } from './settings';
@@ -81,6 +82,8 @@ export interface AppClient {
   };
   readonly email: EmailApi;
   readonly activity: ActivityApi;
+  /** Core's calls for an app that shows its own sign-in page (sdk §9.10). `auth.directSignIn` is made of them. */
+  readonly signIn: DirectCalls;
 }
 
 /** What an app can say to a person by email, as itself (sdk §8, core-app §4.2). */
@@ -174,7 +177,19 @@ const CAPABILITY: Partial<Record<Name, string>> = {
   markAllNotificationsRead: 'notifications',
   dismissNotification: 'notifications',
   dismissAllNotifications: 'notifications',
+  startDirectSignIn: 'sign-in',
+  continueDirectSignIn: 'sign-in',
+  checkDirectSession: 'sign-in',
+  endDirectSession: 'sign-in',
 };
+
+/** Calls made with the app's own ID and secret, and no token (core-app §3.6.7). */
+const BY_SECRET = new Set<Name>([
+  'startDirectSignIn',
+  'continueDirectSignIn',
+  'checkDirectSession',
+  'endDirectSession',
+]);
 
 /**
  * Makes the SDK's client (sdk §2). It reads its settings and makes no network call, so an app starts while core is down.
@@ -197,6 +212,10 @@ export function createSovereign(options: SovereignOptions): Sovereign {
   });
   const instance = new Instance(transport, settings.coreUrl);
   let auth: Auth | undefined;
+  // HTTP Basic, each part form-encoded first (RFC 6749 §2.3.1).
+  const basic = `Basic ${btoa(
+    `${encodeURIComponent(settings.clientId)}:${encodeURIComponent(settings.clientSecret)}`,
+  )}`;
   const pageOf = (path: string) => new URL(path, settings.coreUrl).toString();
 
   /**
@@ -237,7 +256,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
         baseUrl: settings.coreUrl,
         ...(token ? { token } : {}),
         fetch: (input, init) =>
-          transport.send(input, init ?? {}, {
+          transport.send(input, BY_SECRET.has(name) ? withHeader(init, basic) : (init ?? {}), {
             operation: name,
             safeToRepeat: operation.safeToRepeat,
             deadline,
@@ -288,6 +307,13 @@ export function createSovereign(options: SovereignOptions): Sovereign {
     dismissAll: () => execute(actor, 'dismissAllNotifications', undefined),
   });
 
+  const signIn: DirectCalls = {
+    start: (body) => execute(undefined, 'startDirectSignIn', { body }),
+    secondStep: (body) => execute(undefined, 'continueDirectSignIn', { body }),
+    check: (sid) => execute(undefined, 'checkDirectSession', { body: { sid } }),
+    end: (sid) => execute(undefined, 'endDirectSession', { body: { sid } }),
+  };
+
   return {
     as(person) {
       if (typeof person?.sub !== 'string' || person.sub === '') {
@@ -316,6 +342,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
       activity: {
         log: (entry) => execute({ kind: 'app' }, 'logActivity', { body: entry }),
       },
+      signIn,
     },
     get auth() {
       if (!options.sessionStore) {
@@ -335,6 +362,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
         clientId: settings.clientId,
         clientSecret: settings.clientSecret,
         transport,
+        direct: signIn,
         sessionStore: options.sessionStore,
         tokenStore: options.tokenStore,
         scopes: options.scopes ?? ['openid', 'profile', 'email', 'offline_access'],
@@ -356,4 +384,10 @@ export function createSovereign(options: SovereignOptions): Sovereign {
       getBranding: () => instance.branding(transport.deadline()),
     },
   };
+}
+
+function withHeader(init: RequestInit | undefined, authorization: string): RequestInit {
+  const headers = new Headers(init?.headers);
+  headers.set('authorization', authorization);
+  return { ...init, headers };
 }

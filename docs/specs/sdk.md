@@ -520,7 +520,7 @@ of their passkeys, second step or sessions, or anything of the lock but that the
 
 ### 9.10 Direct sign-in
 
-Specified, not built (RFC 0014, epic 24). For an app that shows its own sign-in page ([core-app §3.6.7](core-app.md)):
+For an app that shows its own sign-in page ([core-app §3.6.7](core-app.md)):
 
 - `sv.auth.directSignIn({ email, signInValue, device, replaces })` makes the PKCE verifier and nonce, asks core, and on `signed-in` exchanges the code and checks the ID
   token exactly as `finishSignIn` does (§9.8), returning the same. `second-step` returns a continuation for `sv.auth.directSecondStep`, with the verifier and nonce sealed

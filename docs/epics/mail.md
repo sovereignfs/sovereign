@@ -110,3 +110,22 @@ logo images themselves.
   scheme check, the one-line instance name, the link left out of the text, an invitation that
   always shows an expiry, `//host` allowed in an email path, the instance name ignored, and control
   characters allowed in a setting
+
+#### 📋 3.3 — Emails that say an account changed
+
+**Goal:** A person hears of a change to how their account is signed in to, in case it was not them.
+
+**Deliverables:**
+
+- One template, sent for: the password changed or reset, a passkey added or removed, the authenticator turned on or off, new backup codes, the
+  recovery kit used, and a sign-in on a device not seen before (a random mark kept in a cookie, never the network address)
+- Each says when, on what device, and what to do; none has a link that signs in or changes anything
+- Sent in the background and only when mail is set up; also an activity record, which is all there is on an instance without mail
+
+**Dependencies:** none
+
+**Spec reference:** core-app §3.3 to §3.5, to be written with it
+
+**Review checklist:**
+
+- Each change sends one, to the address of the account, and a failed attempt sends none

@@ -213,3 +213,28 @@ which comes with the first feature that needs them.
   keeping the row, describe showing a secret, a secret stored in the clear, an unreadable
   secret falling back to the environment, the cache not invalidated on save, one encryption
   context for every row, and invite-only defaulting to open
+
+#### 📋 1.5 — Replacing `SV_AUTH_SECRET`
+
+**Goal:** An operator replaces the secret without losing the signing keys or anyone's authenticator.
+
+**Deliverables:**
+
+- `SV_AUTH_SECRET_PREVIOUS` (and `_FILE`): the secret being replaced, read only to open what it encrypted. The preset passes both to
+  better-auth as `secrets`, with a version of its own for each
+- `sovereign-admin secrets reencrypt`: writes the signing keys, authenticator secrets and backup codes again with the current secret, says how many
+  are left, and so when the previous one can go
+- `sv secret rotate` doing the steps in order; `.env.example`, `contracts/env.md`, the compose files and the operator guide
+
+**Checked ahead (December 2026), on better-auth 1.7.30's own functions:** a value encrypted with one secret opens after two replacements with the
+versioned form, and fails with `invalid tag` when the secret is simply changed. better-auth signs cookies with the newest secret only, so
+**everyone signs in again** and a sign-in under way starts over. A rotation because the secret leaked wants that.
+
+**Dependencies:** none
+
+**Spec reference:** core-app §3.18
+
+**Review checklist:**
+
+- On a store with a signing key and an enrolled authenticator, on all three databases: replace, sign in with the same authenticator, verify an
+  ID token from before, re-encrypt, remove the previous secret, and do it again

@@ -224,3 +224,30 @@ designed: better-auth's provider (1.7.18) owns both, sends `acr: "0"` in every I
 and the claim extensions add. Its JWT plugin takes a signer of core's only with keys kept elsewhere (`jwks.remoteUrl`). The ways on
 are a change upstream, a patch of the provider kept by this repository, or core signing its own ID tokens; each is a decision for the
 goal owner. 14.15 no longer waits for this.
+
+**A fourth way (December 2026), to try before unparking it:** claims under a name of Sovereign's own (`sv_amr`), which the provider does not strip. Its claim
+extensions are given the session's id, so core can look up how it was opened. An app reads them through the SDK; one that knows only the
+standard names learns nothing. How a session was opened is recorded on it either way.
+
+#### 📋 6.7 — Return addresses for native apps
+
+**Goal:** A desktop, command-line or phone app that is not a website signs people in with core.
+
+**Deliverables:**
+
+- An app's kind, web (default) or native, in the Console and `sovereign-admin apps ensure`. A native app is public, with PKCE (RFC 8252)
+- For a native one: `http://127.0.0.1` and `http://[::1]` on any port, a private scheme written as a reversed domain
+  (`com.example.app:/callback`), and `https` links the app claims, which already work today
+- Never `localhost` by name, nor a scheme on core's refused list. A native app is always asked for consent and is never trusted, since another
+  app on the device can claim its scheme
+
+**Checked ahead (December 2026):** better-auth's provider knows `native` clients and handles loopback addresses apart; only core's own check
+(`clients/validate.ts`) refuses them. That a changing port is matched is to be tested, not assumed.
+
+**Dependencies:** none
+
+**Spec reference:** core-app §3.7.1
+
+**Review checklist:**
+
+- A command-line app signs in on two different ports; a web app is still refused a loopback address and a private scheme

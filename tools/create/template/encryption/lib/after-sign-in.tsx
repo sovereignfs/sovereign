@@ -1,7 +1,15 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { AuthNotice, Button, FormField, Input, RecoveryKit } from '@sovereignfs/ui';
+import {
+  AuthButton,
+  AuthError,
+  AuthField,
+  AuthForm,
+  AuthNotice,
+  Input,
+  RecoveryKit,
+} from '@sovereignfs/ui';
 import { directVault, type KitToKeep } from '@sovereignfs/sdk/local-vault';
 import type { PasskeyKeys } from '@sovereignfs/auth/client';
 import { directClient, type deriveForCore } from './sign-in-client';
@@ -68,7 +76,7 @@ function OpenWithKit({ secret, clientId, done }: DirectlySignedIn) {
   }
 
   return (
-    <form
+    <AuthForm
       onSubmit={(event) => {
         event.preventDefault();
         void open();
@@ -78,22 +86,24 @@ function OpenWithKit({ secret, clientId, done }: DirectlySignedIn) {
         Your password was changed with an emailed link, so your encrypted data needs your recovery
         kit once.
       </AuthNotice>
-      <FormField label="Recovery kit" error={error}>
-        {(field) => (
+      {error ? <AuthError>{error}</AuthError> : null}
+      <AuthField label="Recovery kit">
+        {(control) => (
           <Input
-            {...field}
+            {...control}
             value={typed}
             autoComplete="off"
+            spellCheck={false}
             onChange={(event) => setTyped(event.target.value)}
           />
         )}
-      </FormField>
-      <Button type="submit" disabled={pending}>
+      </AuthField>
+      <AuthButton type="submit" loading={pending}>
         Open my data
-      </Button>
-      <Button variant="secondary" disabled={pending} onClick={done}>
+      </AuthButton>
+      <AuthButton variant="secondary" disabled={pending} onClick={done}>
         Not now
-      </Button>
-    </form>
+      </AuthButton>
+    </AuthForm>
   );
 }

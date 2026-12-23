@@ -5,10 +5,10 @@ import { AuthNotice, ButtonLink } from '@sovereignfs/ui';
 /** The way on for what only the instance's own page does, such as an operator's account (auth.md §8.3). */
 export function OnCore({ instance, returnTo }: { instance: string; returnTo: string }) {
   return (
-    <>
-      <AuthNotice>This account goes on with {instance}’s own page.</AuthNotice>
+    <div className="stack">
+      <AuthNotice>Sign in to this account on {instance}’s own page.</AuthNotice>
       <ContinueOnCore instance={instance} returnTo={returnTo} />
-    </>
+    </div>
   );
 }
 

@@ -179,6 +179,20 @@ describe('the files of an app', () => {
   });
 
   it.each([false, true])(
+    'send core the addresses their manifest registers, with encryption %s',
+    async (encryption) => {
+      const target = path.join(temp(), 'my-notes');
+      await writeApp(target, namesOf(target), DEFAULT_APP_PORT, { encryption });
+      const { signIn } = JSON.parse(read(target, 'sovereign.manifest.json')) as {
+        signIn: { redirect: string[]; postLogout: string[] };
+      };
+      const client = read(target, 'lib/sovereign.ts');
+      expect(signIn.redirect).toContain(/redirectPath: '([^']+)'/.exec(client)?.[1]);
+      expect(signIn.postLogout).toContain(/postLogoutPath: '([^']+)'/.exec(client)?.[1]);
+    },
+  );
+
+  it.each([false, true])(
     'ask for their own sign-in page only when told to, with encryption %s',
     async (encryption) => {
       const validate = new Ajv2020({ allErrors: true, strict: false }).compile(

@@ -20,6 +20,7 @@ async function getDirect(): Promise<{ direct: DirectSignIn; account: DirectAccou
   ]);
   const shared = {
     baseUrl: new URL(getConfig().url).origin,
+    rpId: getAuthSettings().webauthn.rpId,
     operatorsAllowed: async () =>
       (await settings.get(SETTINGS.directSignInForOperators)).value === true,
   };

@@ -42,10 +42,14 @@ import {
   verifyJwt,
   type RegisteredClient,
 } from './oauth-harness';
+import { passkeyOrigins } from '../direct/origins';
 import { secretOf, totp } from './totp';
+import { VirtualAuthenticator, type CreationOptions } from './webauthn';
 
 const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../migrations');
+const RP_ID = new URL(BASE_URL).hostname;
 const TABLES = [
+  'passkeys',
   'key_apps',
   'key_wraps',
   'key_accounts',
@@ -124,6 +128,7 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
     // The accounts are made without the environment asked for: signing up under it might open no session.
     const direct = new DirectSignIn(makeAuthWithTasks(db, env).auth, db, {
       baseUrl: BASE_URL,
+      rpId: RP_ID,
       operatorsAllowed: () => Promise.resolve(state.operatorsAllowed),
       now: () => state.now,
     });
@@ -187,6 +192,154 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
     expect(on.status).toBe(200);
     return { code, backup: enabled.body.backupCodes as string[] };
   }
+
+  /** A passkey of someone signed in, made on core's page; afterwards it is used on the app's. */
+  async function withPasskey(auth: Awaited<ReturnType<typeof setUp>>['auth'], jar: Jar) {
+    const device = new VirtualAuthenticator({ origin: BASE_URL });
+    const options = await call(auth, 'GET', '/passkey/generate-register-options?name=Phone', {
+      jar,
+    });
+    const made = await call(auth, 'POST', '/passkey/verify-registration', {
+      jar,
+      body: { response: device.register(options.body as CreationOptions), name: 'Phone' },
+    });
+    expect(made.status).toBe(200);
+    device.settings.origin = new URL(REDIRECT).origin;
+    return device;
+  }
+
+  describe('a passkey', () => {
+    const without = ({ email: _email, signInValue: _value, ...asked }: Record<string, unknown>) =>
+      asked;
+
+    it('signs in from the app’s page, with no second step, once', async () => {
+      const world = await setUp();
+      const { auth, direct, app, asked, person, keys, client } = world;
+      const device = await withPasskey(auth, person.jar);
+      await withSecondStep(auth, person.jar);
+      const begun = await direct.startPasskey(app, without(asked()));
+      expectMatchesContract('startDirectPasskey', 200, begun);
+      expect(begun.rpId).toBe(RP_ID);
+      const response = device.authenticate(begun);
+      const answer = await direct.answerPasskey(app, {
+        continuation: begun.continuation,
+        response,
+      });
+      expectMatchesContract('answerDirectPasskey', 200, answer);
+      if (answer.outcome !== 'signed-in') throw new Error(answer.outcome);
+      const tokens = await exchangeCode(auth, client, answer.code, keys.verifier);
+      const { payload } = verifyJwt(String(tokens.body.id_token), await publishedKeys(auth));
+      expect(payload.sub).toBe(await world.idOf(person.email));
+      expect(await direct.check(app, String(payload.sid))).toMatchObject({ live: true });
+      const again = { continuation: begun.continuation, response };
+      expect(await wrong(() => direct.answerPasskey(app, again))).toEqual([
+        401,
+        'continuation_expired',
+      ]);
+    });
+
+    it('is refused alike from core’s page or another site, not unlocked, unknown, or for another challenge', async () => {
+      const { auth, direct, app, asked, person, sessions } = await setUp();
+      const device = await withPasskey(auth, person.jar);
+      const before = await sessions();
+      const own = device.settings.origin;
+      const tries: [VirtualAuthenticator, () => void, boolean][] = [
+        [device, () => (device.settings.origin = BASE_URL), false],
+        [device, () => (device.settings.origin = 'https://evil.example'), false],
+        [device, () => (device.settings.userVerified = false), false],
+        [device, () => undefined, true],
+        [new VirtualAuthenticator({ origin: own }), () => undefined, false],
+      ];
+      for (const [with_, change, tamper] of tries) {
+        device.settings = { ...device.settings, origin: own, userVerified: true };
+        change();
+        const { continuation, ...options } = await direct.startPasskey(app, without(asked()));
+        const response = with_.authenticate(options, tamper);
+        expect(await wrong(() => direct.answerPasskey(app, { continuation, response }))).toEqual([
+          401,
+          'access_denied',
+        ]);
+      }
+      device.settings = { ...device.settings, origin: own, userVerified: true };
+      const first = await direct.startPasskey(app, without(asked()));
+      const second = await direct.startPasskey(app, without(asked()));
+      const crossed = {
+        continuation: first.continuation,
+        response: device.authenticate(second),
+      };
+      expect((await wrong(() => direct.answerPasskey(app, crossed)))[0]).toBe(401);
+      expect(await sessions()).toBe(before);
+    });
+
+    it('holds the rules of every session: a deactivated account, and an operator', async () => {
+      const { auth, direct, app, asked, owner, person, sessions, idOf, state } = await setUp();
+      const answer = async (device: VirtualAuthenticator) => {
+        const { continuation, ...options } = await direct.startPasskey(app, without(asked()));
+        return direct.answerPasskey(app, { continuation, response: device.authenticate(options) });
+      };
+      const owners = await withPasskey(auth, owner.jar);
+      const before = await sessions();
+      expect(await answer(owners)).toEqual({ outcome: 'continue-on-core' });
+      expect(await sessions()).toBe(before);
+      state.operatorsAllowed = true;
+      expect((await answer(owners)).outcome).toBe('signed-in');
+      const persons = await withPasskey(auth, person.jar);
+      await db.run('update users set deactivated_at = ? where id = ?', [
+        db.family === 'postgres' ? new Date() : Date.now(),
+        await idOf(person.email),
+      ]);
+      expect(await wrong(() => answer(persons))).toEqual([403, 'account_deactivated']);
+    });
+
+    it('and a second step do not answer for each other, nor for another app', async () => {
+      const { auth, direct, app, asked, person } = await setUp();
+      const device = await withPasskey(auth, person.jar);
+      const { code } = await withSecondStep(auth, person.jar);
+      const begun = await direct.startPasskey(app, without(asked()));
+      const over = [401, 'continuation_expired'];
+      const step = { continuation: begun.continuation, method: 'totp', code: await code() };
+      expect(await wrong(() => direct.secondStep(app, step))).toEqual(over);
+      const response = device.authenticate(begun);
+      const answered = { continuation: begun.continuation, response };
+      const other = { ...app, clientId: 'another' };
+      expect(await wrong(() => direct.answerPasskey(other, answered))).toEqual(over);
+      const waiting = await direct.start(app, asked());
+      if (waiting.outcome !== 'second-step') throw new Error(waiting.outcome);
+      const mixed = { continuation: waiting.continuation, response };
+      expect(await wrong(() => direct.answerPasskey(app, mixed))).toEqual(over);
+    });
+
+    it('is reached by no request, and core’s own page still takes only its own origin', async () => {
+      const { auth, person } = await setUp();
+      const device = await withPasskey(auth, person.jar);
+      for (const path of ['/open-with-direct-passkey', '/openWithDirectPasskey', '/']) {
+        const made = await call(auth, 'POST', path, { body: { challenge: 'x' } });
+        expect(made.status).toBe(404);
+      }
+      const jar = new Jar();
+      const options = await call(auth, 'GET', '/passkey/generate-authenticate-options', { jar });
+      const response = device.authenticate(options.body as { challenge: string });
+      const verified = await call(auth, 'POST', '/passkey/verify-authentication', {
+        jar,
+        body: { response },
+      });
+      expect(verified.status).toBeGreaterThanOrEqual(400);
+    });
+
+    it('may be asked for on the sites of the apps allowed, and no other', async () => {
+      const { auth, owner, client, registry, actor } = await setUp();
+      const other = await registerClient(auth, owner.jar, { name: 'Mail' });
+      expect(other.clientId).not.toBe(client.clientId);
+      const at = new URL(REDIRECT).origin;
+      expect(await passkeyOrigins(auth, BASE_URL)).toEqual([at]);
+      expect(await passkeyOrigins(auth, at)).toEqual([]);
+      await registry.setEnabled(actor, client.clientId, false);
+      expect(await passkeyOrigins(auth, BASE_URL)).toEqual([]);
+      await registry.setEnabled(actor, client.clientId, true);
+      await registry.update(actor, client.clientId, { trusted: false });
+      expect(await passkeyOrigins(auth, BASE_URL)).toEqual([]);
+    });
+  });
 
   describe('who may ask', () => {
     it('answers a wrong secret, an unknown app, a switched-off one and no credentials alike', async () => {

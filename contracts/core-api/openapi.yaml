@@ -883,6 +883,109 @@ paths:
           $ref: '#/components/responses/SignInForbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/passkey:
+    post:
+      operationId: startDirectPasskey
+      tags: [Sign-in]
+      summary: Begin a direct sign-in with a passkey
+      description: |
+        A challenge for the app's page, which asks the browser for a passkey of `rpId`. A browser allows that on another site only where
+        the instance lists the site's origin at `/.well-known/webauthn`, as it does for every app allowed direct sign-in.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [redirectUri, scope, nonce, codeChallenge]
+              properties:
+                redirectUri:
+                  type: string
+                  format: uri
+                  description: One of the app's registered addresses. The passkey's answer must come from a page on its origin.
+                scope:
+                  type: string
+                nonce:
+                  type: string
+                  minLength: 16
+                  maxLength: 255
+                codeChallenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                replaces:
+                  type: string
+                  description: The `sid` of a session the app opened that this one takes the place of.
+                device:
+                  $ref: '#/components/schemas/SignInDevice'
+      responses:
+        '200':
+          description: What to ask the browser with.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [continuation, challenge, rpId]
+                properties:
+                  continuation:
+                    type: string
+                    description: Names this sign-in in the next call. Good for ten minutes and one answer. Keep it on the server.
+                  challenge:
+                    type: string
+                  rpId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/passkey/answer:
+    post:
+      operationId: answerDirectPasskey
+      tags: [Sign-in]
+      summary: Answer a direct sign-in's passkey
+      description: |
+        The browser's answer, without its extensions' results, which stay in the page. One that does not hold is `401` with
+        `access_denied`, whatever was wrong with it, and the sign-in starts again: a challenge counts once.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [continuation, response]
+              properties:
+                continuation:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                response:
+                  type: object
+                  description: The assertion as WebAuthn's JSON form has it (`AuthenticationResponseJSON`).
+      responses:
+        '200':
+          description: What the sign-in came to. Never `second-step`, since a passkey is both steps.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /api/v1/sign-in/options:
     get:
       operationId: getDirectSignInOptions
@@ -1425,7 +1528,7 @@ components:
     DirectSignInOptions:
       type: object
       additionalProperties: false
-      required: [signUp, email, passwordPolicy, termsUrl, privacyUrl]
+      required: [signUp, email, passwordPolicy, rpId, termsUrl, privacyUrl]
       properties:
         signUp:
           type: string
@@ -1437,6 +1540,9 @@ components:
         passwordPolicy:
           type: object
           description: What a password must hold, checked by the page, which alone sees it.
+        rpId:
+          type: string
+          description: The domain the instance's passkeys belong to. A page asks whether the browser can use them there.
         termsUrl:
           type: string
           format: uri
@@ -1597,9 +1703,11 @@ components:
             - type: 'null'
         waysIn:
           type: array
-          description: The password's ways in, and no other way's. Two while a password change is under way.
+          description: The password's ways in, two while a password change is under way, and those of the passkeys that unlock.
           items:
-            $ref: '#/components/schemas/VaultPasswordWay'
+            oneOf:
+              - $ref: '#/components/schemas/VaultPasswordWay'
+              - $ref: '#/components/schemas/VaultPasskeyWay'
         kit:
           type: [string, 'null']
           description: The recovery kit's way in, for someone whose password no longer opens the keys. It opens nothing without the kit.
@@ -1640,6 +1748,23 @@ components:
           type: string
           minLength: 2
           maxLength: 8192
+    VaultPasskeyWay:
+      type: object
+      additionalProperties: false
+      required: [way, id, record, prfSalt]
+      properties:
+        way:
+          type: string
+          const: passkey
+        id:
+          type: string
+          description: The passkey's credential ID.
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+        prfSalt:
+          type: string
     VaultSetUp:
       type: object
       additionalProperties: false

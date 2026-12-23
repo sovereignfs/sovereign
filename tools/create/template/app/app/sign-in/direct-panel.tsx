@@ -100,10 +100,10 @@ export function DirectPanel({
   if (step === 'core') return <OnCore instance={instance} returnTo={returnTo} />;
   if (step === 'verify') {
     return (
-      <>
+      <div className="stack">
         <AuthNotice>Open the link {instance} sent to your address, then sign in here.</AuthNotice>
         <SendAgain email={address} />
-      </>
+      </div>
     );
   }
   if (step !== 'password') {

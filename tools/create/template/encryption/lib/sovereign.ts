@@ -13,6 +13,9 @@ let client: Sovereign | undefined;
 export function sovereign(): Sovereign {
   client ??= createSovereign({
     prefix: '__PREFIX__',
+    // The addresses `@sovereignfs/auth/core` answers at (auth.md §8), as sovereign.manifest.json registers them.
+    redirectPath: '/api/auth/callback/sovereign',
+    postLogoutPath: '/sign-in',
     sessionStore,
     tokenStore,
     scopes: ['openid', 'profile', 'email', 'offline_access', 'directory', 'keys'],

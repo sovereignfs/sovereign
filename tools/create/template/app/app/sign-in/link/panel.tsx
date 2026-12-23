@@ -65,18 +65,18 @@ export function LinkPanel({
   if (state.step === 'opening') return <AuthNotice>Opening your link…</AuthNotice>;
   if (state.step === 'verified' || state.step === 'changed') {
     return (
-      <>
+      <div className="stack">
         <AuthNotice>
           {state.step === 'verified'
             ? 'Your email address is verified. Sign in to go on.'
             : `Your password is changed, for every app of ${instance}. Sign in with the new one.`}
         </AuthNotice>
         <ButtonLink href="/sign-in">Sign in</ButtonLink>
-      </>
+      </div>
     );
   }
   return (
-    <>
+    <div className="stack">
       {state.step === 'reset' && state.hasKeys ? (
         <AuthNotice tone="warning">
           Your encrypted data opens with your recovery kit after this. Have it at hand when you sign
@@ -92,6 +92,6 @@ export function LinkPanel({
         signInHref="/sign-in"
         newLinkHref="/forgot-password"
       />
-    </>
+    </div>
   );
 }

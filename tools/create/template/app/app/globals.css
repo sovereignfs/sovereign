@@ -18,6 +18,12 @@ form {
   gap: var(--sv-space-2);
 }
 
+/* What a page before sign-in says and offers in place of its form: a notice, then the way on. */
+.stack {
+  display: grid;
+  gap: var(--sv-space-4);
+}
+
 ul {
   list-style: none;
   margin: 0;

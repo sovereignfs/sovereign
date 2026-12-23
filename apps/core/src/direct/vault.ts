@@ -1,0 +1,135 @@
+import type { Database } from '@sovereignfs/database';
+import { ApiError, invalidRequest } from '../api/errors';
+import type { Principal } from '../api/token';
+import { KeyVault, VaultError, type VaultAccount } from '../keys/vault';
+import { text } from './sign-in';
+
+/** How long after a direct sign-in the app's page may open the person's keys (core-app §5.7). */
+export const VAULT_OPEN_MS = 5 * 60_000;
+
+/** The records an app's page opens the person's key for the app with. Core opens none of them. */
+export type DirectVaultView = {
+  sub: string;
+  account: VaultAccount | null;
+  /** The password's ways in, and no other's. */
+  waysIn: { way: 'password'; id: string; record: string }[];
+  /** This app's keys, once the person has opened it. */
+  app: { appKey: string; identity: string; signature: string } | null;
+};
+
+/**
+ * The person's key vault, for the page of an app they have just signed in to directly (core-app §5.7, RFC 0014 §4). The token names the
+ * person, the app and the session; a request names none of them. It adds what is missing and never removes or replaces a way in: that
+ * stays core's own pages' to do.
+ */
+export class DirectVault {
+  readonly #database: Database;
+  readonly #vault: KeyVault;
+  readonly #now: () => number;
+
+  constructor(database: Database, now: () => number = Date.now) {
+    this.#database = database;
+    this.#vault = new KeyVault(database, now);
+    this.#now = now;
+  }
+
+  /** Refuses every token but one of a session this app opened directly, less than five minutes ago: one kept for later opens nothing. */
+  async #mayOpen(who: Principal): Promise<void> {
+    const { rows } = who.sessionId
+      ? await this.#database.run(
+          `select d.opened_at from direct_sessions d join sessions s on s.id = d.session_id
+            where d.session_id = ? and d.client_id = ? and s.user_id = ?`,
+          [who.sessionId, who.clientId, who.userId],
+        )
+      : { rows: [] };
+    if (!rows[0] || this.#now() - Number(rows[0].opened_at) >= VAULT_OPEN_MS) {
+      throw new ApiError(
+        403,
+        'sign_in_again',
+        'The keys open only just after signing in from the app’s own page.',
+      );
+    }
+  }
+
+  async read(who: Principal): Promise<DirectVaultView> {
+    await this.#mayOpen(who);
+    const { account, waysIn } = await this.#vault.read(who.userId);
+    const app = await this.#vault.app(who.userId, who.clientId);
+    return {
+      sub: who.userId,
+      account: account ?? null,
+      waysIn: waysIn.flatMap((wayIn) =>
+        wayIn.way === 'password' ? [{ way: 'password', id: wayIn.id, record: wayIn.record }] : [],
+      ),
+      app: app ? { appKey: app.appKey, identity: app.identity, signature: app.signature } : null,
+    };
+  }
+
+  /** Sets the vault up with the password's way in, for a person who has none. */
+  async setUp(who: Principal, body: Record<string, unknown>): Promise<void> {
+    await this.#mayOpen(who);
+    const account = part(body, 'account', [
+      'suite',
+      'unlockSalt',
+      'signingPublic',
+      'signingPrivate',
+    ]);
+    const password = part(body, 'password', ['id', 'record']);
+    await stored(() =>
+      this.#vault.setUp(
+        who.userId,
+        {
+          suite: Number(account.suite),
+          unlockSalt: String(account.unlockSalt),
+          signingPublic: String(account.signingPublic),
+          signingPrivate: String(account.signingPrivate),
+        },
+        [{ way: 'password', id: text(password, 'id', 1, 255), record: String(password.record) }],
+      ),
+    );
+  }
+
+  /** Stores the recovery kit's way in once the person says they kept it. A kit already kept stays the one that works. */
+  async keepKit(who: Principal, body: Record<string, unknown>): Promise<void> {
+    await this.#mayOpen(who);
+    await stored(() => this.#vault.confirmFirstKit(who.userId, String(body.record)));
+  }
+
+  /** Stores the person's keys for this app, the first time they open it. */
+  async putApp(who: Principal, body: Record<string, unknown>): Promise<void> {
+    await this.#mayOpen(who);
+    await stored(() =>
+      this.#vault.putApp(who.userId, {
+        clientId: who.clientId,
+        appKey: String(body.appKey),
+        identity: String(body.identity),
+        signature: String(body.signature),
+      }),
+    );
+  }
+}
+
+function part(
+  body: Record<string, unknown>,
+  field: string,
+  allowed: readonly string[],
+): Record<string, unknown> {
+  const value = body[field];
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw invalidRequest(`${field} must be an object.`);
+  }
+  const extra = Object.keys(value).filter((key) => !allowed.includes(key));
+  if (extra.length > 0) throw invalidRequest(`${field} has no ${extra.join(', ')}.`);
+  return value as Record<string, unknown>;
+}
+
+async function stored(run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    if (!(error instanceof VaultError)) throw error;
+    throw error.code === 'invalid'
+      ? invalidRequest(error.message)
+      : new ApiError(409, 'conflict', error.message);
+  }
+}

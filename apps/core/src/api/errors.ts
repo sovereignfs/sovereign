@@ -11,7 +11,9 @@ export type ApiErrorCode =
   | 'access_denied'
   | 'email_not_verified'
   | 'account_deactivated'
-  | 'continuation_expired';
+  | 'continuation_expired'
+  | 'sign_in_again'
+  | 'conflict';
 
 /** A failure the Core API answers with, with the status and headers it should carry. */
 export class ApiError extends Error {

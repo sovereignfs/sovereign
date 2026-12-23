@@ -43,6 +43,8 @@ export type AuthOptions = {
   transport: Transport;
   /** Core's calls for an app that shows its own sign-in page (sdk §9.10). */
   direct: DirectCalls;
+  /** Drops the access token kept for a person, so the next call is made with the session they have just opened. */
+  forgetToken: (sub: string) => void;
   sessionStore: SessionStore;
   /** Where a refresh token is kept, so the app can call as the person it signed in (sdk §5.1). */
   tokenStore: TokenStore | undefined;
@@ -255,6 +257,7 @@ export class Auth {
     const sid = typeof claims.sid === 'string' ? claims.sid : undefined;
     const scopes = (tokens.scope ?? '').split(' ').filter((scope) => scope !== '');
     await this.#keepRefreshToken(sub, tokens.refresh_token);
+    this.#o.forgetToken(sub);
     return {
       sub,
       sid,

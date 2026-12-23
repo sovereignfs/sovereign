@@ -64,13 +64,21 @@ async function world(options: { localAccounts?: boolean; capabilities?: string[]
   core.setSignIn('u1', { signInValue: VALUE });
   core.setSignIn('u2', { signInValue: VALUE });
   const sent: string[] = [];
+  const tokens = new Map<string, string>();
   const sovereign = createSovereign({
     appUrl: APP,
     coreUrl: core.url,
     ...core.credentials,
     redirectPath: '/api/auth/callback/sovereign',
     sessionStore: memorySessionStore(),
-    tokenStore: { read: () => undefined, write: () => true },
+    scopes: ['openid', 'profile', 'email', 'offline_access', 'keys'],
+    tokenStore: {
+      read: (sub) => tokens.get(sub),
+      write: (sub, next) => {
+        tokens.set(sub, next);
+        return true;
+      },
+    },
     fetch: async (input, init) => {
       if (String(input).endsWith('/api/v1/sign-in')) sent.push(String(init?.body));
       return core.fetch(input, init);
@@ -316,6 +324,54 @@ describe('signing in on the app’s own page with a core account (auth.md §8.3)
     ]) {
       expect(() => resolveWaysIn(wrong)).toThrow(/CORE_DIRECT/);
     }
+  });
+});
+
+describe('the person’s keys, for the page (core-app §5.7)', () => {
+  const KEY = Buffer.alloc(32, 1).toString('base64url');
+  const record = JSON.stringify({ suite: 1, nonce: 'n', ciphertext: 'c' });
+  const setUp = {
+    op: 'set-up',
+    account: { suite: 1, unlockSalt: KEY, signingPublic: KEY, signingPrivate: record },
+    password: { id: 'first', record },
+  };
+  const VAULT = '/api/auth/sv/direct/vault';
+  const post = (body: unknown, headers: Record<string, string> = {}) => ({
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+
+  it('are passed between the page and core as the person of the session, and added once', async () => {
+    const { browser } = await world();
+    const page = browser();
+    await page.signIn();
+    expect(await (await page.go(VAULT)).json()).toMatchObject({ sub: 'u1', account: null });
+    expect((await page.go(VAULT, post(setUp))).status).toBe(200);
+    expect((await page.go(VAULT, post(setUp))).status).toBe(409);
+    const read = await page.go(VAULT);
+    expect(read.headers.get('cache-control')).toBe('no-store');
+    expect(await read.json()).toMatchObject({ account: { signingPrivate: record } });
+    expect((await page.go(VAULT, post({ op: 'keep-kit', record }))).status).toBe(200);
+    // Nothing else can be asked for through it.
+    expect((await page.go(VAULT, post({ op: 'remove-way-in' }))).status).toBe(400);
+  });
+
+  it('are given to nobody else: another site, no session, or a session that came through core’s page', async () => {
+    const { browser, core } = await world();
+    const page = browser();
+    expect((await page.go(VAULT)).status).toBe(401);
+    await page.signIn();
+    const evil = post(setUp, { origin: 'https://evil.example' });
+    expect((await page.go(VAULT, evil)).status).toBe(403);
+    expect((await page.go(VAULT, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(
+      404,
+    );
+    const through = browser();
+    const start = await through.go('/api/auth/sign-in/sovereign');
+    await through.go(core.authorize(start.headers.get('location') as string, 'u1'));
+    expect(await through.session()).not.toBeNull();
+    expect((await through.go(VAULT)).status).toBe(401);
   });
 });
 

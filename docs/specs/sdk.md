@@ -202,11 +202,15 @@ list `email`, and the call raises `NotSupportedError` without sending (§7). `ap
 the entry was kept. There is no call to read an entry, as the app or as a person: the record is the person's, read in core. A core that does
 not list `activity` raises `NotSupportedError` without sending.
 
-| Method        | Actor  | Scope  | Operation       |
-| ------------- | ------ | ------ | --------------- |
-| `keys.me`     | person | `keys` | `getMyKeys`     |
-| `keys.person` | person | `keys` | `getPersonKeys` |
-| `apps.list`   | person | (none) | `listMyApps`    |
+| Method               | Actor  | Scope  | Operation       |
+| -------------------- | ------ | ------ | --------------- |
+| `keys.me`            | person | `keys` | `getMyKeys`     |
+| `keys.person`        | person | `keys` | `getPersonKeys` |
+| `keys.vault.read`    | person | `keys` | `getMyVault`    |
+| `keys.vault.setUp`   | person | `keys` | `setUpMyVault`  |
+| `keys.vault.keepKit` | person | `keys` | `keepMyKit`     |
+| `keys.vault.putApp`  | person | `keys` | `putMyAppKeys`  |
+| `apps.list`          | person | (none) | `listMyApps`    |
 
 `apps.list` ([core-app §3.8](core-app.md)) gives the apps core's launcher lists for the person, with a tile's fields, for an app's own
 launcher; any of the person's tokens will do. `appsLauncherItems` in `@sovereignfs/ui` turns them into `AppsLauncher`'s items. A core that
@@ -527,7 +531,13 @@ For an app that shows its own sign-in page ([core-app §3.6.7](core-app.md)):
   in it for the caller to keep; `continue-on-core` returns nothing but that.
 - `signInValue` that is not a sign-in value is refused before anything is sent, so a password passed by mistake never leaves the app. Neither is ever logged.
 - `sv.auth.checkSession(sid)` and `sv.auth.endSession(sid)` are core's check and end.
-- The fake core answers all four, with a person's second step, `continue-on-core` and an ended session set by the test.
+- `sv.as(person).keys.vault` (`read`, `setUp`, `keepKit`, `putApp`) is the person's key vault just after a direct sign-in ([core-app §5.7](core-app.md)); core answers
+  `sign_in_again` at any other time. A sign-in drops the access token kept for the person, so these calls are made with the new session's.
+- **`directVault({ clientId })`** (`/local-vault`) is the page's side. `afterSignIn(secret)`, called at once with what `signInWithPassword` gave, opens the account key in memory,
+  opens or makes the app's key, keeps that where `appKeys().open()` finds it, and overwrites the account key. It answers `open`, with a `kit` to show while the person has not kept
+  one (its `keep()` stores a record made beforehand, so nothing holds the account key while they read it); `locked` for a password that does not open the keys; or `changed` when the
+  account's signing key is not the one remembered (§9.4). An app MUST NOT say that a sign-in failed because the keys stayed locked: it offers `unlock()`, core's page.
+- The fake core answers all of these, with a person's second step, `continue-on-core` and an ended session set by the test.
 
 ## 10. From the legacy SDK
 

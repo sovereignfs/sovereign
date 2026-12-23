@@ -34,6 +34,9 @@ import {
 } from '@sovereignfs/crypto/web';
 import type { Opened } from './keys.js';
 
+export { directVault } from './direct-vault.js';
+export type { DirectlyOpened, DirectVault, DirectVaultOptions, KitToKeep } from './direct-vault.js';
+
 export type LocalVaultOptions = {
   /** The id the app's records are bound to in place of a client id at core: the manifest's `prefix`. */
   clientId: string;

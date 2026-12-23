@@ -2302,13 +2302,14 @@ Built (tasks 16.10, 16.11). Core's OpenID Connect provider is unchanged.
 - **The app's page remembers** each person's account signing key and refuses a changed one until the person says to go on (sdk §9.4).
 - Document keys are the app's, beside its documents. Core's vault knows nothing of documents.
 
-**Opened in the app's page** (specified, not built; RFC 0014 §4). In a direct sign-in (§3.6.7) the app's page has the unlock key, made in the same derivation as
+**Opened in the app's page** (RFC 0014 §4). In a direct sign-in (§3.6.7) the app's page has the unlock key, made in the same derivation as
 the sign-in value, so nothing need be released:
 
 - The app's server asks core for the vault with the person's token carrying `keys`. Core answers only for a **direct session of that app opened within the last five
-  minutes**, and refuses every other token, so a token kept for later opens nothing.
+  minutes**, and refuses every other token (`sign_in_again`), so a token kept for later opens nothing. The calls are `/api/v1/keys/vault` and, under it, `/kit` and `/app`.
 - It may read the account's record and the password's way in, and read and write **this app's** row and no other's. It may set the vault up when there is none, and
-  store the recovery kit's way in once the person confirms the kit. It MUST NOT remove or replace a way in.
+  store the recovery kit's way in once the person confirms the kit. It MUST NOT remove or replace a way in: a kit kept already stays, and what exists answers `409`.
+- Escrow (§5.8) covers nobody here: the notice it needs is core's page's to give.
 - The page opens the account key, opens or makes the app's key, keeps that as a released key is kept, and overwrites the account key. The account key, the
   unlock key and the password MUST NOT be kept, nor sent to the app's server.
 - The recovery kit is shown in the app's page, under §5.3's rules: until it is kept, it is asked for at each sign-in.

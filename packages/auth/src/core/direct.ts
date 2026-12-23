@@ -1,5 +1,5 @@
 import type { Database } from '@sovereignfs/database';
-import type { DirectOutcome, DirectSignInOptions, User } from '@sovereignfs/sdk';
+import type { DirectOutcome, DirectSignInOptions, KeysApi, User } from '@sovereignfs/sdk';
 import type { BetterAuthPlugin, GenericEndpointContext } from 'better-auth';
 import { APIError, createAuthEndpoint, getIP, getSessionFromCtx } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
@@ -19,6 +19,8 @@ export type DirectSteps = {
     checkSession(sid: string): Promise<{ claims: Record<string, unknown>; user: User } | null>;
     endSession(sid: string): Promise<boolean>;
   };
+  /** For an app that uses encryption: its page opens the person's key through here (core-app §5.7). */
+  as(person: { sub: string }): { keys: Pick<KeysApi, 'vault'> };
   instance: { getBranding(): Promise<{ name: string; instanceId?: string }> };
 };
 
@@ -81,7 +83,7 @@ function fromThisApp(ctx: GenericEndpointContext): void {
 
 /**
  * Core's accounts on the app's own sign-in page (auth.md §8.3): `POST /api/auth/sv/direct/sign-in` and `/second-step`, which the forms of
- * `./client` call through `directSignInClient`, and `GET /sv/direct/instance`, what the page needs of core (its name, and the salt the
+ * `./client` call through `directSignInClient`, `/sv/direct/vault` for `directVault` in the page, and `GET /sv/direct/instance`, what the page needs of core (its name, and the salt the
  * sign-in value is made with). Used beside `sovereignSignIn`, which stays the way for `continue-on-core`, and refused beside accounts of
  * the app's own: one page could not say which account a password belongs to. The app's server never receives a password, and keeps and
  * logs nothing of what it passes on.
@@ -218,6 +220,36 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
     ),
   };
 
+  const vault = createAuthEndpoint(
+    '/sv/direct/vault',
+    { method: ['GET', 'POST'], metadata: { isAction: false } },
+    async (ctx) => {
+      ctx.setHeader('cache-control', 'no-store');
+      if (ctx.method === 'POST') fromThisApp(ctx);
+      const site = ctx.request?.headers.get('sec-fetch-site');
+      if (site && site !== 'same-origin') throw new APIError('NOT_FOUND');
+      const current = await getSessionFromCtx(ctx);
+      const signIn = current ? await readSignIn(database, current.session.id) : undefined;
+      if (!signIn?.direct) throw new APIError('UNAUTHORIZED', { message: 'Sign in first.' });
+      const records = sovereign.as({ sub: signIn.sub }).keys.vault;
+      const { op, ...body } = (ctx.body ?? {}) as Record<string, unknown>;
+      try {
+        if (ctx.method === 'GET') return ctx.json(await records.read());
+        // Passed on as it came: core checks it, and neither server can open any of it.
+        if (op === 'set-up') return ctx.json(await records.setUp(body as never));
+        if (op === 'keep-kit') return ctx.json(await records.keepKit(body as never));
+        if (op === 'put-app') return ctx.json(await records.putApp(body as never));
+      } catch (error) {
+        const status = statusOf(error);
+        if (status === 409) throw new APIError('CONFLICT', { message: 'It is there already.' });
+        if (status === 403) throw new APIError('FORBIDDEN', { code: 'SIGN_IN_AGAIN' });
+        if (status === 400) throw new APIError('BAD_REQUEST', { message: 'Not a record.' });
+        throw new APIError('SERVICE_UNAVAILABLE', { code: 'CORE_UNAVAILABLE' });
+      }
+      throw new APIError('BAD_REQUEST', { message: 'That is not a change.' });
+    },
+  );
+
   return {
     id: 'sovereign-direct-sign-in',
     init(ctx) {
@@ -232,7 +264,7 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
       { pathMatcher: (path: string) => path === '/sv/direct/sign-in', window: 60, max: 10 },
       { pathMatcher: (path: string) => path === '/sv/direct/second-step', window: 60, max: 10 },
     ],
-    endpoints: routes,
+    endpoints: { ...routes, directVault: vault },
   } satisfies BetterAuthPlugin;
 }
 

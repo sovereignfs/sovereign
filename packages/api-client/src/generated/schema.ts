@@ -81,6 +81,75 @@ export type MyKeys = {
   };
 };
 
+export type MyVault = {
+  sub: string;
+  /**
+   * The account's records, or null before the vault is set up.
+   */
+  account: VaultAccount | null;
+  /**
+   * The password's ways in, and no other way's. Two while a password change is under way.
+   */
+  waysIn: VaultPasswordWay[];
+  /**
+   * The person's keys for this app, or null before they first open it.
+   */
+  app: VaultAppKeys | null;
+};
+
+export type VaultAccount = {
+  suite: number;
+  unlockSalt: string;
+  signingPublic: PublicKey;
+  /**
+   * The account's signing key, wrapped by the account key, as JSON.
+   */
+  signingPrivate: string;
+  kitConfirmed: boolean;
+};
+
+export type VaultPasswordWay = {
+  way: string;
+  id: string;
+  record: string;
+};
+
+export type VaultSetUp = {
+  account: {
+    suite: number;
+    unlockSalt: string;
+    signingPublic: PublicKey;
+    signingPrivate: string;
+  };
+  password: {
+    id: string;
+    record: string;
+  };
+};
+
+export type VaultKit = {
+  /**
+   * The account key wrapped by the kit's key, as JSON.
+   */
+  record: string;
+};
+
+export type VaultAppKeys = {
+  /**
+   * The app key, wrapped by the account key, as JSON.
+   */
+  appKey: string;
+  /**
+   * The two key pairs for the app, their private halves wrapped by the app key, as JSON.
+   */
+  identity: string;
+  signature: string;
+};
+
+export type VaultStored = {
+  stored: boolean;
+};
+
 /**
  * A 32-byte X25519 or Ed25519 public key, base64url.
  */
@@ -110,7 +179,9 @@ export type ErrorResponse = {
     | 'access_denied'
     | 'email_not_verified'
     | 'account_deactivated'
-    | 'continuation_expired';
+    | 'continuation_expired'
+    | 'sign_in_again'
+    | 'conflict';
   /**
    * What happened, for a person to read.
    */

@@ -7,7 +7,13 @@ import { storedList } from '../oauth/stored-list';
 import { ApiError } from './errors';
 
 /** Who is calling the Core API for a person: the person, the app, and what the token allows. */
-export type Principal = { userId: string; clientId: string; scopes: string[] };
+export type Principal = {
+  userId: string;
+  clientId: string;
+  scopes: string[];
+  /** The session the token was got with, checked to be open. */
+  sessionId?: string;
+};
 
 /** Who is calling the Core API for itself (core-app §3.6.6): the app, and what the token allows. No person, no session. */
 export type AppPrincipal = { clientId: string; scopes: string[] };
@@ -101,7 +107,7 @@ export async function authenticate(
   if (await isTokenRevoked(deps.database, userId, clientId, token.issuedAt)) {
     throw invalid('The access token is no longer valid.');
   }
-  return { userId, clientId, scopes };
+  return { userId, clientId, scopes, ...(sessionId ? { sessionId } : {}) };
 }
 
 /**

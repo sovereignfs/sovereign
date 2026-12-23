@@ -135,6 +135,11 @@ describe('every method of the capabilities (sdk §8) is checked against the cont
       'continueDirectSignIn',
       'checkDirectSession',
       'endDirectSession',
+      // `keys.vault`, tried through `directVault` in direct-vault.test.ts.
+      'getMyVault',
+      'setUpMyVault',
+      'keepMyKit',
+      'putMyAppKeys',
     ];
     expect(servedOperationIds()).toEqual([...covered].sort());
   });

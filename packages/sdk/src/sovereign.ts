@@ -54,6 +54,16 @@ export interface KeysApi {
   me(): Promise<Answer<'getMyKeys'>>;
   /** Another person's public keys for this app; a 404 when they have not opened it. */
   person(sub: string): Promise<Answer<'getPersonKeys'>>;
+  /**
+   * The person's key vault, for the app's own sign-in page (sdk §9.10, core-app §5.7): wrapped records only, answered just after a direct
+   * sign-in and refused (`sign_in_again`) at any other time. `directVault` in the page is what reads them.
+   */
+  readonly vault: {
+    read(): Promise<Answer<'getMyVault'>>;
+    setUp(body: NonNullable<Request<'setUpMyVault'>>['body']): Promise<Answer<'setUpMyVault'>>;
+    keepKit(body: NonNullable<Request<'keepMyKit'>>['body']): Promise<Answer<'keepMyKit'>>;
+    putApp(body: NonNullable<Request<'putMyAppKeys'>>['body']): Promise<Answer<'putMyAppKeys'>>;
+  };
 }
 
 /**
@@ -168,6 +178,10 @@ const CAPABILITY: Partial<Record<Name, string>> = {
   findDirectoryUserByEmail: 'directory',
   getMyKeys: 'keys',
   getPersonKeys: 'keys',
+  getMyVault: 'keys',
+  setUpMyVault: 'keys',
+  keepMyKit: 'keys',
+  putMyAppKeys: 'keys',
   listMyApps: 'apps',
   sendNotification: 'notifications',
   sendEmail: 'email',
@@ -293,6 +307,12 @@ export function createSovereign(options: SovereignOptions): Sovereign {
   const keys = (actor: ActorKey): KeysApi => ({
     me: () => execute(actor, 'getMyKeys', undefined),
     person: (sub) => execute(actor, 'getPersonKeys', { params: { sub } }),
+    vault: {
+      read: () => execute(actor, 'getMyVault', undefined),
+      setUp: (body) => execute(actor, 'setUpMyVault', { body }),
+      keepKit: (body) => execute(actor, 'keepMyKit', { body }),
+      putApp: (body) => execute(actor, 'putMyAppKeys', { body }),
+    },
   });
 
   const apps = (actor: ActorKey): AppsApi => ({
@@ -363,6 +383,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
         clientSecret: settings.clientSecret,
         transport,
         direct: signIn,
+        forgetToken: (sub) => tokens.discard({ kind: 'person', sub }),
         sessionStore: options.sessionStore,
         tokenStore: options.tokenStore,
         scopes: options.scopes ?? ['openid', 'profile', 'email', 'offline_access'],

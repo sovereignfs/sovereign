@@ -38,6 +38,7 @@ import {
   type ReleaseRefusal,
   type WebKey,
 } from '@sovereignfs/crypto/web';
+import { APP_KEYS_DATABASE, SIGNER } from './page-store.js';
 import { trimTrailingSlashes } from './slashes.js';
 
 export type { OpenedIdentity, ReleaseRefusal, SharedKeyRecord } from '@sovereignfs/crypto/web';
@@ -104,7 +105,6 @@ export type Received =
 /** A request is answered within this, or it is dropped. */
 const PENDING_MS = 10 * 60 * 1000;
 const PENDING = (state: string) => `pending:${state}`;
-const SIGNER = (sub: string) => `signer:${sub}`;
 const REQUEST_WRAP = 'request-wrap';
 
 /**
@@ -137,7 +137,7 @@ const localPath = (value: string | undefined): string =>
   value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/';
 
 export function appKeys(options: AppKeysOptions) {
-  const backend = options.backend ?? indexedDbBackend('sovereign-app-keys');
+  const backend = options.backend ?? indexedDbBackend(APP_KEYS_DATABASE);
   const store = new KeyStore(backend);
   const http = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const where = () => options.location ?? globalThis.location;

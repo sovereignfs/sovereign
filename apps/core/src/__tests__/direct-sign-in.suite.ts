@@ -14,6 +14,8 @@ import { ROLE_ADMIN } from '../auth/roles';
 import type { ClientView } from '../clients/registry';
 import { migrateCore } from '../db/migrate';
 import { CONTINUATION_MS, DirectSignIn } from '../direct/sign-in';
+import { DirectVault, VAULT_OPEN_MS } from '../direct/vault';
+import { KeyVault } from '../keys/vault';
 import { removeAccess } from '../oauth/revocation';
 import { listSessions } from '../sessions/sessions';
 import {
@@ -44,6 +46,9 @@ import { secretOf, totp } from './totp';
 
 const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../migrations');
 const TABLES = [
+  'key_apps',
+  'key_wraps',
+  'key_accounts',
   'direct_sessions',
   'direct_sign_ins',
   'activity',
@@ -507,6 +512,113 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
       const asked = await authorize(auth, new Jar(), client);
       expect(asked.code).toBeUndefined();
       expect(asked.location).toContain('/sign-in');
+    });
+  });
+
+  describe('the person’s keys, in the app’s page (core-app §5.7)', () => {
+    const KEY = (n: number) => Buffer.alloc(32, n).toString('base64url');
+    const record = (tag: string) => JSON.stringify({ suite: 1, nonce: 'n', ciphertext: tag });
+    const account = {
+      suite: 1,
+      unlockSalt: KEY(1),
+      signingPublic: KEY(2),
+      signingPrivate: record('signing'),
+    };
+    const password = { id: 'first', record: record('password') };
+    const appKeys = {
+      appKey: record('app'),
+      identity: record('identity'),
+      signature: 'S'.repeat(86),
+    };
+
+    async function open() {
+      const world = await setUp();
+      const { sid, claims } = await world.signIn();
+      const clock = { now: Date.now() };
+      const vault = new DirectVault(db, () => clock.now);
+      const who = {
+        userId: String(claims.sub),
+        clientId: world.client.clientId,
+        scopes: ['keys'],
+        sessionId: sid,
+      };
+      return { ...world, vault, who, clock };
+    }
+
+    it('are set up, read and added to, as the contract has it', async () => {
+      const { vault, who } = await open();
+      const empty = await vault.read(who);
+      expectMatchesContract('getMyVault', 200, empty);
+      expect(empty).toEqual({ sub: who.userId, account: null, waysIn: [], app: null });
+      await vault.setUp(who, { account, password });
+      await vault.putApp(who, appKeys);
+      await vault.keepKit(who, { record: record('kit') });
+      const full = await vault.read(who);
+      expectMatchesContract('getMyVault', 200, full);
+      expect(full).toMatchObject({
+        account: { ...account, kitConfirmed: true },
+        waysIn: [{ way: 'password', ...password }],
+        app: appKeys,
+      });
+      expect(JSON.stringify(full)).not.toContain(record('kit'));
+    });
+
+    it('are answered only to a token of a direct session of this app, for five minutes', async () => {
+      const { vault, who, clock } = await open();
+      const closed = [403, 'sign_in_again'];
+      const { sessionId: _sessionId, ...without } = who;
+      expect(await wrong(() => vault.read(without))).toEqual(closed);
+      expect(await wrong(() => vault.read({ ...who, clientId: 'another' }))).toEqual(closed);
+      expect(await wrong(() => vault.read({ ...who, userId: 'another' }))).toEqual(closed);
+      // A session of core's own page, for the same person.
+      const { rows } = await db.run(
+        'select id from sessions where user_id = ? and id not in (select session_id from direct_sessions)',
+        [who.userId],
+      );
+      expect(rows).toHaveLength(1);
+      const sessionId = String(rows[0]?.id);
+      expect(await wrong(() => vault.read({ ...who, sessionId }))).toEqual(closed);
+      clock.now += VAULT_OPEN_MS + 1000;
+      expect(await wrong(() => vault.read(who))).toEqual(closed);
+      expect(await wrong(() => vault.setUp(who, { account, password }))).toEqual(closed);
+      expect(await wrong(() => vault.keepKit(who, { record: record('kit') }))).toEqual(closed);
+      expect(await wrong(() => vault.putApp(who, appKeys))).toEqual(closed);
+    });
+
+    it('never replace what is there, and show no other app’s row or way in', async () => {
+      const { vault, who } = await open();
+      const conflict = [409, 'conflict'];
+      expect(await wrong(() => vault.putApp(who, appKeys))).toEqual(conflict);
+      expect(await wrong(() => vault.keepKit(who, { record: record('kit') }))).toEqual(conflict);
+      await vault.setUp(who, { account, password });
+      const own = new KeyVault(db);
+      await own.putApp(who.userId, { clientId: 'mail', ...appKeys, appKey: record('mail') });
+      await own.confirmKit(who.userId, record('kept'));
+      expect(await wrong(() => vault.setUp(who, { account, password }))).toEqual(conflict);
+      expect(await wrong(() => vault.keepKit(who, { record: record('other') }))).toEqual(conflict);
+      const kit = (await own.read(who.userId)).waysIn.find((wayIn) => wayIn.way === 'kit');
+      expect(kit?.record).toBe(record('kept'));
+      const seen = await vault.read(who);
+      expect(seen.app).toBeNull();
+      expect(JSON.stringify(seen)).not.toContain('mail');
+      expect(seen.waysIn.map((wayIn) => wayIn.way)).toEqual(['password']);
+      await vault.putApp(who, appKeys);
+      expect(await wrong(() => vault.putApp(who, appKeys))).toEqual(conflict);
+    });
+
+    it('refuse what is not a record', async () => {
+      const { vault, who } = await open();
+      const bad = [400, 'invalid_request'];
+      for (const body of [
+        {},
+        { account, password: { id: 'first', record: 'not json' } },
+        { account: { ...account, unlockSalt: 'short' }, password },
+        { account: { ...account, suite: 2 }, password },
+        { account, password: { ...password, way: 'escrow' } },
+      ]) {
+        expect(await wrong(() => vault.setUp(who, body))).toEqual(bad);
+      }
+      expect((await vault.read(who)).account).toBeNull();
     });
   });
 }

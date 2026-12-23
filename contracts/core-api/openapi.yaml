@@ -21,9 +21,9 @@ info:
 
     **Errors.** Every failure has the same body, `ErrorResponse`, and a status that says what kind: 400 the request was
     malformed, 401 the token is missing or no longer valid, 403 the token lacks the scope, 404 there is nothing
-    there, 429 slow down (with `Retry-After`).
+    there, 409 it is there already, 429 slow down (with `Retry-After`).
 
-    An operation marked `x-planned: true` is part of the contract but not served yet. The direct sign-in calls are, at present.
+    An operation marked `x-planned: true` is part of the contract but not served yet.
   license:
     name: MPL-2.0
     identifier: MPL-2.0
@@ -551,6 +551,127 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault:
+    get:
+      operationId: getMyVault
+      tags: [Keys]
+      summary: The caller's key vault, just after a direct sign-in
+      description: |
+        The records an app's own sign-in page opens the person's key for the app with (core-app §5.7): the account's, the password's
+        ways in, and this app's, each wrapped by a key only the person's browser can make. Answered only to a token of a session
+        this app opened by direct sign-in (core-app §3.6.7) less than five minutes ago; any other is `403`, `sign_in_again`.
+      security:
+        - bearer: [keys]
+      responses:
+        '200':
+          description: The caller's vault, as far as this app may see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyVault'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      operationId: setUpMyVault
+      tags: [Keys]
+      summary: Sets the caller's key vault up
+      description: |
+        For a person who has none: the account's records and the password's way in, stored together. `409` when there is one. As
+        `getMyVault`, only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultSetUp'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault/kit:
+    post:
+      operationId: keepMyKit
+      tags: [Keys]
+      summary: Stores the recovery kit's way in
+      description: |
+        Once the person has said they kept the kit. `409` when a kit is kept already: an app never replaces one. As `getMyVault`,
+        only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultKit'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault/app:
+    post:
+      operationId: putMyAppKeys
+      tags: [Keys]
+      summary: Stores the caller's keys for this app
+      description: |
+        The first time the person opens the app. `409` when they exist. As `getMyVault`, only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultAppKeys'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /api/v1/keys/people/{sub}:
     get:
       operationId: getPersonKeys
@@ -997,6 +1118,129 @@ components:
               $ref: '#/components/schemas/WrapRecord'
             sign:
               $ref: '#/components/schemas/WrapRecord'
+    MyVault:
+      type: object
+      additionalProperties: false
+      required: [sub, account, waysIn, app]
+      properties:
+        sub:
+          type: string
+        account:
+          description: The account's records, or null before the vault is set up.
+          oneOf:
+            - $ref: '#/components/schemas/VaultAccount'
+            - type: 'null'
+        waysIn:
+          type: array
+          description: The password's ways in, and no other way's. Two while a password change is under way.
+          items:
+            $ref: '#/components/schemas/VaultPasswordWay'
+        app:
+          description: The person's keys for this app, or null before they first open it.
+          oneOf:
+            - $ref: '#/components/schemas/VaultAppKeys'
+            - type: 'null'
+    VaultAccount:
+      type: object
+      additionalProperties: false
+      required: [suite, unlockSalt, signingPublic, signingPrivate, kitConfirmed]
+      properties:
+        suite:
+          type: integer
+        unlockSalt:
+          type: string
+        signingPublic:
+          $ref: '#/components/schemas/PublicKey'
+        signingPrivate:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The account's signing key, wrapped by the account key, as JSON.
+        kitConfirmed:
+          type: boolean
+    VaultPasswordWay:
+      type: object
+      additionalProperties: false
+      required: [way, id, record]
+      properties:
+        way:
+          type: string
+          const: password
+        id:
+          type: string
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+    VaultSetUp:
+      type: object
+      additionalProperties: false
+      required: [account, password]
+      properties:
+        account:
+          type: object
+          additionalProperties: false
+          required: [suite, unlockSalt, signingPublic, signingPrivate]
+          properties:
+            suite:
+              type: integer
+              const: 1
+            unlockSalt:
+              type: string
+              pattern: '^[A-Za-z0-9_-]{43}$'
+            signingPublic:
+              $ref: '#/components/schemas/PublicKey'
+            signingPrivate:
+              type: string
+              maxLength: 8192
+        password:
+          type: object
+          additionalProperties: false
+          required: [id, record]
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 255
+            record:
+              type: string
+              maxLength: 8192
+    VaultKit:
+      type: object
+      additionalProperties: false
+      required: [record]
+      properties:
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The account key wrapped by the kit's key, as JSON.
+    VaultAppKeys:
+      type: object
+      additionalProperties: false
+      required: [appKey, identity, signature]
+      properties:
+        appKey:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The app key, wrapped by the account key, as JSON.
+        identity:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The two key pairs for the app, their private halves wrapped by the app key, as JSON.
+        signature:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{86}$'
+    VaultStored:
+      type: object
+      additionalProperties: false
+      required: [stored]
+      properties:
+        stored:
+          type: boolean
+          const: true
     PublicKey:
       type: string
       pattern: '^[A-Za-z0-9_-]{43}$'
@@ -1034,6 +1278,8 @@ components:
             - email_not_verified
             - account_deactivated
             - continuation_expired
+            - sign_in_again
+            - conflict
         message:
           type: string
           description: What happened, for a person to read.
@@ -1188,6 +1434,12 @@ components:
         WWW-Authenticate:
           schema:
             type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: It is there already, or what it belongs to is not.
       content:
         application/json:
           schema:

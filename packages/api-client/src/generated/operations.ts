@@ -7,11 +7,16 @@ import type {
   InstanceBranding,
   LauncherApp,
   MyKeys,
+  MyVault,
   Notification,
   NotificationCategory,
   NotificationCount,
   PersonKeys,
   SignInDevice,
+  VaultAppKeys,
+  VaultKit,
+  VaultSetUp,
+  VaultStored,
 } from './schema';
 
 /** What each operation takes and answers with. */
@@ -95,11 +100,25 @@ export interface Operations {
     response: MyKeys;
   };
   /**
+   * The caller's key vault, just after a direct sign-in
+   */
+  getMyVault: {
+    request: undefined;
+    response: MyVault;
+  };
+  /**
    * Another person's public keys for this app
    */
   getPersonKeys: {
     request: { params: { sub: string } };
     response: PersonKeys;
+  };
+  /**
+   * Stores the recovery kit's way in
+   */
+  keepMyKit: {
+    request: { body: VaultKit };
+    response: VaultStored;
   };
   /**
    * The apps the caller may open
@@ -155,6 +174,13 @@ export interface Operations {
   markNotificationRead: {
     request: { params: { id: string } };
     response: Notification;
+  };
+  /**
+   * Stores the caller's keys for this app
+   */
+  putMyAppKeys: {
+    request: { body: VaultAppKeys };
+    response: VaultStored;
   };
   /**
    * Look people up by their `sub`
@@ -239,6 +265,13 @@ export interface Operations {
     };
   };
   /**
+   * Sets the caller's key vault up
+   */
+  setUpMyVault: {
+    request: { body: VaultSetUp };
+    response: VaultStored;
+  };
+  /**
    * Sign a person in from the app's own page
    */
   startDirectSignIn: {
@@ -317,11 +350,23 @@ export const operations = {
     scopes: ['keys'],
     safeToRepeat: true,
   },
+  getMyVault: {
+    method: 'GET',
+    path: '/api/v1/keys/vault',
+    scopes: ['keys'],
+    safeToRepeat: true,
+  },
   getPersonKeys: {
     method: 'GET',
     path: '/api/v1/keys/people/{sub}',
     scopes: ['keys'],
     safeToRepeat: true,
+  },
+  keepMyKit: {
+    method: 'POST',
+    path: '/api/v1/keys/vault/kit',
+    scopes: ['keys'],
+    safeToRepeat: false,
   },
   listMyApps: {
     method: 'GET',
@@ -353,6 +398,12 @@ export const operations = {
     scopes: ['notifications'],
     safeToRepeat: false,
   },
+  putMyAppKeys: {
+    method: 'POST',
+    path: '/api/v1/keys/vault/app',
+    scopes: ['keys'],
+    safeToRepeat: false,
+  },
   resolveDirectoryUsers: {
     method: 'POST',
     path: '/api/v1/directory/users/resolve',
@@ -375,6 +426,12 @@ export const operations = {
     method: 'POST',
     path: '/api/v1/notifications',
     scopes: ['notifications:send'],
+    safeToRepeat: false,
+  },
+  setUpMyVault: {
+    method: 'POST',
+    path: '/api/v1/keys/vault',
+    scopes: ['keys'],
     safeToRepeat: false,
   },
   startDirectSignIn: {

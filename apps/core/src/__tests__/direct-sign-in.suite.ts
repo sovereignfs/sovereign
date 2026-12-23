@@ -738,6 +738,18 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
       expect(await wrong(() => vault.putApp(who, appKeys))).toEqual(closed);
     });
 
+    it.each([{ directSignIn: false }, { trusted: false }])(
+      'close at once when an operator changes the app to %o',
+      async (change) => {
+        const { vault, who, registry, actor, client } = await open();
+        await vault.read(who);
+        await registry.update(actor, client.clientId, change);
+        const closed = [403, 'sign_in_again'];
+        expect(await wrong(() => vault.read(who))).toEqual(closed);
+        expect(await wrong(() => vault.setUp(who, { account, password }))).toEqual(closed);
+      },
+    );
+
     it('never replace what is there, and show no other app’s row or way in', async () => {
       const { vault, who } = await open();
       const conflict = [409, 'conflict'];

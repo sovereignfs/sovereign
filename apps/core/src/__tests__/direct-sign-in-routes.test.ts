@@ -24,6 +24,29 @@ vi.mock('../direct/sign-in', async (original) => ({
   },
 }));
 
+const forms = {
+  options: vi.fn(),
+  signUp: vi.fn(),
+  sendVerification: vi.fn(),
+  verify: vi.fn(),
+  sendReset: vi.fn(),
+  resetLink: vi.fn(),
+  reset: vi.fn(),
+  changePassword: vi.fn(),
+};
+vi.mock('../direct/account', () => ({
+  DirectAccount: class {
+    options = forms.options;
+    signUp = forms.signUp;
+    sendVerification = forms.sendVerification;
+    verify = forms.verify;
+    sendReset = forms.sendReset;
+    resetLink = forms.resetLink;
+    reset = forms.reset;
+    changePassword = forms.changePassword;
+  },
+}));
+
 type Route = { POST: (request: Request) => Promise<Response> };
 let routes: Record<'start' | 'secondStep' | 'check' | 'end', Route>;
 let db: Awaited<ReturnType<(typeof import('../database'))['getDatabase']>>;
@@ -54,7 +77,7 @@ afterAll(async () => {
 });
 beforeEach(() => {
   app.mockReset().mockResolvedValue({ clientId: 'ledger' });
-  for (const mock of Object.values(work)) mock.mockReset();
+  for (const mock of [...Object.values(work), ...Object.values(forms)]) mock.mockReset();
 });
 
 const post = (body: unknown) =>
@@ -82,6 +105,32 @@ describe('the direct sign-in routes', () => {
       expectMatchesContract(operation, 401, await response.json());
     }
     for (const mock of Object.values(work)) expect(mock).not.toHaveBeenCalled();
+  });
+
+  it('serve the account’s other forms the same way: the app first, then only the fields there are', async () => {
+    const base = '../../app/api/v1/sign-in';
+    const calls = [
+      ['signUp', 'signUpDirectly', await import(`${base}/sign-up/route`)],
+      ['sendVerification', 'sendDirectVerification', await import(`${base}/verification/route`)],
+      ['verify', 'confirmDirectVerification', await import(`${base}/verification/confirm/route`)],
+      ['sendReset', 'sendDirectReset', await import(`${base}/reset/route`)],
+      ['resetLink', 'readDirectResetLink', await import(`${base}/reset/link/route`)],
+      ['reset', 'confirmDirectReset', await import(`${base}/reset/confirm/route`)],
+      ['changePassword', 'changeDirectPassword', await import(`${base}/password/route`)],
+    ] as [keyof typeof forms, string, Route][];
+    for (const [name, operation, route] of calls) {
+      expect((await route.POST(post({ role: 'platform:owner' }))).status).toBe(400);
+      app.mockRejectedValueOnce(new ApiError(403, 'direct_sign_in_off', 'No.'));
+      const off = await route.POST(post({}));
+      expectMatchesContract(operation, 403, await off.json());
+      expect(forms[name]).not.toHaveBeenCalled();
+      forms[name].mockResolvedValue({ outcome: 'x' });
+      expect((await route.POST(post({}))).status).toBe(200);
+      expect(forms[name]).toHaveBeenCalledOnce();
+    }
+    forms.options.mockResolvedValue({ signUp: 'open' });
+    const options = await import('../../app/api/v1/sign-in/options/route');
+    expect((await options.GET(new Request(`${ORIGIN}/api/v1/sign-in/options`))).status).toBe(200);
   });
 
   it('answer with no CORS header, and are never cached', async () => {

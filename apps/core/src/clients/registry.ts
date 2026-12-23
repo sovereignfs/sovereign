@@ -60,6 +60,8 @@ export type ClientSettings = {
    * everything in a person's account. Only a confidential, trusted app can have it, and it goes when the trust does. Off unless set.
    */
   directSignIn: boolean;
+  /** The app's page that the links core emails for it lead to (core-app §3.6.7): only with `directSignIn`. None: they lead to core's pages. */
+  directReturnUri: string | undefined;
   scopes: string[];
   /**
    * What the app may do for itself, with no person present (core-app §3.6.6, §3.7.1): the scopes of its own token. None unless an
@@ -517,6 +519,29 @@ export class ClientRegistry {
     } else if (directSignIn === true && !trusted) {
       problems.push({ field: 'directSignIn', message: 'is only for a trusted app' });
     }
+    // It goes with the setting it belongs to, quietly; asked for without it, it is a mistake.
+    const directReturn = directSignIn
+      ? 'directReturnUri' in input
+        ? input.directReturnUri
+        : before?.directReturnUri
+      : input.directReturnUri;
+    if (directReturn !== undefined && directReturn !== '') {
+      const problem = urlProblem(directReturn, this.#development);
+      if (problem) problems.push({ field: 'directReturnUri', message: problem });
+      else if (directSignIn !== true) {
+        problems.push({
+          field: 'directReturnUri',
+          message: 'is only for an app with its own sign-in page',
+        });
+      } else if (
+        !redirect.list.some((uri) => URL.parse(uri)?.origin === new URL(directReturn).origin)
+      ) {
+        problems.push({
+          field: 'directReturnUri',
+          message: 'must be on the same address as one of the sign-in addresses',
+        });
+      }
+    }
     if (problems.length > 0) {
       throw new ClientRegistryError(
         'invalid',
@@ -550,6 +575,7 @@ export class ClientRegistry {
       appScopes: [...new Set(appScopes.map(String))],
       signOutOfCore: input.signOutOfCore ?? before?.signOutOfCore ?? true,
       directSignIn,
+      directReturnUri: directReturn === '' ? undefined : directReturn,
       trusted,
       enabled: input.enabled ?? before?.enabled ?? true,
       launcher: {
@@ -616,6 +642,7 @@ export class ClientRegistry {
           ...(settings.keyReturnUri ? { keyReturnUri: settings.keyReturnUri } : {}),
           ...(settings.signOutOfCore ? {} : { keepCoreSession: true }),
           ...(settings.directSignIn ? { directSignIn: true } : {}),
+          ...(settings.directReturnUri ? { directReturnUri: settings.directReturnUri } : {}),
         },
         updatedAt: new Date(),
       },
@@ -642,6 +669,7 @@ export function clientView(row: ClientRow): ClientView {
     endSession: row.enableEndSession === true,
     signOutOfCore: metadata.keepCoreSession !== true,
     directSignIn: metadata.directSignIn === true,
+    directReturnUri: blank(metadata.directReturnUri),
     scopes: list(row.scopes),
     appScopes: list(row.clientCredentialsScopes),
     trusted: row.skipConsent === true,

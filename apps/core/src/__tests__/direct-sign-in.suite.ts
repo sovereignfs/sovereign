@@ -549,7 +549,7 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
       const { vault, who } = await open();
       const empty = await vault.read(who);
       expectMatchesContract('getMyVault', 200, empty);
-      expect(empty).toEqual({ sub: who.userId, account: null, waysIn: [], app: null });
+      expect(empty).toEqual({ sub: who.userId, account: null, waysIn: [], kit: null, app: null });
       await vault.setUp(who, { account, password });
       await vault.putApp(who, appKeys);
       await vault.keepKit(who, { record: record('kit') });
@@ -560,7 +560,7 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
         waysIn: [{ way: 'password', ...password }],
         app: appKeys,
       });
-      expect(JSON.stringify(full)).not.toContain(record('kit'));
+      expect(full.kit).toBe(record('kit'));
     });
 
     it('are answered only to a token of a direct session of this app, for five minutes', async () => {
@@ -604,6 +604,24 @@ export function directSignInSuite(createDatabase: () => Promise<TestDatabase>): 
       expect(seen.waysIn.map((wayIn) => wayIn.way)).toEqual(['password']);
       await vault.putApp(who, appKeys);
       expect(await wrong(() => vault.putApp(who, appKeys))).toEqual(conflict);
+    });
+
+    it('take a new password’s way in only where a kit is kept, in place of the old ones', async () => {
+      const { vault, who, clock } = await open();
+      const next = { id: 'second', record: record('second') };
+      await vault.setUp(who, { account, password });
+      expect(await wrong(() => vault.replacePassword(who, next))).toEqual([409, 'conflict']);
+      await vault.keepKit(who, { record: record('kit') });
+      expect(await wrong(() => vault.replacePassword(who, { ...next, record: 'x' }))).toEqual([
+        400,
+        'invalid_request',
+      ]);
+      await vault.replacePassword(who, next);
+      const seen = await vault.read(who);
+      expect(seen.waysIn).toEqual([{ way: 'password', ...next }]);
+      expect(seen.kit).toBe(record('kit'));
+      clock.now += VAULT_OPEN_MS + 1000;
+      expect(await wrong(() => vault.replacePassword(who, next))).toEqual([403, 'sign_in_again']);
     });
 
     it('refuse what is not a record', async () => {

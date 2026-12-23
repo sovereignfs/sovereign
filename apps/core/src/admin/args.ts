@@ -25,6 +25,8 @@ export type Command =
         keepCoreSession: boolean;
         /** The app may show its own sign-in page for core's accounts (core-app §3.6.7). */
         directSignIn: boolean;
+        /** Its page that the links core emails for it lead to. */
+        directReturn: string | undefined;
         launchUrl: string | undefined;
         description: string | undefined;
         icon: string | undefined;
@@ -50,7 +52,7 @@ export class UsageError extends Error {
 
 export const USAGE = `Usage:
   sovereign-admin apps ensure KEY --name NAME --redirect URL... [--post-logout URL...]
-                  [--back-channel URL] [--account-deleted URL] [--export URL] [--key-return URL] [--scope SCOPE...] [--app-scope SCOPE...] [--public] [--trusted] [--keep-core-session] [--direct-sign-in]
+                  [--back-channel URL] [--account-deleted URL] [--export URL] [--key-return URL] [--scope SCOPE...] [--app-scope SCOPE...] [--public] [--trusted] [--keep-core-session] [--direct-sign-in] [--direct-return URL]
                   [--launch-url URL] [--description TEXT] [--icon URL] [--hide] [--json]
   sovereign-admin apps list [--json]
   sovereign-admin apps rotate-secret KEY [--json]
@@ -72,6 +74,7 @@ const VALUE = new Set([
   'account-deleted',
   'export',
   'key-return',
+  'direct-return',
   'launch-url',
   'description',
   'icon',
@@ -222,6 +225,7 @@ export function parse(argv: string[]): Command {
           trusted: flags.switches.has('trusted'),
           keepCoreSession: flags.switches.has('keep-core-session'),
           directSignIn: flags.switches.has('direct-sign-in'),
+          directReturn: flags.values.get('direct-return'),
           launchUrl: flags.values.get('launch-url'),
           description: flags.values.get('description'),
           icon: flags.values.get('icon'),

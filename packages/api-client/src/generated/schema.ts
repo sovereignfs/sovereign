@@ -23,6 +23,52 @@ export type DirectSignInAnswer =
       outcome: 'continue-on-core';
     };
 
+export type DirectSignInOptions = {
+  /**
+   * Who may sign up. `on-core` while the instance has no account; the first is made on its own page.
+   */
+  signUp: 'open' | 'invite-only' | 'on-core';
+  /**
+   * Whether the instance can send email. Without it no link can be sent.
+   */
+  email: boolean;
+  /**
+   * What a password must hold, checked by the page, which alone sees it.
+   */
+  passwordPolicy: Record<string, never>;
+  termsUrl: string;
+  privacyUrl: string;
+};
+
+/**
+ * As a sign-in, or `verify-email` when a link was sent that has to be followed first.
+ */
+export type DirectSignUpAnswer =
+  | DirectSignInAnswer
+  | {
+      outcome: 'verify-email';
+    };
+
+export type DirectMailSent = {
+  sent: boolean;
+};
+
+export type DirectVerified = {
+  verified: boolean;
+};
+
+export type DirectPasswordChanged = {
+  changed: boolean;
+};
+
+export type DirectResetLink = {
+  email: string;
+  /**
+   * Whether the person has keys the new password will not open.
+   */
+  hasKeys: boolean;
+};
+
 /**
  * What the app saw of the browser, shown to the person among their sessions as the app's word. No limit is decided by it.
  */
@@ -92,6 +138,10 @@ export type MyVault = {
    */
   waysIn: VaultPasswordWay[];
   /**
+   * The recovery kit's way in, for someone whose password no longer opens the keys. It opens nothing without the kit.
+   */
+  kit: string | null;
+  /**
    * The person's keys for this app, or null before they first open it.
    */
   app: VaultAppKeys | null;
@@ -125,6 +175,14 @@ export type VaultSetUp = {
     id: string;
     record: string;
   };
+};
+
+/**
+ * The password's way into the account key.
+ */
+export type VaultNewPassword = {
+  id: string;
+  record: string;
 };
 
 export type VaultKit = {
@@ -181,6 +239,9 @@ export type ErrorResponse = {
     | 'account_deactivated'
     | 'continuation_expired'
     | 'sign_in_again'
+    | 'sign_up_closed'
+    | 'link_expired'
+    | 'email_unavailable'
     | 'conflict';
   /**
    * What happened, for a person to read.

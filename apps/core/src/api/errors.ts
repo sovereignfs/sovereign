@@ -13,6 +13,9 @@ export type ApiErrorCode =
   | 'account_deactivated'
   | 'continuation_expired'
   | 'sign_in_again'
+  | 'sign_up_closed'
+  | 'link_expired'
+  | 'email_unavailable'
   | 'conflict';
 
 /** A failure the Core API answers with, with the status and headers it should carry. */

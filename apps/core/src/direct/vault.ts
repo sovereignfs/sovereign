@@ -1,6 +1,8 @@
 import type { Database } from '@sovereignfs/database';
 import { ApiError, invalidRequest } from '../api/errors';
 import type { Principal } from '../api/token';
+import { parseMetadata } from '../oauth/client-metadata';
+import { NAMES } from '../oauth/schema-names';
 import { KeyVault, VaultError, type VaultAccount, type VaultWayIn } from '../keys/vault';
 import { text } from './sign-in';
 
@@ -45,16 +47,22 @@ export class DirectVault {
     this.#now = now;
   }
 
-  /** Refuses every token but one of a session this app opened directly, less than five minutes ago: one kept for later opens nothing. */
+  /**
+   * Refuses every token but one of a session this app opened directly, less than five minutes ago: one kept for later opens nothing. An
+   * app the operator has since taken the setting from is refused too (it goes with the app's trust, which the registry sees to).
+   */
   async #mayOpen(who: Principal): Promise<void> {
     const { rows } = who.sessionId
       ? await this.#database.run(
-          `select d.opened_at from direct_sessions d join sessions s on s.id = d.session_id
+          `select d.opened_at, a.${NAMES.client.metadata} as metadata from direct_sessions d
+            join sessions s on s.id = d.session_id
+            join ${NAMES.clients} a on a.${NAMES.client.clientId} = d.client_id
             where d.session_id = ? and d.client_id = ? and s.user_id = ?`,
           [who.sessionId, who.clientId, who.userId],
         )
       : { rows: [] };
-    if (!rows[0] || this.#now() - Number(rows[0].opened_at) >= VAULT_OPEN_MS) {
+    const allowed = parseMetadata(rows[0]?.metadata).directSignIn === true;
+    if (!rows[0] || !allowed || this.#now() - Number(rows[0].opened_at) >= VAULT_OPEN_MS) {
       throw new ApiError(
         403,
         'sign_in_again',

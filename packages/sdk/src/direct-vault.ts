@@ -22,7 +22,9 @@ import {
   importWrappingKey,
   publicKeyFrom,
   toBase64Url,
+  passkeyPrfInput,
   unlockWithKit,
+  unlockWithPasskey,
   unlockWithPassword,
   wrapSecret,
   type AppKeyActions,
@@ -69,7 +71,7 @@ type VaultAnswer = {
     signingPrivate: string;
     kitConfirmed: boolean;
   } | null;
-  waysIn: { way: string; id: string; record: string }[];
+  waysIn: { way: string; id: string; record: string; prfSalt?: string }[];
   kit?: string | null;
   app: { appKey: string; identity: string; signature: string } | null;
 };
@@ -231,6 +233,45 @@ export function directVault(options: DirectVaultOptions) {
         const unlocked = await unlockWithKit(typed, secret, actions, memory);
         return unlocked === 'unlocked' ? 'open' : unlocked;
       });
+    },
+
+    /**
+     * For a sign-in with a passkey (`signInWithPasskey` of `@sovereignfs/auth/client` takes it): the same touch opens the keys, where the
+     * passkey was given a way in on core's pages. `readSalt` reads the instance's id. `opened` hears what came of it, as from
+     * `afterSignIn`; it is not called for a passkey that does not answer the extension, whose keys stay locked.
+     */
+    passkeys(
+      readSalt: () => Promise<Uint8Array>,
+      opened: (result: DirectlyOpened) => void,
+    ): {
+      extension(): Promise<AuthenticationExtensionsClientInputs>;
+      output(results: unknown): Uint8Array | undefined;
+      accepted(credentialId: string, output: Uint8Array): Promise<void>;
+    } {
+      return {
+        extension: async () => {
+          const first = new Uint8Array(await passkeyPrfInput(await readSalt()));
+          return { prf: { eval: { first } } };
+        },
+        output(results) {
+          const first = (results as AuthenticationExtensionsClientOutputs | undefined)?.prf?.results
+            ?.first;
+          if (!first) return undefined;
+          const bytes = ArrayBuffer.isView(first)
+            ? new Uint8Array(first.buffer, first.byteOffset, first.byteLength)
+            : new Uint8Array(first);
+          return bytes.length === 32 ? new Uint8Array(bytes) : undefined;
+        },
+        async accepted(credentialId, output) {
+          opened(
+            await openWith(async (actions, memory) =>
+              (await unlockWithPasskey(credentialId, output, actions, memory)) === 'unlocked'
+                ? 'open'
+                : 'locked',
+            ),
+          );
+        },
+      };
     },
 
     /**

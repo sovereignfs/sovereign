@@ -6,7 +6,7 @@ import { passkeyClient } from '@better-auth/passkey/client';
 import { twoFactorClient } from 'better-auth/client/plugins';
 import { derivePassword, fromBase64Url, type WebKey } from '@sovereignfs/crypto/web';
 import { newPasswordProblem, PAGE_NOT_READY, type PasswordPolicy } from '../password-policy.js';
-import { DEACTIVATED, emailRequestProblem } from './messages.js';
+import { DEACTIVATED, emailRequestProblem, passkeyProblem } from './messages.js';
 
 export { DEACTIVATED, emailRequestProblem, passkeyProblem } from './messages.js';
 
@@ -185,6 +185,7 @@ const goesOnAtCore = (data: unknown) =>
  */
 export type DirectSignInClient = PasswordClient &
   SecondStepClient &
+  PasskeyClient &
   SignUpClient &
   ResetRequestClient &
   ResetClient & {
@@ -214,9 +215,109 @@ export type DirectAccountOptions = {
   signUp: 'open' | 'invite-only' | 'on-core';
   email: boolean;
   passwordPolicy: PasswordPolicy;
+  /** The domain core's passkeys belong to, for `passkeysWork`. */
+  rpId: string;
   termsUrl: string;
   privacyUrl: string;
 };
+
+/**
+ * Whether this page may ask the browser for a passkey of core's: on core's own domain or under it, or where the browser reads core's list
+ * of sites (`/.well-known/webauthn`). Anywhere else, offer the way through core instead of a button that fails.
+ */
+export async function passkeysWork(rpId: string): Promise<boolean> {
+  const at = globalThis.PublicKeyCredential as
+    { getClientCapabilities?: () => Promise<Record<string, boolean>> } | undefined;
+  if (!at) return false;
+  const { hostname } = window.location;
+  if (hostname === rpId || hostname.endsWith(`.${rpId}`)) return true;
+  try {
+    return (await at.getClientCapabilities?.())?.relatedOrigins === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signs in with a passkey of core's on the app's own page (auth.md §8.3): `signInWithPasskey` with the direct client, and what it came to
+ * in words. `keys` is `directVault`'s `passkeys`, for an app that uses encryption: the same touch opens them.
+ */
+export async function signInWithDirectPasskey(
+  client: DirectSignInClient,
+  keys?: PasskeyKeys,
+): Promise<
+  | { outcome: 'signed-in' }
+  | { outcome: 'cancelled' }
+  | { outcome: 'refused'; message: string }
+  | ContinueOnCore
+> {
+  // The keys open only for a session: not for someone who goes on at core.
+  let after: (() => Promise<void>) | undefined;
+  const result = await signInWithPasskey(
+    client,
+    keys && {
+      ...keys,
+      accepted: (id, output) => {
+        after = () => keys.accepted(id, output);
+        return Promise.resolve();
+      },
+    },
+  );
+  if (result.error) {
+    if (result.error.code === CANCELLED) return { outcome: 'cancelled' };
+    return {
+      outcome: 'refused',
+      message:
+        result.error.code === 'CORE_UNAVAILABLE' ? CORE_UNAVAILABLE : passkeyProblem(result.error),
+    };
+  }
+  if (goesOnAtCore(result.data)) return { outcome: 'continue-on-core' };
+  await after?.();
+  return { outcome: 'signed-in' };
+}
+
+const CANCELLED = 'PASSKEY_CANCELLED';
+
+/** Asks the browser for any passkey of `rpId`, and gives its answer in WebAuthn's JSON form, with the extensions' results apart. */
+async function askForPasskey(
+  asked: { challenge: string; rpId: string },
+  extensions?: AuthenticationExtensionsClientInputs,
+) {
+  const credential = (await navigator.credentials.get({
+    publicKey: {
+      challenge: bytesOf(asked.challenge),
+      rpId: asked.rpId,
+      userVerification: 'required',
+      timeout: 5 * 60_000,
+      ...(extensions ? { extensions } : {}),
+    },
+  })) as PublicKeyCredential | null;
+  if (!credential) return undefined;
+  const { clientDataJSON, authenticatorData, signature, userHandle } =
+    credential.response as AuthenticatorAssertionResponse;
+  return {
+    response: {
+      id: credential.id,
+      rawId: credential.id,
+      type: credential.type,
+      response: {
+        clientDataJSON: textOf(clientDataJSON),
+        authenticatorData: textOf(authenticatorData),
+        signature: textOf(signature),
+        ...(userHandle ? { userHandle: textOf(userHandle) } : {}),
+      },
+    },
+    clientExtensionResults: credential.getClientExtensionResults() as unknown,
+  };
+}
+
+const bytesOf = (text: string) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
+const textOf = (bytes: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 
 /**
  * What core's email led to, on the page an operator registered for the app's links (auth.md §8.3): the token follows `#`, so no server
@@ -290,7 +391,22 @@ export function directSignInClient({
     },
     changeDirect: (input) => post('password', input),
     options: async () => (await read('options')) as DirectAccountOptions,
-    signIn: { email: ({ email, password }) => post('sign-in', { email, password }) },
+    signIn: {
+      email: ({ email, password }) => post('sign-in', { email, password }),
+      passkey: async ({ extensions }) => {
+        const asked = await post('passkey', {});
+        if (asked.error) return { error: asked.error };
+        if (goesOnAtCore(asked.data)) return { data: asked.data };
+        const answer = await askForPasskey(
+          asked.data as { challenge: string; rpId: string },
+          extensions,
+        ).catch(() => undefined);
+        // The browser says no more than that: cancelled, no passkey here, or a site it does not let ask.
+        if (!answer) return { error: { status: 400, code: CANCELLED } };
+        const sent = await post('passkey/answer', { response: answer.response });
+        return sent.error ? { error: sent.error } : { data: sent.data, webauthn: answer };
+      },
+    },
     twoFactor: {
       verifyTotp: ({ code }) => post('second-step', { method: 'totp', code }),
       verifyBackupCode: ({ code }) => post('second-step', { method: 'backup-code', code }),

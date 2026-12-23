@@ -408,6 +408,48 @@ export class Auth {
   }
 
   /**
+   * Begins a sign-in with one of the person's passkeys at core (sdk §9.10): what the app's page asks the browser with. Keep the
+   * continuation as the second step's, in an `HttpOnly` cookie; it is good for ten minutes and one answer.
+   */
+  async directPasskey(
+    options: Pick<DirectSignInOptions, 'replaces' | 'device'> = {},
+  ): Promise<{ continuation: string; challenge: string; rpId: string }> {
+    const verifier = client.randomPKCECodeVerifier();
+    const nonce = client.randomNonce();
+    const { continuation, challenge, rpId } = await this.#o.direct.startPasskey({
+      redirectUri: this.redirectUri,
+      scope: this.#o.scopes.join(' '),
+      nonce,
+      codeChallenge: await client.calculatePKCECodeChallenge(verifier),
+      ...(options.replaces === undefined ? {} : { replaces: options.replaces }),
+      ...(options.device === undefined ? {} : { device: options.device }),
+    });
+    const sealed = await sealWaiting(this.#o, { continuation, verifier, nonce });
+    return { continuation: sealed, challenge, rpId };
+  }
+
+  /**
+   * The browser's answer to `directPasskey`, in WebAuthn's JSON form. Its extensions' results are never passed on: they can open the
+   * person's keys, and belong to the page alone. A passkey that does not hold is `access_denied`, and the sign-in starts again.
+   */
+  async directPasskeyAnswer(options: {
+    continuation: string;
+    response: object;
+  }): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>> {
+    const waiting = await openWaiting(this.#o, options.continuation);
+    const answer = await this.#o.direct.answerPasskey({
+      continuation: waiting.continuation,
+      // The generated type of an object the contract leaves open is an empty one.
+      response: { ...options.response, clientExtensionResults: {} } as unknown as Record<
+        string,
+        never
+      >,
+    });
+    if (answer.outcome === 'second-step') throw new SignInError('A passkey has no second step.');
+    return this.#directOutcome(answer, waiting.verifier, waiting.nonce);
+  }
+
+  /**
    * Whether a session opened by `directSignIn` is open still at core, and who the person is now. It counts as a use of the session,
    * which core ends after seven days without one, so an app checks at least every six. `null` is one that ended; core being
    * unreachable is a `CoreUnavailableError`, which says nothing of the session.

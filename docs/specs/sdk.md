@@ -202,15 +202,16 @@ list `email`, and the call raises `NotSupportedError` without sending (§7). `ap
 the entry was kept. There is no call to read an entry, as the app or as a person: the record is the person's, read in core. A core that does
 not list `activity` raises `NotSupportedError` without sending.
 
-| Method               | Actor  | Scope  | Operation       |
-| -------------------- | ------ | ------ | --------------- |
-| `keys.me`            | person | `keys` | `getMyKeys`     |
-| `keys.person`        | person | `keys` | `getPersonKeys` |
-| `keys.vault.read`    | person | `keys` | `getMyVault`    |
-| `keys.vault.setUp`   | person | `keys` | `setUpMyVault`  |
-| `keys.vault.keepKit` | person | `keys` | `keepMyKit`     |
-| `keys.vault.putApp`  | person | `keys` | `putMyAppKeys`  |
-| `apps.list`          | person | (none) | `listMyApps`    |
+| Method                       | Actor  | Scope  | Operation              |
+| ---------------------------- | ------ | ------ | ---------------------- |
+| `keys.me`                    | person | `keys` | `getMyKeys`            |
+| `keys.person`                | person | `keys` | `getPersonKeys`        |
+| `keys.vault.read`            | person | `keys` | `getMyVault`           |
+| `keys.vault.setUp`           | person | `keys` | `setUpMyVault`         |
+| `keys.vault.keepKit`         | person | `keys` | `keepMyKit`            |
+| `keys.vault.putApp`          | person | `keys` | `putMyAppKeys`         |
+| `keys.vault.replacePassword` | person | `keys` | `replaceMyPasswordWay` |
+| `apps.list`                  | person | (none) | `listMyApps`           |
 
 `apps.list` ([core-app §3.8](core-app.md)) gives the apps core's launcher lists for the person, with a tile's fields, for an app's own
 launcher; any of the person's tokens will do. `appsLauncherItems` in `@sovereignfs/ui` turns them into `AppsLauncher`'s items. A core that
@@ -221,15 +222,25 @@ could read a document with. A person who has not opened the app is a `CoreApiErr
 share until they do. A core that does not list `keys` raises `NotSupportedError` without sending. The app's server hands what they give
 to its page, where `@sovereignfs/sdk/keys` checks and uses them (§9.4).
 
-The direct sign-in calls ([core-app §3.6.7](core-app.md)) are **specified, not built** (RFC 0014). They are made as the app with its client ID and secret, not with a
+The direct sign-in calls ([core-app §3.6.7](core-app.md), RFC 0014) are what `sv.auth`'s are made of (§9.10). They are made as the app with its client ID and secret, not with a
 token, and are never sent again after a failure but for `check`. A core that does not list `sign-in` raises `NotSupportedError` without sending.
 
-| Method                  | Actor | Scope    | Operation              |
-| ----------------------- | ----- | -------- | ---------------------- |
-| `app.signIn.start`      | app   | (secret) | `startDirectSignIn`    |
-| `app.signIn.secondStep` | app   | (secret) | `continueDirectSignIn` |
-| `app.signIn.check`      | app   | (secret) | `checkDirectSession`   |
-| `app.signIn.end`        | app   | (secret) | `endDirectSession`     |
+| Method                        | Actor | Scope    | Operation                   |
+| ----------------------------- | ----- | -------- | --------------------------- |
+| `app.signIn.start`            | app   | (secret) | `startDirectSignIn`         |
+| `app.signIn.secondStep`       | app   | (secret) | `continueDirectSignIn`      |
+| `app.signIn.startPasskey`     | app   | (secret) | `startDirectPasskey`        |
+| `app.signIn.answerPasskey`    | app   | (secret) | `answerDirectPasskey`       |
+| `app.signIn.check`            | app   | (secret) | `checkDirectSession`        |
+| `app.signIn.end`              | app   | (secret) | `endDirectSession`          |
+| `app.signIn.options`          | app   | (secret) | `getDirectSignInOptions`    |
+| `app.signIn.signUp`           | app   | (secret) | `signUpDirectly`            |
+| `app.signIn.sendVerification` | app   | (secret) | `sendDirectVerification`    |
+| `app.signIn.verify`           | app   | (secret) | `confirmDirectVerification` |
+| `app.signIn.sendReset`        | app   | (secret) | `sendDirectReset`           |
+| `app.signIn.resetLink`        | app   | (secret) | `readDirectResetLink`       |
+| `app.signIn.reset`            | app   | (secret) | `confirmDirectReset`        |
+| `app.signIn.changePassword`   | app   | (secret) | `changeDirectPassword`      |
 
 Account-deletion fan-out runs the other way, from core to an app: it is specified in [core-app §4.5](core-app.md), and the app's part of it is `sv.auth.handleAccountDeleted` (§9).
 

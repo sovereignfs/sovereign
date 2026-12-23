@@ -25,6 +25,14 @@ export type DirectSteps = {
     }): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>>;
     checkSession(sid: string): Promise<{ claims: Record<string, unknown>; user: User } | null>;
     endSession(sid: string): Promise<boolean>;
+    directPasskey(options: {
+      replaces?: string;
+      device?: { userAgent?: string; ipAddress?: string };
+    }): Promise<{ continuation: string; challenge: string; rpId: string }>;
+    directPasskeyAnswer(options: {
+      continuation: string;
+      response: object;
+    }): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>>;
     directOptions(): Promise<object>;
     directSignUp(
       options: DirectSignUpOptions,
@@ -44,6 +52,7 @@ export type DirectSignInPluginOptions = { sovereign: DirectSteps; database: Data
 
 /** The cookie that carries the sealed second step, signed, as long as core keeps its half. */
 const STEP_COOKIE = 'sv_direct_step';
+const PASSKEY_COOKIE = 'sv_direct_passkey';
 const STEP_SECONDS = 10 * 60;
 
 /** How long after asking core about a session, and getting no answer, it is asked again. */
@@ -99,6 +108,13 @@ function refusal(error: unknown, step: 'password' | 'code' | 'form'): APIError {
 const notAllowed = (error: unknown) =>
   codeOf(error) === 'direct_sign_in_off' ||
   (error as { name?: unknown } | null)?.name === 'NotSupportedError';
+
+/** One refusal for every passkey that does not hold, as better-auth's own. */
+const notThatPasskey = () =>
+  new APIError('UNAUTHORIZED', {
+    code: 'AUTHENTICATION_FAILED',
+    message: 'That passkey cannot sign in here.',
+  });
 
 /** Only the app's own pages sign anyone in: a request with no origin, or another's, is refused even when it carries no cookie. */
 function fromThisApp(ctx: GenericEndpointContext): void {
@@ -287,6 +303,39 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
         }
       },
     ),
+    directPasskey: form('/sv/direct/passkey', async (ctx) => {
+      const current = await getSessionFromCtx(ctx);
+      const before = current ? await readSignIn(database, current.session.id) : undefined;
+      const { continuation, challenge, rpId } = await sovereign.auth.directPasskey({
+        device: deviceOf(ctx),
+        ...(before?.direct && before.sid ? { replaces: before.sid } : {}),
+      });
+      const cookie = ctx.context.createAuthCookie(PASSKEY_COOKIE, { maxAge: STEP_SECONDS });
+      await ctx.setSignedCookie(cookie.name, continuation, ctx.context.secret, cookie.attributes);
+      return ctx.json({ challenge, rpId });
+    }),
+    directPasskeyAnswer: form('/sv/direct/passkey/answer', async (ctx, body) => {
+      const cookie = ctx.context.createAuthCookie(PASSKEY_COOKIE);
+      const continuation = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+      // One answer for each challenge, whatever it comes to.
+      ctx.setCookie(cookie.name, '', { ...cookie.attributes, maxAge: 0 });
+      const { response } = body;
+      if (!continuation || !response || typeof response !== 'object') throw notThatPasskey();
+      let answer;
+      try {
+        answer = await sovereign.auth.directPasskeyAnswer({
+          continuation,
+          response: response as object,
+        });
+      } catch (error) {
+        const code = codeOf(error);
+        if (code === 'access_denied' || code === 'continuation_expired') throw notThatPasskey();
+        throw error;
+      }
+      return answer.outcome === 'signed-in'
+        ? open(ctx, answer)
+        : ctx.json({ continueOnCore: true });
+    }),
     directSignUp: form('/sv/direct/sign-up', async (ctx, body) => {
       if (body.agreedToTerms !== true) {
         throw new APIError('BAD_REQUEST', {
@@ -400,6 +449,11 @@ export function directSignIn({ sovereign, database }: DirectSignInPluginOptions)
       { pathMatcher: (path: string) => path === '/sv/direct/sign-in', window: 60, max: 10 },
       { pathMatcher: (path: string) => path === '/sv/direct/second-step', window: 60, max: 10 },
       { pathMatcher: (path: string) => path === '/sv/direct/sign-up', window: 60, max: 10 },
+      {
+        pathMatcher: (path: string) => path.startsWith('/sv/direct/passkey'),
+        window: 60,
+        max: 20,
+      },
       { pathMatcher: (path: string) => path === '/sv/direct/password', window: 60, max: 10 },
       // An email each.
       { pathMatcher: (path: string) => path === '/sv/direct/verification', window: 60, max: 5 },

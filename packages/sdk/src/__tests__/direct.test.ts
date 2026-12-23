@@ -234,3 +234,48 @@ describe('an account’s other forms on the app’s own page (sdk §9.10)', () =
     });
   });
 });
+
+describe('signing in with a passkey from the app’s own page (sdk §9.10)', () => {
+  const answerTo = (challenge: string, id = 'the-passkey') => ({
+    id,
+    rawId: id,
+    type: 'public-key',
+    clientExtensionResults: { prf: { results: { first: 'what opens the keys' } } },
+    response: {
+      clientDataJSON: Buffer.from(JSON.stringify({ challenge })).toString('base64url'),
+      authenticatorData: 'x',
+      signature: 'x',
+    },
+  });
+
+  it('gives who signed in, once, and never passes on what opens the keys', async () => {
+    const { sv, core } = setup();
+    core.setSignIn('u1', { signInValue: VALUE, passkey: 'the-passkey' });
+    const begun = await sv.auth.directPasskey();
+    expect(begun.rpId).toBe(new URL(core.url).hostname);
+    const answer = { continuation: begun.continuation, response: answerTo(begun.challenge) };
+    // The fake core throws when it is sent an extension's result.
+    const done = await sv.auth.directPasskeyAnswer(answer);
+    expect(done).toMatchObject({ outcome: 'signed-in', sub: 'u1' });
+    expect(await failure(() => sv.auth.directPasskeyAnswer(answer))).toMatchObject({
+      code: 'continuation_expired',
+    });
+  });
+
+  it('refuses another passkey and another challenge', async () => {
+    const { sv, core } = setup();
+    core.setSignIn('u1', { signInValue: VALUE, passkey: 'the-passkey' });
+    for (const [challenge, id] of [
+      [undefined, 'another'],
+      ['another', 'the-passkey'],
+    ] as const) {
+      const begun = await sv.auth.directPasskey();
+      const response = answerTo(challenge ?? begun.challenge, id);
+      expect(
+        await failure(() =>
+          sv.auth.directPasskeyAnswer({ continuation: begun.continuation, response }),
+        ),
+      ).toMatchObject({ code: 'access_denied' });
+    }
+  });
+});

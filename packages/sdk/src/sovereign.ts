@@ -197,6 +197,8 @@ const CAPABILITY: Partial<Record<Name, string>> = {
   dismissAllNotifications: 'notifications',
   startDirectSignIn: 'sign-in',
   continueDirectSignIn: 'sign-in',
+  startDirectPasskey: 'sign-in',
+  answerDirectPasskey: 'sign-in',
   checkDirectSession: 'sign-in',
   endDirectSession: 'sign-in',
   getDirectSignInOptions: 'sign-in',
@@ -213,6 +215,8 @@ const CAPABILITY: Partial<Record<Name, string>> = {
 const BY_SECRET = new Set<Name>([
   'startDirectSignIn',
   'continueDirectSignIn',
+  'startDirectPasskey',
+  'answerDirectPasskey',
   'checkDirectSession',
   'endDirectSession',
   'getDirectSignInOptions',
@@ -351,6 +355,8 @@ export function createSovereign(options: SovereignOptions): Sovereign {
   const signIn: DirectCalls = {
     start: (body) => execute(undefined, 'startDirectSignIn', { body }),
     secondStep: (body) => execute(undefined, 'continueDirectSignIn', { body }),
+    startPasskey: (body) => execute(undefined, 'startDirectPasskey', { body }),
+    answerPasskey: (body) => execute(undefined, 'answerDirectPasskey', { body }),
     check: (sid) => execute(undefined, 'checkDirectSession', { body: { sid } }),
     end: (sid) => execute(undefined, 'endDirectSession', { body: { sid } }),
     options: () => execute(undefined, 'getDirectSignInOptions', undefined),

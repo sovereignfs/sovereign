@@ -214,11 +214,12 @@ export type FakeCore = {
   /**
    * Lets a person sign in from the app's own page (sdk §9.10, core-app §3.6.7): their address is the one `addPerson` was given, and
    * `signInValue` the value the page derives. `secondStep` is the code that is right for them, and asks for one; `continueOnCore` is an
-   * operator's answer, or that of anyone with something to do on core's own page. Until it is set, every try is `access_denied`.
+   * operator's answer, or that of anyone with something to do on core's own page. `passkey`
+   * is the credential ID of a passkey of theirs, whose answers are right when they name the challenge. Until it is set, every try is `access_denied`.
    */
   setSignIn(
     sub: string,
-    how: { signInValue: string; secondStep?: string; continueOnCore?: boolean },
+    how: { signInValue: string; secondStep?: string; continueOnCore?: boolean; passkey?: string },
   ): void;
   /** Who may sign up on the app's own page. `open` unless set. */
   setSignUp(who: 'open' | 'invite-only' | 'on-core'): void;
@@ -367,7 +368,11 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
   /** Signing in from the app's own page: how each person may, what waits for a second step, and the sessions opened. */
   const waysIn = new Map<
     string,
-    { signInValue: string; secondStep?: string; continueOnCore?: boolean }
+    { signInValue: string; secondStep?: string; continueOnCore?: boolean; passkey?: string }
+  >();
+  const passkeysAsked = new Map<
+    string,
+    { challenge: string; asked: Record<string, string>; until: number }
   >();
   const continuations = new Map<
     string,
@@ -595,6 +600,7 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
         signUp: signUpBy,
         email: true,
         passwordPolicy: { minLength: 8 },
+        rpId: new URL(url).hostname,
         termsUrl: `${url}/tos`,
         privacyUrl: `${url}/privacy`,
       });
@@ -643,6 +649,37 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       return openDirect(waiting.sub, waiting.asked);
     }
     switch (path.pathname) {
+      case '/api/v1/sign-in/passkey': {
+        const continuation = random('passkey');
+        const challenge = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+        passkeysAsked.set(continuation, { challenge, asked: body, until: now() + 600_000 });
+        return json({ continuation, challenge, rpId: new URL(url).hostname });
+      }
+      case '/api/v1/sign-in/passkey/answer': {
+        const waiting = passkeysAsked.get(body.continuation ?? '');
+        passkeysAsked.delete(body.continuation ?? '');
+        if (!waiting || waiting.until <= now()) {
+          return problem(401, 'continuation_expired', 'This sign-in took too long.');
+        }
+        const given = body.response as unknown as {
+          id?: string;
+          clientExtensionResults?: object;
+          response?: { clientDataJSON?: string };
+        };
+        if (Object.keys(given.clientExtensionResults ?? {}).length > 0) {
+          throw new Error('the app passed on a passkey’s extension results, which open keys');
+        }
+        const [sub, way] = [...waysIn].find(([, each]) => each.passkey === given.id) ?? [];
+        const said = atob(
+          (given.response?.clientDataJSON ?? '').replace(/-/g, '+').replace(/_/g, '/'),
+        );
+        if (!given.id || !sub || !said.includes(`"${waiting.challenge}"`)) return denied();
+        if (way?.continueOnCore) return json({ outcome: 'continue-on-core' });
+        return openDirect(sub, waiting.asked);
+      }
       case '/api/v1/sign-in/sign-up': {
         if (signUpBy === 'on-core') return json({ outcome: 'continue-on-core' });
         if (signUpBy === 'invite-only' && !body.invite) {

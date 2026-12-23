@@ -1,4 +1,5 @@
 import {
+  addPasskeyWayIn,
   derivePassword,
   importWrappingKey,
   keptAccountKey,
@@ -43,6 +44,8 @@ async function world() {
     environment: time.environment,
   });
   const sent: string[] = [];
+  /** The passkeys' ways in, which only core's own pages make. */
+  const passkeys: { way: 'passkey'; id: string; record: string; prfSalt: string }[] = [];
   /** A browser with the app's page open, signed in: its session's secret and what it keeps. */
   async function browser(backend: KeyStoreBackend = memoryBackend(), as = made) {
     await sv.auth.directSignIn({ email: EMAIL, signInValue: as.signIn });
@@ -52,7 +55,10 @@ async function world() {
       if (address !== PATH) throw new Error(address);
       const { vault } = sv.as({ sub: 'u1' }).keys;
       try {
-        if (!init?.body) return Response.json(await vault.read());
+        if (!init?.body) {
+          const read = await vault.read();
+          return Response.json({ ...read, waysIn: [...read.waysIn, ...passkeys] });
+        }
         sent.push(String(init.body));
         const { op, ...body } = JSON.parse(String(init.body)) as { op: string };
         const run = {
@@ -79,7 +85,7 @@ async function world() {
     });
     return { vault, keys, backend };
   }
-  return { time, core, sv, sent, made, browser };
+  return { time, core, sv, sent, made, browser, passkeys };
 }
 
 const IV = new Uint8Array(12);
@@ -231,6 +237,48 @@ describe('opening the person’s key on the app’s page', () => {
 
     const later = await browser(memoryBackend(), next);
     expect((await later.vault.afterSignIn(next.secret)).state).toBe('open');
+  });
+
+  it('opens with the touch that signed in, for a passkey given its way in on core’s page', async () => {
+    const { browser, made, sv, passkeys } = await world();
+    const first = await browser();
+    await first.vault.afterSignIn(made.secret);
+    const output = new Uint8Array(32).fill(3);
+    // As core's Security page does it, with the keys open there.
+    const store = new KeyStore(memoryBackend());
+    const secret = Buffer.alloc(32, 1).toString('base64url');
+    const actions = {
+      read: async () => ({
+        ok: true as const,
+        value: { ...(await sv.as({ sub: 'u1' }).keys.vault.read()), kit: undefined },
+      }),
+      putWayIn: (way: unknown) => {
+        passkeys.push(way as (typeof passkeys)[number]);
+        return Promise.resolve({ ok: true as const, value: undefined });
+      },
+      removeWayIn: () => Promise.resolve({ ok: true as const, value: true }),
+      sessionSecret: () => Promise.resolve({ ok: true as const, value: secret }),
+    } as unknown as AppKeyActions;
+    expect(await unlockWithPassword(made.secret, actions, store)).toBe('unlocked');
+    expect(await addPasskeyWayIn('phone', output, actions, store)).toBe(true);
+    expect(passkeys).toHaveLength(1);
+
+    const page = await browser(memoryBackend());
+    const heard: string[] = [];
+    const keys = page.vault.passkeys(
+      () => Promise.resolve(INSTANCE),
+      (result) => heard.push(result.state),
+    );
+    const asked = (await keys.extension()) as { prf: { eval: { first: Uint8Array } } };
+    expect(asked.prf.eval.first).toHaveLength(32);
+    expect(keys.output({ prf: { results: { first: output.buffer } } })).toEqual(output);
+    expect(keys.output({ prf: { enabled: true } })).toBeUndefined();
+    await keys.accepted('another', output);
+    await keys.accepted('phone', new Uint8Array(32));
+    expect((await page.keys.open()).state).not.toBe('open');
+    await keys.accepted('phone', output);
+    expect(heard).toEqual(['locked', 'locked', 'open']);
+    expect((await page.keys.open()).state).toBe('open');
   });
 
   it('makes the new password’s way in for a change, and none without the current one', async () => {

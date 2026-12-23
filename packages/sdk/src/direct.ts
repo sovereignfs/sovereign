@@ -12,6 +12,12 @@ export interface DirectCalls {
   secondStep(
     request: NonNullable<Operations['continueDirectSignIn']['request']>['body'],
   ): Promise<Operations['continueDirectSignIn']['response']>;
+  startPasskey(
+    request: NonNullable<Operations['startDirectPasskey']['request']>['body'],
+  ): Promise<Operations['startDirectPasskey']['response']>;
+  answerPasskey(
+    request: NonNullable<Operations['answerDirectPasskey']['request']>['body'],
+  ): Promise<Operations['answerDirectPasskey']['response']>;
   check(sid: string): Promise<Operations['checkDirectSession']['response']>;
   end(sid: string): Promise<Operations['endDirectSession']['response']>;
   options(): Promise<Operations['getDirectSignInOptions']['response']>;

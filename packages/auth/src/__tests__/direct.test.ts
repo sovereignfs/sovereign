@@ -10,8 +10,10 @@ import {
   changeDirectPassword,
   directSignInClient,
   emailedLink,
+  passkeysWork,
   requestPasswordReset,
   resetPassword,
+  signInWithDirectPasskey,
   signInWithPassword,
   signUp,
   verifySecondStep,
@@ -575,5 +577,101 @@ describe('an account’s other forms', () => {
     expect(replaced).toEqual(['/sign-in/link']);
     at('');
     expect(emailedLink()).toBeUndefined();
+  });
+});
+
+describe('a passkey on the app’s own page', () => {
+  const output = new Uint8Array(32).fill(5);
+  /** A browser with one passkey, which signs whatever it is asked with. */
+  const device = (id: string) => {
+    const asked: { rpId?: string; extensions?: unknown }[] = [];
+    const buffer = (text: string) => new TextEncoder().encode(text).buffer;
+    vi.stubGlobal('navigator', {
+      credentials: {
+        get: ({
+          publicKey,
+        }: {
+          publicKey: { challenge: Uint8Array; rpId: string; extensions?: unknown };
+        }) => {
+          asked.push(publicKey);
+          const challenge = Buffer.from(publicKey.challenge).toString('base64url');
+          return Promise.resolve({
+            id,
+            type: 'public-key',
+            response: {
+              clientDataJSON: buffer(JSON.stringify({ challenge })),
+              authenticatorData: buffer('a'),
+              signature: buffer('s'),
+              userHandle: null,
+            },
+            getClientExtensionResults: () => ({ prf: { results: { first: output.buffer } } }),
+          });
+        },
+      },
+    });
+    return asked;
+  };
+  const keys = (opened: string[]) => ({
+    extension: () => Promise.resolve({ prf: {} } as never),
+    output: () => output,
+    accepted: (id: string) => {
+      opened.push(id);
+      return Promise.resolve();
+    },
+  });
+
+  it('signs in and opens the keys with one touch, and sends no server what opens them', async () => {
+    const { browser, core } = await world();
+    core.setSignIn('u1', { signInValue: VALUE, passkey: 'phone' });
+    const page = browser();
+    const asked = device('phone');
+    const opened: string[] = [];
+    // The fake core refuses loudly to be sent an extension's result.
+    const done = await page.as(() => signInWithDirectPasskey(page.client, keys(opened)));
+    expect(done).toEqual({ outcome: 'signed-in' });
+    expect(opened).toEqual(['phone']);
+    expect(asked[0]?.rpId).toBe(new URL(core.url).hostname);
+    expect((await page.session())?.user.email).toBe(EMAIL);
+  });
+
+  it('refuses one core does not know, and leaves the keys alone for that and for an operator', async () => {
+    const { browser, core } = await world();
+    const opened: string[] = [];
+    const page = browser();
+    device('another');
+    const done = await page.as(() => signInWithDirectPasskey(page.client, keys(opened)));
+    expect(done.outcome).toBe('refused');
+    core.setSignIn('u1', { signInValue: VALUE, passkey: 'phone', continueOnCore: true });
+    device('phone');
+    expect(await page.as(() => signInWithDirectPasskey(page.client, keys(opened)))).toEqual({
+      outcome: 'continue-on-core',
+    });
+    expect(opened).toEqual([]);
+    expect(await page.session()).toBeNull();
+  });
+
+  it('says nothing went wrong when the person cancels', async () => {
+    const { browser } = await world();
+    const page = browser();
+    vi.stubGlobal('navigator', { credentials: { get: () => Promise.reject(new Error('no')) } });
+    expect(await page.as(() => signInWithDirectPasskey(page.client))).toEqual({
+      outcome: 'cancelled',
+    });
+  });
+
+  it('is offered only where the browser can use it', async () => {
+    const at = (hostname: string, capabilities?: Record<string, boolean>) => {
+      vi.stubGlobal('window', { location: { hostname } });
+      vi.stubGlobal('PublicKeyCredential', {
+        ...(capabilities && { getClientCapabilities: () => Promise.resolve(capabilities) }),
+      });
+      return passkeysWork('id.example.org');
+    };
+    expect(await at('id.example.org')).toBe(true);
+    expect(await at('ledger.id.example.org')).toBe(true);
+    expect(await at('ledger.example.org')).toBe(false);
+    expect(await at('evil-id.example.org')).toBe(false);
+    expect(await at('ledger.example.org', { relatedOrigins: false })).toBe(false);
+    expect(await at('ledger.example.org', { relatedOrigins: true })).toBe(true);
   });
 });

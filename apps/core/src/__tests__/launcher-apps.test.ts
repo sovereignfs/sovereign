@@ -21,6 +21,7 @@ const view = (
   endSession: false,
   signOutOfCore: true,
   directSignIn: false,
+  directReturnUri: undefined,
   scopes: ['openid'],
   appScopes: [],
   trusted: false,

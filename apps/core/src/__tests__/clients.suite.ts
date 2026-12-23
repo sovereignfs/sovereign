@@ -673,6 +673,29 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
       ).toBe(true);
     });
 
+    it('takes a page for emailed links, on one of the app’s own addresses, and only with the setting', async () => {
+      const { registry, asOwner } = await instance();
+      const { client } = await registry.register(
+        asOwner,
+        settings({ trusted: true, directSignIn: true }),
+      );
+      const page = `${new URL(String(client.redirectUris[0])).origin}/sign-in/link`;
+      const set = (input: Parameters<typeof registry.update>[2]) =>
+        registry.update(asOwner, client.clientId, input);
+      expect((await set({ directReturnUri: page })).directReturnUri).toBe(page);
+      expect((await set({ name: 'Renamed' })).directReturnUri).toBe(page);
+      for (const wrong of [
+        { directReturnUri: 'https://evil.example/link' },
+        { directReturnUri: 'not an address' },
+        { directSignIn: false, directReturnUri: page },
+      ]) {
+        const error = (await refused(() => set(wrong))) as ClientRegistryError;
+        expect(error.problems.map(({ field }) => field)).toContain('directReturnUri');
+      }
+      expect((await set({ directSignIn: false })).directReturnUri).toBeUndefined();
+      expect((await set({ directSignIn: true })).directReturnUri).toBeUndefined();
+    });
+
     it('is refused for an app that is not trusted, and for one with no secret', async () => {
       const { registry, asOwner } = await instance();
       for (const wrong of [

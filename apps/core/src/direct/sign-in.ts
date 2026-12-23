@@ -27,7 +27,7 @@ export type DirectAnswer =
   | { outcome: 'continue-on-core' };
 
 /** What the app asked with its first call, without the address and the sign-in value. */
-type Asked = {
+export type Asked = {
   redirectUri: string;
   scope: string;
   nonce: string;
@@ -36,11 +36,11 @@ type Asked = {
   device?: { userAgent?: string; ipAddress?: string };
 };
 
-type Reply = { status: number; code: string | undefined; headers: Headers; body: unknown };
+export type Reply = { status: number; code: string | undefined; headers: Headers; body: unknown };
 
 const digest = (value: string) => createHash('sha256').update(value).digest('base64url');
 
-const denied = () => new ApiError(401, 'access_denied', 'That is not right.');
+export const denied = () => new ApiError(401, 'access_denied', 'That is not right.');
 const expired = () =>
   new ApiError(401, 'continuation_expired', 'This sign-in took too long. Start again.');
 const badClient = () =>
@@ -119,9 +119,9 @@ export class DirectSignIn {
     const email = text(body, 'email', 3, 320);
     const signInValue = text(body, 'signInValue', 1, 255);
     if (!isSignInValue(signInValue)) throw invalidRequest('signInValue is not a sign-in value.');
-    const asked = this.#asked(app, body);
+    const asked = this.asked(app, body);
 
-    const reply = await this.#asPerson(() =>
+    const reply = await this.asPerson(() =>
       this.#auth.api.signInEmail({
         body: { email, password: signInValue },
         headers: new Headers({ 'user-agent': asked.device?.userAgent ?? '' }),
@@ -149,7 +149,7 @@ export class DirectSignIn {
       );
       return { outcome: 'second-step', continuation, methods: [...METHODS] };
     }
-    return this.#open(app, asked, reply);
+    return this.open(app, asked, reply);
   }
 
   async secondStep(app: ClientView, body: Record<string, unknown>): Promise<DirectAnswer> {
@@ -169,9 +169,9 @@ export class DirectSignIn {
     // The app's addresses may have changed since; the provider would refuse the code after the session was opened.
     this.#mayReturnTo(app, asked.redirectUri);
 
-    const headers = await this.#signed('two_factor', String(row.two_factor));
+    const headers = await this.signed('two_factor', String(row.two_factor));
     headers.set('user-agent', asked.device?.userAgent ?? '');
-    const reply = await this.#asPerson(() =>
+    const reply = await this.asPerson(() =>
       method === 'totp'
         ? this.#auth.api.verifyTOTP({ body: { code }, headers, asResponse: true })
         : this.#auth.api.verifyBackupCode({ body: { code }, headers, asResponse: true }),
@@ -181,13 +181,13 @@ export class DirectSignIn {
     await this.#database.run('delete from direct_sign_ins where id = ?', [id]);
     if (reply.code === CONTINUE_ON_CORE) return { outcome: 'continue-on-core' };
     refuse(reply);
-    return this.#open(app, asked, reply);
+    return this.open(app, asked, reply);
   }
 
   /** A session is open: mark it as the app's, get its code, and end the one it replaces. Without a code, it is ended again. */
-  async #open(app: ClientView, asked: Asked, reply: Reply): Promise<DirectAnswer> {
+  async open(app: ClientView, asked: Asked, reply: Reply): Promise<DirectAnswer> {
     const token = await this.#cookieIn(reply, await this.#name('session'));
-    const headers = await this.#signed('session', token);
+    const headers = await this.signed('session', token);
     const { rows } = await this.#database.run('select id, user_id from sessions where token = ?', [
       token,
     ]);
@@ -277,9 +277,9 @@ export class DirectSignIn {
     app: ClientView,
     sid: string,
   ): Promise<{ live: false } | { live: true; claims: Record<string, unknown> }> {
-    const found = await this.#session(app, sid);
+    const found = await this.session(app, sid);
     if (!found) return { live: false };
-    const session = await getDirectSession(this.#auth, await this.#signed('session', found.token));
+    const session = await getDirectSession(this.#auth, await this.signed('session', found.token));
     if (!session) return { live: false };
     // What it was given, less anything the app has since lost.
     const scopes = found.scopes.filter((scope) => app.scopes.includes(scope));
@@ -300,13 +300,14 @@ export class DirectSignIn {
   }
 
   async #end(app: ClientView, sid: string, of?: string): Promise<boolean> {
-    const found = await this.#session(app, sid);
+    const found = await this.session(app, sid);
     if (!found || (of !== undefined && found.userId !== of)) return false;
-    const headers = await this.#signed('session', found.token);
+    const headers = await this.signed('session', found.token);
     return endSession(this.#auth, this.#database, found.userId, sid, headers);
   }
 
-  async #session(app: ClientView, sid: string) {
+  /** A session this app opened, by its `sid`. */
+  async session(app: ClientView, sid: string) {
     const { rows } = await this.#database.run(
       `select s.token, s.user_id, d.scopes from direct_sessions d join sessions s on s.id = d.session_id
         where d.session_id = ? and d.client_id = ?`,
@@ -322,9 +323,24 @@ export class DirectSignIn {
       : undefined;
   }
 
+  /** Ends a session better-auth opened for a call that is to give the app none. */
+  async endOpened(reply: Reply): Promise<void> {
+    const name = await this.#name('session');
+    if (!reply.headers.getSetCookie().some((line) => line.startsWith(`${name}=`))) return;
+    const token = await this.#cookieIn(reply, name);
+    if (token === '') return;
+    const { rows } = await this.#database.run('select id, user_id from sessions where token = ?', [
+      token,
+    ]);
+    const row = rows[0];
+    if (!row) return;
+    const headers = await this.signed('session', token);
+    await endSession(this.#auth, this.#database, String(row.user_id), String(row.id), headers);
+  }
+
   // ---- what an app may ask ------------------------------------------------------
 
-  #asked(app: ClientView, body: Record<string, unknown>): Asked {
+  asked(app: ClientView, body: Record<string, unknown>): Asked {
     const redirectUri = text(body, 'redirectUri', 1, 2048);
     this.#mayReturnTo(app, redirectUri);
     const scope = text(body, 'scope', 1, 1024);
@@ -349,7 +365,7 @@ export class DirectSignIn {
   // ---- better-auth, asked as a person -------------------------------------------
 
   /** Runs one of better-auth's own calls, with the rule about operators in force for any session it makes. */
-  async #asPerson(run: () => Promise<Response>): Promise<Reply> {
+  async asPerson(run: () => Promise<Response>): Promise<Reply> {
     const operatorsAllowed = await this.#operatorsAllowed();
     try {
       return await replyOf(await duringDirectSignIn({ operatorsAllowed }, run));
@@ -383,7 +399,7 @@ export class DirectSignIn {
   }
 
   /** Request headers that carry one of better-auth's cookies, signed as better-auth signs it (HMAC-SHA256 with core's secret). */
-  async #signed(cookie: 'session' | 'two_factor', value: string): Promise<Headers> {
+  async signed(cookie: 'session' | 'two_factor', value: string): Promise<Headers> {
     const { secret } = await this.#auth.$context;
     const signature = createHmac('sha256', secret).update(value).digest('base64');
     return new Headers({
@@ -416,7 +432,7 @@ function refuse(reply: Reply): void {
   throw new Error(`better-auth refused a direct sign-in: ${reply.status} ${reply.code ?? ''}`);
 }
 
-const limited = (retryAfter: number) =>
+export const limited = (retryAfter: number) =>
   new ApiError(429, 'rate_limited', 'Too many tries. Wait, then try again.', {
     'retry-after': String(retryAfter),
   });

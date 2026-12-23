@@ -1,4 +1,5 @@
 import { describeSmtpProblem } from '@sovereignfs/mailer';
+import { registeredPage } from '../direct/mail-links';
 import type { EmailService } from '../mail/emails';
 import type { MailService } from '../mail/service';
 import type { AuthMail, Recipient } from '@sovereignfs/auth/server';
@@ -29,8 +30,18 @@ export function authMailFrom(
       const status = await mail.status();
       return status.state === 'configured' ? undefined : describeSmtpProblem(status);
     },
-    verification: (to, link) => send('verification', to, { template: 'verifyEmail', link }),
-    passwordReset: (to, link) => send('password reset', to, { template: 'passwordReset', link }),
+    verification: (to, link) =>
+      send('verification', to, {
+        template: 'verifyEmail',
+        link,
+        registeredPage: registeredPage(),
+      }),
+    passwordReset: (to, link) =>
+      send('password reset', to, {
+        template: 'passwordReset',
+        link,
+        registeredPage: registeredPage(),
+      }),
     accountCreated: (to) =>
       send('account created', to, {
         template: 'accountCreated',

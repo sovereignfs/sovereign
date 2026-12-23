@@ -26,6 +26,7 @@ import { appOnlySignOut } from '../oauth/app-only-sign-out';
 import type { JSONWebKeySet } from 'jose';
 import { ROLE_OWNER, ROLE_USER } from './roles';
 import type { AuthSettings } from './settings';
+import { withDirectLinks } from '../direct/mail-links';
 import { CONTINUE_ON_CORE, keepOperatorsHere } from '../direct/operators';
 import { signUpRecord } from './terms';
 
@@ -128,7 +129,7 @@ export function createAuth(
       database,
       tables: tablesFor(database),
       settings,
-      mail,
+      mail: withDirectLinks(database, mail),
       background,
       // Who may get an account (core-app §3.3.1): the first account is the owner; after it, invite-only unless the operator opened it.
       registration: async (user, context, fields) => {

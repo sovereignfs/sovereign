@@ -22,7 +22,12 @@ export const duringDirectSignIn = <T>(
 export async function keepOperatorsHere(database: Database, userId: string): Promise<void> {
   const state = direct.getStore();
   if (!state || state.operatorsAllowed) return;
-  const { rows } = await database.run('select role from users where id = ?', [userId]);
-  if (!can(rows[0]?.role, 'console:access', await loadMatrix(database))) return;
+  if (!(await mayUseConsole(database, userId))) return;
   throw new APIError('FORBIDDEN', { message: 'Continue on core.', code: CONTINUE_ON_CORE });
+}
+
+/** Whether a person may use the Console now, by the stored role and the matrix in force. */
+export async function mayUseConsole(database: Database, userId: string): Promise<boolean> {
+  const { rows } = await database.run('select role from users where id = ?', [userId]);
+  return can(rows[0]?.role, 'console:access', await loadMatrix(database));
 }

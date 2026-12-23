@@ -1,7 +1,13 @@
 // Generated from contracts/core-api/openapi.yaml by scripts/generate-api-client.ts. Do not edit it: change the contract and run `pnpm generate:api-client`.
 
 import type {
+  DirectMailSent,
+  DirectPasswordChanged,
+  DirectResetLink,
   DirectSignInAnswer,
+  DirectSignInOptions,
+  DirectSignUpAnswer,
+  DirectVerified,
   DirectoryUser,
   DirectoryUserStatus,
   InstanceBranding,
@@ -15,12 +21,38 @@ import type {
   SignInDevice,
   VaultAppKeys,
   VaultKit,
+  VaultNewPassword,
   VaultSetUp,
   VaultStored,
 } from './schema';
 
 /** What each operation takes and answers with. */
 export interface Operations {
+  /**
+   * Change the password of a person signed in from the app's page
+   */
+  changeDirectPassword: {
+    request: {
+      body: {
+        sid: string;
+        signInValue: string;
+        /**
+         * Derived from the new password with the same address.
+         */
+        newSignInValue: string;
+        redirectUri: string;
+        scope: string;
+        nonce: string;
+        /**
+         * PKCE, `S256`.
+         */
+        codeChallenge: string;
+        wayIn?: VaultNewPassword;
+        device?: SignInDevice;
+      };
+    };
+    response: DirectSignInAnswer;
+  };
   /**
    * Whether a direct session is still open
    */
@@ -37,6 +69,35 @@ export interface Operations {
        */
       claims?: Record<string, never>;
     };
+  };
+  /**
+   * Set the new password
+   */
+  confirmDirectReset: {
+    request: {
+      body: {
+        /**
+         * From the emailed link.
+         */
+        token: string;
+        signInValue: string;
+      };
+    };
+    response: DirectPasswordChanged;
+  };
+  /**
+   * Verify an address
+   */
+  confirmDirectVerification: {
+    request: {
+      body: {
+        /**
+         * From the emailed link.
+         */
+        token: string;
+      };
+    };
+    response: DirectVerified;
   };
   /**
    * Answer a direct sign-in's second step
@@ -84,6 +145,13 @@ export interface Operations {
   findDirectoryUserByEmail: {
     request: { query: { email: string } };
     response: DirectoryUser;
+  };
+  /**
+   * What an app's account forms need to know
+   */
+  getDirectSignInOptions: {
+    request: undefined;
+    response: DirectSignInOptions;
   };
   /**
    * The instance's name, logos and favicon
@@ -183,6 +251,27 @@ export interface Operations {
     response: VaultStored;
   };
   /**
+   * Whose account a reset link is for
+   */
+  readDirectResetLink: {
+    request: {
+      body: {
+        /**
+         * From the emailed link.
+         */
+        token: string;
+      };
+    };
+    response: DirectResetLink;
+  };
+  /**
+   * Puts the password's way in again after a reset
+   */
+  replaceMyPasswordWay: {
+    request: { body: VaultNewPassword };
+    response: VaultStored;
+  };
+  /**
    * Look people up by their `sub`
    */
   resolveDirectoryUsers: {
@@ -206,6 +295,28 @@ export interface Operations {
     response: {
       users: DirectoryUser[];
     };
+  };
+  /**
+   * Send a link to choose a new password
+   */
+  sendDirectReset: {
+    request: {
+      body: {
+        email: string;
+      };
+    };
+    response: DirectMailSent;
+  };
+  /**
+   * Send the link that verifies an address again
+   */
+  sendDirectVerification: {
+    request: {
+      body: {
+        email: string;
+      };
+    };
+    response: DirectMailSent;
   };
   /**
    * Email a person
@@ -272,6 +383,37 @@ export interface Operations {
     response: VaultStored;
   };
   /**
+   * Make an account from the app's own page
+   */
+  signUpDirectly: {
+    request: {
+      body: {
+        name: string;
+        email: string;
+        signInValue: string;
+        /**
+         * The person accepted the instance's terms and privacy policy, which the page linked to.
+         */
+        agreedToTerms: boolean;
+        redirectUri: string;
+        scope: string;
+        nonce: string;
+        /**
+         * PKCE, `S256`.
+         */
+        codeChallenge: string;
+        /**
+         * The id from an emailed invitation's link. It shows the person reads the address.
+         */
+        invite?: string;
+        timezone?: string;
+        locale?: string;
+        device?: SignInDevice;
+      };
+    };
+    response: DirectSignUpAnswer;
+  };
+  /**
    * Sign a person in from the app's own page
    */
   startDirectSignIn: {
@@ -302,11 +444,29 @@ export interface Operations {
 
 /** How each operation is called. `scopes` is undefined for a public one, and `safeToRepeat` says a failed call may be sent again. */
 export const operations = {
+  changeDirectPassword: {
+    method: 'POST',
+    path: '/api/v1/sign-in/password',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
   checkDirectSession: {
     method: 'POST',
     path: '/api/v1/sign-in/check',
     scopes: undefined,
     safeToRepeat: true,
+  },
+  confirmDirectReset: {
+    method: 'POST',
+    path: '/api/v1/sign-in/reset/confirm',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
+  confirmDirectVerification: {
+    method: 'POST',
+    path: '/api/v1/sign-in/verification/confirm',
+    scopes: undefined,
+    safeToRepeat: false,
   },
   continueDirectSignIn: {
     method: 'POST',
@@ -336,6 +496,12 @@ export const operations = {
     method: 'GET',
     path: '/api/v1/directory/users/by-email',
     scopes: ['directory'],
+    safeToRepeat: true,
+  },
+  getDirectSignInOptions: {
+    method: 'GET',
+    path: '/api/v1/sign-in/options',
+    scopes: undefined,
     safeToRepeat: true,
   },
   getInstanceBranding: {
@@ -404,6 +570,18 @@ export const operations = {
     scopes: ['keys'],
     safeToRepeat: false,
   },
+  readDirectResetLink: {
+    method: 'POST',
+    path: '/api/v1/sign-in/reset/link',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
+  replaceMyPasswordWay: {
+    method: 'POST',
+    path: '/api/v1/keys/vault/password',
+    scopes: ['keys'],
+    safeToRepeat: false,
+  },
   resolveDirectoryUsers: {
     method: 'POST',
     path: '/api/v1/directory/users/resolve',
@@ -415,6 +593,18 @@ export const operations = {
     path: '/api/v1/directory/users',
     scopes: ['directory'],
     safeToRepeat: true,
+  },
+  sendDirectReset: {
+    method: 'POST',
+    path: '/api/v1/sign-in/reset',
+    scopes: undefined,
+    safeToRepeat: false,
+  },
+  sendDirectVerification: {
+    method: 'POST',
+    path: '/api/v1/sign-in/verification',
+    scopes: undefined,
+    safeToRepeat: false,
   },
   sendEmail: {
     method: 'POST',
@@ -432,6 +622,12 @@ export const operations = {
     method: 'POST',
     path: '/api/v1/keys/vault',
     scopes: ['keys'],
+    safeToRepeat: false,
+  },
+  signUpDirectly: {
+    method: 'POST',
+    path: '/api/v1/sign-in/sign-up',
+    scopes: undefined,
     safeToRepeat: false,
   },
   startDirectSignIn: {

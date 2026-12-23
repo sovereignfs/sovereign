@@ -13,14 +13,16 @@ export type DirectVaultView = {
   account: VaultAccount | null;
   /** The password's ways in, and no other's. */
   waysIn: { way: 'password'; id: string; record: string }[];
+  /** The recovery kit's way in, for someone whose password no longer opens the keys. It opens nothing without the kit. */
+  kit: string | null;
   /** This app's keys, once the person has opened it. */
   app: { appKey: string; identity: string; signature: string } | null;
 };
 
 /**
  * The person's key vault, for the page of an app they have just signed in to directly (core-app §5.7, RFC 0014 §4). The token names the
- * person, the app and the session; a request names none of them. It adds what is missing and never removes or replaces a way in: that
- * stays core's own pages' to do.
+ * person, the app and the session; a request names none of them. It adds what is missing, and replaces
+ * no way in but the password's, for someone who opened the keys with their recovery kit.
  */
 export class DirectVault {
   readonly #database: Database;
@@ -61,6 +63,7 @@ export class DirectVault {
       waysIn: waysIn.flatMap((wayIn) =>
         wayIn.way === 'password' ? [{ way: 'password', id: wayIn.id, record: wayIn.record }] : [],
       ),
+      kit: waysIn.find((wayIn) => wayIn.way === 'kit')?.record ?? null,
       app: app ? { appKey: app.appKey, identity: app.identity, signature: app.signature } : null,
     };
   }
@@ -93,6 +96,26 @@ export class DirectVault {
   async keepKit(who: Principal, body: Record<string, unknown>): Promise<void> {
     await this.#mayOpen(who);
     await stored(() => this.#vault.confirmFirstKit(who.userId, String(body.record)));
+  }
+
+  /**
+   * Puts the password's way in again after a reset, for a page that opened the account key with the recovery kit: it takes the place of the
+   * ways the old passwords left. Refused where no kit is kept, so whatever a page sends, the kit still opens everything.
+   */
+  async replacePassword(who: Principal, body: Record<string, unknown>): Promise<void> {
+    await this.#mayOpen(who);
+    const id = text(body, 'id', 1, 255);
+    const { account, waysIn } = await this.#vault.read(who.userId);
+    if (!account?.kitConfirmed || !waysIn.some((wayIn) => wayIn.way === 'kit')) {
+      throw new ApiError(409, 'conflict', 'There is no recovery kit to have opened these keys.');
+    }
+    await stored(() =>
+      this.#vault.putWayIn(who.userId, { way: 'password', id, record: String(body.record) }),
+    );
+    for (const wayIn of waysIn) {
+      if (wayIn.way === 'password' && wayIn.id !== id)
+        await this.#vault.removeWayIn(who.userId, 'password', wayIn.id);
+    }
   }
 
   /** Stores the person's keys for this app, the first time they open it. */

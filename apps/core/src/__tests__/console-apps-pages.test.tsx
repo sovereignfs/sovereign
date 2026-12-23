@@ -52,6 +52,7 @@ const app = (id: string, extra: Partial<ClientView> = {}): ClientView => ({
   endSession: false,
   signOutOfCore: true,
   directSignIn: false,
+  directReturnUri: undefined,
   scopes: ['openid', 'profile'],
   appScopes: [],
   trusted: false,

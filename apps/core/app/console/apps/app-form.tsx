@@ -47,6 +47,7 @@ export const NEW_APP: Pick<
   | 'endSession'
   | 'signOutOfCore'
   | 'directSignIn'
+  | 'directReturnUri'
   | 'scopes'
   | 'appScopes'
   | 'trusted'
@@ -66,6 +67,7 @@ export const NEW_APP: Pick<
   // A new app here starts off: signing out of it leaves the person's core session (core-app §3.6.5).
   signOutOfCore: false,
   directSignIn: false,
+  directReturnUri: undefined,
   scopes: ['openid', 'profile', 'email'],
   appScopes: [],
   trusted: false,
@@ -97,6 +99,7 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
   const [endSession, setEndSession] = useState(initial.endSession);
   const [signOutOfCore, setSignOutOfCore] = useState(initial.signOutOfCore);
   const [directSignIn, setDirectSignIn] = useState(initial.directSignIn);
+  const [directReturn, setDirectReturn] = useState(initial.directReturnUri ?? '');
   const [scopes, setScopes] = useState(new Set(initial.scopes));
   const [appScopes, setAppScopes] = useState(new Set(initial.appScopes));
   const [trusted, setTrusted] = useState(initial.trusted);
@@ -493,6 +496,23 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
                 run yourself.
               </p>
               {fields.directSignIn ? <p className={styles.error}>{fields.directSignIn}</p> : null}
+              {directSignIn ? (
+                <FormField
+                  label="Address for emailed links"
+                  hint="The app’s page that opens links to verify an address or choose a new password. Leave empty to use this instance’s own pages."
+                  error={fields.directReturnUri}
+                >
+                  {(field) => (
+                    <Input
+                      {...field}
+                      name="directReturnUri"
+                      inputMode="url"
+                      value={directReturn}
+                      onChange={(event) => setDirectReturn(event.target.value)}
+                    />
+                  )}
+                </FormField>
+              ) : null}
             </div>
           ) : null}
         </div>

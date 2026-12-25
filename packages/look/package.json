@@ -1,0 +1,74 @@
+{
+  "name": "@sovereignfs/look",
+  "version": "0.1.1",
+  "description": "The look the apps share: the Minimal theme, light and dark, square and rounded, and the parts drawn with it. Every word comes from the app.",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sovereignfs/sovereign.git",
+    "directory": "packages/look"
+  },
+  "homepage": "https://github.com/sovereignfs/sovereign/tree/main/packages/look#readme",
+  "bugs": {
+    "url": "https://github.com/sovereignfs/sovereign/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./theme.css": "./dist/theme.css",
+    "./kit.css": "./dist/kit.css",
+    "./look": {
+      "types": "./dist/look.d.ts",
+      "default": "./dist/look.js"
+    },
+    "./icon": {
+      "types": "./dist/Icon.d.ts",
+      "default": "./dist/Icon.js"
+    },
+    "./parts": {
+      "types": "./dist/parts.d.ts",
+      "default": "./dist/parts.js"
+    },
+    "./sentence": {
+      "types": "./dist/sentence.d.ts",
+      "default": "./dist/sentence.js"
+    },
+    "./bars": {
+      "types": "./dist/bars.d.ts",
+      "default": "./dist/bars.js"
+    },
+    "./cash-line": {
+      "types": "./dist/CashLine.d.ts",
+      "default": "./dist/CashLine.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node -e \"for (const f of ['theme.css','kit.css','fonts']) fs.cpSync('src/'+f,'dist/'+f,{recursive:true})\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@sovereignfs/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:"
+  }
+}

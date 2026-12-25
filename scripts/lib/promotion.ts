@@ -29,6 +29,8 @@ export const UNITS: readonly Unit[] = [
   { slug: 'export', dir: 'packages/export', published: true },
   { slug: 'push', dir: 'packages/push', published: true },
   { slug: 'pwa', dir: 'packages/pwa', published: true },
+  { slug: 'records', dir: 'packages/records', published: true },
+  { slug: 'look', dir: 'packages/look', published: true },
   { slug: 'bridge', dir: 'packages/bridge', published: false },
   { slug: 'mailer', dir: 'packages/mailer', published: false },
   { slug: 'crypto', dir: 'packages/crypto', published: false },

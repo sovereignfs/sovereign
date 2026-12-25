@@ -1,0 +1,800 @@
+/* The parts. They take every colour from theme.css and every word from the app that uses them. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--k-page);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--k-ink);
+  font-family: var(--k-font);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+h1:focus {
+  outline: none;
+}
+h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 2px solid var(--k-ink);
+  outline-offset: 2px;
+}
+.k-quiet {
+  color: var(--k-quiet);
+}
+.k-over {
+  color: var(--k-over);
+}
+.k-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.k-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.k-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.k-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--k-edge);
+  border-radius: var(--k-corner);
+  background: var(--k-raised);
+  color: var(--k-ink);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.k-button:hover {
+  background: var(--k-soft);
+}
+.k-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.k-button[data-kind='main'] {
+  border-color: var(--k-strong);
+  background: var(--k-strong);
+  color: var(--k-on-strong);
+}
+.k-button[data-kind='danger'] {
+  border-color: var(--k-over);
+  color: var(--k-over);
+}
+
+.k-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.k-field label {
+  font-weight: 500;
+}
+.k-box {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--k-edge);
+  border-radius: var(--k-corner);
+  background: var(--k-page);
+  color: var(--k-ink);
+  /* Smaller, and an iPhone zooms in when it is tapped. */
+  font-size: 16px;
+}
+.k-field small {
+  color: var(--k-quiet);
+  font-size: 14px;
+}
+.k-problem {
+  color: var(--k-over);
+  font-weight: 500;
+}
+.k-problem:empty {
+  display: none;
+}
+
+.k-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--k-over-line);
+  border-radius: var(--k-corner);
+  background: var(--k-over-soft);
+}
+
+.k-select {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--k-edge);
+  border-radius: var(--k-corner);
+  background: var(--k-raised);
+  color: var(--k-ink);
+  font-size: 16px;
+}
+.k-select option {
+  background: var(--k-raised);
+}
+
+/* A few choices side by side. They are radio buttons, so arrow keys and screen readers know them. */
+.k-choice {
+  display: inline-flex;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--k-corner);
+  background: var(--k-soft);
+}
+.k-choice label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: calc(var(--k-corner) * 0.75);
+  color: var(--k-quiet);
+  font-weight: 500;
+  cursor: pointer;
+}
+.k-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.k-choice label:has(:checked) {
+  background: var(--k-chosen);
+  color: var(--k-ink);
+  font-weight: 600;
+}
+.k-choice label:has(:focus-visible) {
+  outline: 2px solid var(--k-ink);
+}
+
+/* One setting: what it is, what it does, and what to press. */
+.k-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--k-line);
+}
+.k-setting > :first-child {
+  flex: 1 1 220px;
+}
+.k-setting strong {
+  display: block;
+  font-weight: 500;
+}
+.k-setting small {
+  color: var(--k-quiet);
+  font-size: 14px;
+}
+
+.k-amount {
+  display: block;
+  font-size: clamp(56px, 11vw, 96px);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.k-amount small {
+  font-size: 0.5em;
+  letter-spacing: -0.02em;
+}
+
+.k-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.k-table caption {
+  padding: 0 0 8px;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 600;
+}
+.k-table th,
+.k-table td {
+  padding: 12px 0 12px 16px;
+  border-bottom: 1px solid var(--k-line);
+  text-align: right;
+  vertical-align: baseline;
+  font-weight: 400;
+}
+.k-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.k-table thead th {
+  color: var(--k-quiet);
+  font-size: 14px;
+}
+.k-table td {
+  white-space: nowrap;
+}
+.k-table tbody th[scope='row'] {
+  font-weight: 500;
+}
+.k-table tr[data-group] th {
+  padding-top: 24px;
+  font-weight: 600;
+}
+/* A sentence with blanks. A blank is pressed, or typed in, where it stands. */
+.k-sentence {
+  color: var(--k-quiet);
+  font-size: 24px;
+  line-height: 2.1;
+}
+.k-sentence .k-blank {
+  margin: 0 2px;
+}
+.k-blank {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--k-corner);
+  background: var(--k-soft);
+  color: var(--k-ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.k-blank[data-empty] {
+  border: 1px dashed var(--k-edge);
+  color: var(--k-quiet);
+  font-weight: 500;
+}
+.k-blank[aria-expanded='true'],
+.k-blank:focus-within {
+  border: 1px solid var(--k-ink);
+  background: var(--k-raised);
+}
+.k-fit {
+  display: inline-grid;
+  max-width: 100%;
+}
+.k-fit > * {
+  grid-area: 1 / 1;
+}
+.k-fit > span {
+  min-width: 1ch;
+  padding-right: 2px;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+.k-blank input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.k-blank input::placeholder {
+  color: var(--k-quiet);
+  opacity: 1;
+}
+.k-choose {
+  position: relative;
+}
+.k-choose select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* A page over the page: the whole of a phone. */
+html:has(.k-sheet[open]) {
+  overflow: hidden;
+}
+.k-sheet {
+  width: min(920px, 100vw - 48px);
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: 24px auto auto;
+  padding: 24px 28px;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-corner);
+  background: var(--k-raised);
+  color: var(--k-ink);
+  box-shadow: 0 16px 48px var(--k-shadow);
+  overflow-y: auto;
+}
+.k-sheet::backdrop {
+  background: var(--k-veil);
+}
+@media (max-width: 719px) {
+  .k-sheet {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: max(12px, env(safe-area-inset-top)) 20px 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* Things to choose from. */
+.k-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-option {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-corner);
+  background: var(--k-raised);
+  color: var(--k-ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.k-option:hover,
+.k-option[data-next] {
+  border-color: var(--k-edge);
+}
+.k-option small {
+  display: block;
+  color: var(--k-quiet);
+  font-size: 14px;
+  font-weight: 400;
+}
+.k-option[aria-pressed='true'] {
+  border-color: var(--k-strong);
+  background: var(--k-strong);
+  color: var(--k-on-strong);
+}
+.k-option[aria-pressed='true'] small {
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .k-button,
+  .k-choice label {
+    transition: background-color 0.12s;
+  }
+}
+
+.k-line-area {
+  position: relative;
+  height: 200px;
+}
+.k-line-area svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.k-line-area path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.k-line-area .k-line-was {
+  fill: var(--k-soft);
+}
+.k-line-free {
+  fill: var(--k-strong);
+}
+.k-line-zero {
+  stroke: var(--k-edge);
+  stroke-width: 1px;
+}
+.k-line-solid {
+  stroke: var(--k-ink);
+  stroke-width: 2.5px;
+}
+.k-line-dotted {
+  stroke: var(--k-ink);
+  stroke-width: 2.5px;
+  stroke-dasharray: 0.1 6;
+  stroke-linecap: round;
+}
+.k-line-beside {
+  stroke: var(--k-quiet);
+  stroke-width: 1.5px;
+  stroke-dasharray: 0.1 5;
+  stroke-linecap: round;
+}
+.k-line-band {
+  fill: var(--k-soft);
+}
+.k-line-now {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 3px solid var(--k-page);
+  border-radius: 50%;
+  background: var(--k-ink);
+}
+.k-line-inside {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--k-on-strong);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.k-line-mark,
+.k-line-ticks span {
+  position: absolute;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.k-line-mark {
+  padding-bottom: 10px;
+  font-weight: 600;
+}
+.k-line-mark[data-side='start'] {
+  transform: translate(0, -100%);
+}
+.k-line-mark[data-side='middle'] {
+  transform: translate(-50%, -100%);
+}
+.k-line-mark[data-side='end'] {
+  transform: translate(-100%, -100%);
+}
+.k-line-mark[data-under] {
+  padding: 10px 0 0;
+  translate: 0 100%;
+}
+.k-line-ticks {
+  position: relative;
+  height: 30px;
+  color: var(--k-quiet);
+}
+.k-line-ticks span {
+  top: 8px;
+}
+.k-line-ticks span[data-side='middle'] {
+  transform: translateX(-50%);
+}
+.k-line-ticks span[data-side='end'] {
+  transform: translateX(-100%);
+}
+@media (max-width: 719px) {
+  .k-line-inside {
+    font-size: 0;
+  }
+}
+
+.k-meter {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  background: var(--k-soft);
+}
+.k-meter span {
+  background: var(--k-bar);
+}
+.k-meter [data-over] {
+  background: var(--k-over);
+}
+.k-shares > div {
+  display: flex;
+  gap: 3px;
+  height: 56px;
+}
+.k-shares > div span {
+  flex: 1 1 0;
+}
+.k-shares ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.k-shares li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-shares strong {
+  font-weight: 600;
+}
+.k-shade {
+  width: 14px;
+  height: 14px;
+}
+[data-shade='0'] {
+  background: var(--k-bar);
+}
+[data-shade='1'] {
+  background: var(--k-bar-half);
+}
+[data-shade='2'] {
+  background: var(--k-bar-light);
+}
+[data-shade='3'] {
+  background: var(--k-strong);
+}
+.k-columns {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-columns li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+}
+.k-columns strong {
+  margin-top: 8px;
+  font-weight: 600;
+}
+.k-columns li > span:not(.k-column, .k-hidden) {
+  color: var(--k-quiet);
+}
+.k-column {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 110px;
+}
+.k-column > span {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 1px;
+  background: var(--k-bar);
+}
+.k-column > [data-over] {
+  background: var(--k-over);
+}
+.k-column > span > span {
+  width: 100%;
+  background: var(--k-bar);
+}
+.k-column i {
+  position: absolute;
+  right: -4px;
+  left: -4px;
+  border-top: 2px dotted var(--k-ink);
+}
+/* The arrow of a box that suggests names takes room from the words in it. The names show while somebody types. */
+.k-sentence input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+.k-falls {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-falls li {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--k-line);
+}
+.k-falls small {
+  display: block;
+  color: var(--k-quiet);
+  font-size: 14px;
+}
+.k-falls strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.k-falls [data-is] {
+  font-weight: 600;
+}
+.k-falls [data-is] strong {
+  font-weight: 600;
+}
+.k-fall {
+  position: relative;
+  height: 18px;
+}
+.k-fall > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  background: var(--k-quiet);
+}
+.k-falls [data-is] .k-fall > span {
+  background: var(--k-strong);
+}
+.k-falls [data-is] .k-fall > [data-over] {
+  background: var(--k-over);
+}
+@media (max-width: 719px) {
+  .k-falls li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .k-fall {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 8px;
+  }
+}
+
+/* Bars that go up and down from zero, some for each month. */
+.k-groups {
+  margin: 0;
+}
+.k-groups figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+}
+.k-groups figcaption > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-groups figcaption i {
+  width: 12px;
+  height: 12px;
+}
+.k-groups figcaption i[data-shade='line'] {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--k-bar-half);
+}
+.k-groups [data-shade='strong'] {
+  background: var(--k-strong);
+}
+.k-groups [data-shade='half'] {
+  background: var(--k-bar-half);
+}
+.k-groups [data-shade='light'] {
+  border: 1px solid var(--k-edge);
+  background: var(--k-bar-light);
+}
+.k-groups ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-groups li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--k-quiet);
+  font-size: 14px;
+}
+.k-group {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  margin-top: 32px;
+}
+.k-group-zero {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--k-line);
+}
+.k-group-bar {
+  position: absolute;
+  min-height: 1px;
+  transform: scaleX(0.8);
+}
+/* What is below zero ends in the colour that means it. */
+.k-group-bar[data-below] {
+  border-bottom: 4px solid var(--k-over);
+}
+.k-group > i {
+  position: absolute;
+  right: 15%;
+  left: 15%;
+  border-top: 2px solid var(--k-bar-half);
+}
+.k-group > b {
+  position: absolute;
+  right: 0;
+  left: 0;
+  margin-bottom: 6px;
+  color: var(--k-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+@media (max-width: 719px) {
+  .k-group {
+    height: 170px;
+    margin-top: 16px;
+  }
+  .k-group > b {
+    display: none;
+  }
+  .k-groups li {
+    font-size: 12px;
+  }
+}

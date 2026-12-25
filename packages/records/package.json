@@ -1,0 +1,111 @@
+{
+  "name": "@sovereignfs/records",
+  "version": "0.5.1",
+  "description": "Records that are encrypted on the device: sealing them, keeping them without a connection, and syncing them through a server that cannot read them.",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sovereignfs/sovereign.git",
+    "directory": "packages/records"
+  },
+  "homepage": "https://github.com/sovereignfs/sovereign/tree/main/packages/records#readme",
+  "bugs": {
+    "url": "https://github.com/sovereignfs/sovereign/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24.15"
+  },
+  "exports": {
+    "./bytes": {
+      "types": "./dist/bytes.d.ts",
+      "default": "./dist/bytes.js"
+    },
+    "./shape": {
+      "types": "./dist/shape.d.ts",
+      "default": "./dist/shape.js"
+    },
+    "./ids": {
+      "types": "./dist/ids.d.ts",
+      "default": "./dist/ids.js"
+    },
+    "./seal": {
+      "types": "./dist/seal.d.ts",
+      "default": "./dist/seal.js"
+    },
+    "./keyring": {
+      "types": "./dist/keyring.d.ts",
+      "default": "./dist/keyring.js"
+    },
+    "./record": {
+      "types": "./dist/record.d.ts",
+      "default": "./dist/record.js"
+    },
+    "./sign": {
+      "types": "./dist/sign.d.ts",
+      "default": "./dist/sign.js"
+    },
+    "./person": {
+      "types": "./dist/person.d.ts",
+      "default": "./dist/person.js"
+    },
+    "./invite": {
+      "types": "./dist/invite.d.ts",
+      "default": "./dist/invite.js"
+    },
+    "./conflict": {
+      "types": "./dist/conflict.d.ts",
+      "default": "./dist/conflict.js"
+    },
+    "./device": {
+      "types": "./dist/device.d.ts",
+      "default": "./dist/device.js"
+    },
+    "./open": {
+      "types": "./dist/open.d.ts",
+      "default": "./dist/open.js"
+    },
+    "./api": {
+      "types": "./dist/api.d.ts",
+      "default": "./dist/api.js"
+    },
+    "./sync": {
+      "types": "./dist/sync.d.ts",
+      "default": "./dist/sync.js"
+    },
+    "./server": {
+      "types": "./dist/server/http.d.ts",
+      "default": "./dist/server/http.js"
+    },
+    "./server/store": {
+      "types": "./dist/server/store.d.ts",
+      "default": "./dist/server/store.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@libsql/client": "catalog:",
+    "@sovereignfs/sdk": "workspace:*",
+    "@sovereignfs/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:"
+  }
+}

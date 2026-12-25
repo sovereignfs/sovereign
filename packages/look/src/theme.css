@@ -1,0 +1,62 @@
+/*
+ * The Minimal theme: black, white and grey, and one warm colour that only ever means "over" or "below zero". Every colour there is stands in this file, each by
+ * what it is for, once for light and once for dark. `theme.test.ts` holds the contrast between them.
+ *
+ * `data-mode` and `data-corners` on <html> say what the person chose. With no choice, the device's own setting decides.
+ */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('./fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('./fonts/hanken-grotesk-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light dark;
+  --k-font: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --k-corner: 0px;
+
+  --k-page: light-dark(#ffffff, #0b0b0d);
+  --k-sunk: light-dark(#fafafa, #141417);
+  --k-raised: light-dark(#ffffff, #1a1a1e);
+  --k-soft: light-dark(#f4f4f5, #26262b);
+  --k-chosen: light-dark(#ffffff, #45454d);
+  --k-ink: light-dark(#09090b, #fafafa);
+  --k-quiet: light-dark(#5f5f67, #a8a8b1);
+  --k-line: light-dark(#e4e4e7, #2a2a30);
+  /* The edge of something to press or type in. */
+  --k-edge: light-dark(#8a8a93, #7a7a85);
+  --k-strong: light-dark(#18181b, #fafafa);
+  --k-on-strong: light-dark(#ffffff, #0b0b0d);
+  /* Bars, from the darkest. The first is what was used. */
+  --k-bar: light-dark(#52525b, #b4b4bd);
+  --k-bar-half: light-dark(#a1a1aa, #74747f);
+  --k-bar-light: light-dark(#dcdce0, #3f3f47);
+  --k-over: light-dark(#b45309, #f59e4b);
+  --k-over-soft: light-dark(#fff7ed, #2b1a0b);
+  --k-over-line: light-dark(#fed7aa, #92400e);
+  --k-shadow: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.6));
+  --k-veil: light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.65));
+}
+:root[data-mode='light'] {
+  color-scheme: light;
+}
+:root[data-mode='dark'] {
+  color-scheme: dark;
+}
+:root[data-corners='rounded'] {
+  --k-corner: 8px;
+}

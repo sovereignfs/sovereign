@@ -1,0 +1,26 @@
+{
+  "book": "b9b57262-f974-4f82-b8cd-ef82c223dacb",
+  "keyring": {
+    "1": "2naNY8tp7qI5soWQAIT9NCljULfNx4GNgWfkllUIOoM"
+  },
+  "signedWith": "gQP2frMYoSi18zVMsu4lwEJO3F_PHHc5WqZKlABK3pM",
+  "content": {
+    "k": "expense",
+    "f": 1,
+    "at": "2026-12-24T09:30:00.000Z",
+    "what": "Café Nord",
+    "amount": 340,
+    "shares": [
+      {
+        "member": "75b13585-3f89-43f5-9b02-905ece7470d0",
+        "amount": 340
+      }
+    ]
+  },
+  "record": {
+    "id": "bb72ee06-2db2-4a63-8cb8-6c8c55267c88",
+    "version": 3,
+    "epoch": 1,
+    "body": "U1ZFMQEAAQAAAAAAAwBPdGFsbHkvYjliNTcyNjItZjk3NC00ZjgyLWI4Y2QtZWY4MmMyMjNkYWNiL2JiNzJlZTA2LTJkYjItNGE2My04Y2I4LTZjOGM1NTI2N2M4OCd_rsadJAyOZuHIZUEF9xLMNcIPCFnxFm_aTGeptU2aqY8E4gW7kl4YjMe-P6Ejw2iqJesuQw-7XIelwaez8U0PLq4rnr18Ts6znRuTBWbT36O62SLBnuGcGTVX1DNeYnBACfxpo5AVqRvd0IPP8VtsG5-6zeCYOtlxlpy31wdWt22mW7eQS7nPlWiG-z9hUUciWgDshgTZg-J2M3sqL84Lbg4qdjyd8eZmoKYk7wAmf4dCz3ReqezFjrES1uwXBl2PXoXoM12IW52D4GZ07UrxgsM5BR5hENxbXT5zkMUQdvQuVl3IaT9iV6sDmosz9o8YISaZVN-8gwcy9-aW8MT7KYKjqsJ8Fxn5nkFSOwA1nGsFpU2Gki3kxZX5gjuQF0vC-8iEfhi6CWkzXYe_v2W-NDztFzlyZCM_wn2SB1p9SmFNzoYYnWg8Zd16hsyxXbls41BBrlT_PGCsI7pnBQr7yjXIO4PKYAuTueCIBOhmJWj6HyGzEknEM-8wqLMwW6joR2RoouzIuTaKKMkLsR-NC3wbIkbtJ10pNK7c5VUVr-v4b8P4dZPSpIE6D77HnZxvDbCAudnhY50NErU-sO_yeoAyoR-KDtr1Ml_MV1I0rBuxOg-Fw32e94qEfgDHktKfrj1d5DGb4AodaNfsqE_oXNosT9DRiOAb2-MYuN0-pLtrVXJgkI-7orvC2G1AC6igQUy5dLqW4HgdFfX6lnklepc3T8IlSDTw9_IIRu7j"
+  }
+}

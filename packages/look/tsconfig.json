@@ -1,0 +1,11 @@
+{
+  "extends": "@sovereignfs/tsconfig/library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "ESNext", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx"
+  },
+  "include": ["src"]
+}

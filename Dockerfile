@@ -30,6 +30,8 @@ COPY packages/crypto/package.json packages/crypto/package.json
 COPY packages/database/package.json packages/database/package.json
 COPY packages/mailer/package.json packages/mailer/package.json
 COPY packages/pwa/package.json packages/pwa/package.json
+COPY packages/records/package.json packages/records/package.json
+COPY packages/look/package.json packages/look/package.json
 COPY packages/manifest/package.json packages/manifest/package.json
 COPY packages/storage/package.json packages/storage/package.json
 COPY packages/export/package.json packages/export/package.json

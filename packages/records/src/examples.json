@@ -1,0 +1,75 @@
+{
+  "about": "Made-up keys and records, kept for ever. Never change or replace one: see record.test.ts.",
+  "person": "example-person",
+  "book": "5c66bdf1-abc4-4064-a7c4-f6f6e6e5c69c",
+  "appKey": "kkpPTNru-Cc5vsfdqLWDVQcwbuTYwEd6UVeKxxDm2eI",
+  "wrapped": "bk1.MHPpWNc8qxaaGBwp.onkHxfS0CvskA6f_8nTvAMHgBWp4B7z88dpDYKua-9Nb3A40rgk8zG0XQ5F1CzrFMeFXT9V1_IVs6ymrXyENBZr2lDbM41A43w5scy2jHy81K78P7dX5_7VQXJhgAvnhTNmu8a5xaq_B1PZ42rWHEDdeEjck",
+  "keyring": {
+    "1": "Cy10xVUcxQEcSmBB2a5QHkEAr7QPXnXb7Byp7z4qkgM",
+    "2": "b0ABa1OrIoKmNOaq2uCv2nAW_OO1bM9ssk_-MBlLRQg"
+  },
+  "records": [
+    {
+      "id": "a8eaf96a-9c9a-4e90-8014-5d54233b2faf",
+      "version": 1,
+      "epoch": 1,
+      "body": "U1ZFMQEAAQAAAAAAAQBQbGVkZ2VyLzVjNjZiZGYxLWFiYzQtNDA2NC1hN2M0LWY2ZjZlNmU1YzY5Yy9hOGVhZjk2YS05YzlhLTRlOTAtODAxNC01ZDU0MjMzYjJmYWawkKsdVeRoi7wCRGelRP-oCvXC6kalR8uQbu8B86B_1spJ2TLpCN41r9vrghtDhJwkB1dn3zSQzjUXjAf4sCALGhd9G3zKKlPspeksGsNZ-UwYzKu1Fe7EHpHV1XMi4Ev_9QSI3A197HbhzHcl9h6vJD32T_gKNVKlUpu-I7zbST8pZ04txVIK_yvGY4lK03tdkVPVzdRA8Jk6PDzxZfN1fpLm9iMnLrlyzooA9YR8hSYtwyFUh6Gsi9uOiqWvefE75ZgoVvpRmDo2uWCbc4hGlPmUSHSUempox7_gEfQPEZBUFdQUObrc0lzqq0TTK9FUrqpKciUU8mIXBOByj0BPOvPf95DRnD9zqFSaSzO2kaWQ0SLTTZitKP9-NvRNdUMbo-kGpl1VLbGgP14hCj7j",
+      "content": {
+        "k": "entry",
+        "f": 1,
+        "at": "2026-12-24T09:30:00.000Z",
+        "day": "2026-12-24",
+        "payee": "Café Nord ☕",
+        "amount": 340,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "3e2bf775-d005-473a-ba2e-f8e81e1a8b79",
+      "version": 7,
+      "epoch": 2,
+      "body": "U1ZFMQEAAQAAAAAABwBQbGVkZ2VyLzVjNjZiZGYxLWFiYzQtNDA2NC1hN2M0LWY2ZjZlNmU1YzY5Yy8zZTJiZjc3NS1kMDA1LTQ3M2EtYmEyZS1mOGU4MWUxYThiNzn6jcsNIMQiVLWVoCxA8uqVlOcaY0VxH9mwI8VfLVGmGNTVRal4yrnr0Qw7mLpMFx-ydZ_SRBhTpJLk6m1C5QCiyAHPBEhED2d3DhtU3Pvz4SrEHRffkBt4kHwx6_ipVmQ6BGjxUOKQWZq3xgdlnlVRMLGhH8tWMnQd_YDUlGWWUUkwWwEgftF3u7CTAhEhLo8TcgIml9RdXGok2jeHxQgQN3nEUzQUNQh2Q_P5GfaP2yp1rx4r-hMrj27oiRqj_cTTu7zEYqRGsJrUXNu7mpj7OuMvGRSeOzfAKBSXpmjLLnDGq-LZOxZXVCrchxBAWEa-lJpwwwJNyOOOOEXF6Gntv0O48kdH93x0TErYaR8F01FAQ_yz1xQrByTjlnm3oNCqd92XCYd6_BWtWzsNayrGR6F9ie43Y3uPSW6I9OrdURWvFuL8BnAxJ_lDXNaMrE5juux5T92cYxb9od7uF1P4G-pWTR7NHUyGFDGNuwfwFJbJ4jJB-aSA90oSWFKVxzd27raHQVkYcQckK7yHJByoxpRSfxZSdjsDIgicaCYMVkJNSe9iEgzVJ322DxyKBN3StKwmTOpc1H6RZEdDHYgZEpprba235FmuGCGMAtTgCs7EUxFyrc9KqsyO51rBip5RS68HWBuqJ7fKm0N3QLU0VkhwcA2t1wVu98gDzY5jb2RVaU3Def3Md1PDcR3Vvlpl4Mhp6TTiffqKRHFvhj9N1rnKFmsLFfdsVB-HaHnK5A",
+      "content": {
+        "k": "entry",
+        "f": 1,
+        "at": "2026-12-24T09:30:00.000Z",
+        "day": "2026-12-24",
+        "payee": "රෙස්ටුරන්ට්",
+        "amount": -1440000,
+        "currency": "LKR",
+        "note": "Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. Ella, by train. "
+      }
+    },
+    {
+      "id": "11cfb0ca-431d-4348-b389-692e3ba50598",
+      "version": 4294967295,
+      "epoch": 2,
+      "body": "U1ZFMQEAAQAA_____wBQbGVkZ2VyLzVjNjZiZGYxLWFiYzQtNDA2NC1hN2M0LWY2ZjZlNmU1YzY5Yy8xMWNmYjBjYS00MzFkLTQzNDgtYjM4OS02OTJlM2JhNTA1OThO9LgW2_ttF59p1n8LGSY30_RmTQEiFpx9rEs4lwb1hHtwKWmo_67yhw0Af0ubkuayHX49s4o1vKn-MHOK4ZIEeupcYtZeY8KceQcbchQHgrP8sPHvDYd0U2c9gp3aQffVK3LJzvYjb1tzNNUHfcc9pHC_qrtYX0JWMBeVVExuxVdKR7lqJeOcC4WOYef1dLGWd_JPfYVzGXv2ufvidosDgtfJ-AJ7Ny2ZLWGGyzU40KHza3S2QV3FUJCe4TbtVJ-bjabhRez3FRFu2GqYG6ijiY_tUR-VNHXZdwLyEw3xOH4ueqZJ4BVC8ZOK_IzsGFISGQRt6-1TKCzzCE2kM9iWQQlvM5YYAcgV40GQlRtYLEVDpao0G8kxm6_IUZf86mC_eAS5ciNKDza6OOTdlpFp",
+      "content": {
+        "k": "jar",
+        "f": 1,
+        "at": "2026-12-24T09:30:00.000Z",
+        "name": "Laptop",
+        "months": {
+          "2026-12": 15000
+        },
+        "archived": false,
+        "target": null
+      }
+    }
+  ],
+  "ids": [
+    {
+      "parts": ["book"],
+      "id": "a68b7142-6545-8e08-8200-4fa00ddc01c4"
+    },
+    {
+      "parts": ["month", "2026-12"],
+      "id": "f4a95d09-9822-87a9-b2ed-27f00d6a2bc4"
+    },
+    {
+      "parts": ["rate", "LKR", "2026-12-24"],
+      "id": "ef775fe2-5bcd-823e-87e8-f5b96e03d033"
+    }
+  ]
+}

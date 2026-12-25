@@ -45,8 +45,8 @@ catalog:
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
   vitest: ^5.1.2
-  turbo: ^2.11.14
-  tsx: ^4.23.15
+  turbo: ^2.11.17
+  tsx: ^4.23.16
   jiti: ^2.7.0
   eslint: ^10.16.0
   '@eslint/js': ^10.0.1
@@ -67,16 +67,16 @@ catalog:
   fake-indexeddb: ^6.2.5
   '@testing-library/react': ^16.3.3
   '@testing-library/dom': ^10.4.2
-  '@playwright/test': ^1.65.2
+  '@playwright/test': ^1.66.1
   '@dnd-kit/core': ^6.3.1
   '@dnd-kit/sortable': ^10.0.0
   maplibre-gl: ^6.21.0
   nodemailer: ^10.6.4
   '@types/nodemailer': ^8.0.2
-  '@react-email/render': ^2.3.1
-  react-email: ^6.11.19
+  '@react-email/render': ^2.3.2
+  react-email: ^6.11.21
   libsodium-wrappers-sumo: ^0.8.4
-  '@noble/hashes': ^2.5.0
+  '@noble/hashes': ^2.5.1
   '@hpke/core': ^1.10.0
   age-encryption: ^0.3.1
 

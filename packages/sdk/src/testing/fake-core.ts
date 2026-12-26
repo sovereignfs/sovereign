@@ -599,7 +599,14 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       return json({
         signUp: signUpBy,
         email: true,
-        passwordPolicy: { minLength: 8 },
+        passwordPolicy: {
+          minLength: 8,
+          maxLength: 128,
+          requireUppercase: false,
+          requireLowercase: false,
+          requireNumber: false,
+          requireSymbol: false,
+        },
         rpId: new URL(url).hostname,
         termsUrl: `${url}/tos`,
         privacyUrl: `${url}/privacy`,

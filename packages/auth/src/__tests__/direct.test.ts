@@ -17,6 +17,7 @@ import {
   signInWithPassword,
   signUp,
   verifySecondStep,
+  type DirectAccountOptions,
 } from '../client/index';
 import {
   checkWithCore,
@@ -38,6 +39,7 @@ import {
   resolveWaysIn,
   signUpPolicy,
 } from '../server/index';
+import { passwordProblems } from '../index';
 
 // Core's accounts on the app's own page (auth.md §8.3), end to end in one process: the page's own functions, the app's better-auth with
 // the plugin, and the SDK against its fake core.
@@ -458,6 +460,14 @@ describe('the session afterwards', () => {
 });
 
 describe('an account’s other forms', () => {
+  it('take what the SDK reads from core as it is, with no cast', async () => {
+    const { sovereign } = await world();
+    const options: DirectAccountOptions = await sovereign.auth.directOptions();
+    expect(passwordProblems('short', options.passwordPolicy)).toEqual([
+      'be at least 8 characters long',
+    ]);
+  });
+
   const NEXT = `svp1.${'A'.repeat(42)}I`;
   const POLICY = { minLength: 8 } as never;
   const deriveTo = (value: string) => () => Promise.resolve({ signIn: value, secret: {} as never });

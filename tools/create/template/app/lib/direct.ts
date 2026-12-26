@@ -11,7 +11,7 @@ export async function directOptions(): Promise<
       sv.instance.getBranding(),
       sv.auth.directOptions(),
     ]);
-    return { instance: branding.name, options: options as DirectAccountOptions };
+    return { instance: branding.name, options };
   } catch {
     return undefined;
   }

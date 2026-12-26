@@ -35,7 +35,14 @@ export type DirectSignInOptions = {
   /**
    * What a password must hold, checked by the page, which alone sees it.
    */
-  passwordPolicy: Record<string, never>;
+  passwordPolicy: {
+    minLength: number;
+    maxLength: number;
+    requireUppercase: boolean;
+    requireLowercase: boolean;
+    requireNumber: boolean;
+    requireSymbol: boolean;
+  };
   /**
    * The domain the instance's passkeys belong to. A page asks whether the browser can use them there.
    */

@@ -1539,7 +1539,23 @@ components:
           description: Whether the instance can send email. Without it no link can be sent.
         passwordPolicy:
           type: object
+          additionalProperties: false
+          required:
+            [minLength, maxLength, requireUppercase, requireLowercase, requireNumber, requireSymbol]
           description: What a password must hold, checked by the page, which alone sees it.
+          properties:
+            minLength:
+              type: integer
+            maxLength:
+              type: integer
+            requireUppercase:
+              type: boolean
+            requireLowercase:
+              type: boolean
+            requireNumber:
+              type: boolean
+            requireSymbol:
+              type: boolean
         rpId:
           type: string
           description: The domain the instance's passkeys belong to. A page asks whether the browser can use them there.

@@ -204,7 +204,13 @@ async function compare(book: OpenBook, server: BookServer, seq: number, count: n
 async function settle(book: OpenBook): Promise<void> {
   for (;;) {
     const before = book.queued();
-    const { changed, queue, unsaved } = settleQueue(book.held, before, book.check, newId);
+    const { changed, queue, unsaved } = settleQueue(
+      book.held,
+      before,
+      book.check,
+      newId,
+      book.join,
+    );
     if (!changed) return;
     const { waiting } = await book.device.read([]);
     const asTheyWere = (id: string) => waiting.find((batch) => batch.id === id)?.records;

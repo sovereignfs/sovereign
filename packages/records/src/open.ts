@@ -1,4 +1,4 @@
-import type { Change as Queued, Check, Held } from './conflict.js';
+import type { Change as Queued, Check, Held, Join } from './conflict.js';
 import type { Device, WaitingBatch } from './device.js';
 import { newId } from './ids.js';
 import type { BookKeys } from './keyring.js';
@@ -103,6 +103,8 @@ export class OpenBook {
     private readonly told: Told,
     /** The app's rules, for this device's changes and for what becomes of them when somebody else was first. */
     readonly check: Check,
+    /** What the app makes of two changes to one record, if it has a rule of its own. Asked in a signed book only. */
+    readonly join: Join | undefined,
     private readonly signing: Signing | undefined,
   ) {}
 
@@ -113,10 +115,11 @@ export class OpenBook {
       now = Date.now,
       told = () => undefined,
       check = () => true,
+      join,
       signing,
-    }: { now?: () => number; told?: Told; check?: Check; signing?: Signing } = {},
+    }: { now?: () => number; told?: Told; check?: Check; join?: Join; signing?: Signing } = {},
   ): Promise<OpenBook> {
-    const book = new OpenBook(device, keys, now, told, check, signing);
+    const book = new OpenBook(device, keys, now, told, check, join, signing);
     await book.refresh();
     return book;
   }
@@ -179,12 +182,20 @@ export class OpenBook {
     const known = this.base.get(id);
     return known && { version: known.version, content: this.contentOf(known) };
   };
-  /** Without what the book itself wrote beside each change, which is written anew if the change is. */
+  /** Without what the book itself wrote beside each change, which is written anew if the change is. What each was changed from is taken out of it. */
   queued(): readonly { n: number; id: string; records: readonly (Known & Queued)[] }[] {
     if (!this.signing) return this.queue;
     return this.queue.map((batch) => ({
       ...batch,
-      records: batch.records.filter(({ content }) => content.k !== CHANGE),
+      records: batch.records.flatMap((each) => {
+        if (each.content.k === CHANGE) return [];
+        const change = batch.records.find(
+          ({ content: { k, of, version } }) =>
+            k === CHANGE && of === each.id && version === each.version,
+        );
+        const from = change && wasOf(change.content)?.content;
+        return [from ? { ...each, from } : each];
+      }),
     }));
   }
 

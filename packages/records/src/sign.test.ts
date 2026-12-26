@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bookServer } from './api.js';
 import { fromBase64url, toBase64url } from './bytes.js';
+import type { Join } from './conflict.js';
 import { Device } from './device.js';
 import { newId } from './ids.js';
 import { type BookKeys, bookKeys, newKeyring, readKeys } from './keyring.js';
@@ -155,7 +156,13 @@ const keysInMember: Signing['keysOf'] = (member, now) => {
   const found = now(member);
   return found?.k === 'member' ? (found.keys as string[]) : [];
 };
-async function device(who: Person, account: string, wrong = 0, keysOf = keysInMember) {
+async function device(
+  who: Person,
+  account: string,
+  wrong = 0,
+  keysOf = keysInMember,
+  joining?: Join,
+) {
   globalThis.indexedDB = new IDBFactory();
   const store = await Device.open(`tally-book-${account}`);
   await store.keep({
@@ -167,6 +174,7 @@ async function device(who: Person, account: string, wrong = 0, keysOf = keysInMe
   });
   const opened = await OpenBook.open(store, keys, {
     now: () => (clock += 1000) + wrong,
+    ...(joining ? { join: joining } : {}),
     signing: {
       signer: who.signer,
       keysOf,
@@ -316,6 +324,47 @@ describe('a book of several people', () => {
     expect(await reader.sync()).toEqual(same);
     expect(texts(reader.opened).sort()).toEqual(['amara', 'nico']);
     expect(reader.opened.unproven.size).toBe(4);
+  });
+
+  it('joins what two changed apart, with every step of how it came to that', async () => {
+    const byField: Join = (from, theirs, mine) => ({
+      content: {
+        ...theirs,
+        ...Object.fromEntries(
+          Object.entries(mine).filter(([field, value]) => value !== from?.[field]),
+        ),
+      },
+    });
+    await serverFor('sama').make({ id: book, keyring: KEYRING });
+    await join('amara');
+    const one = await device(sama, 'sama', 0, keysInMember, byField);
+    const id = newId();
+    const write = (opened: OpenBook, fields: Record<string, string>) =>
+      opened.change((now) => [
+        { id, content: { k: 'note', f: 1, ...now.get(id), ...fields } as Change['content'] },
+      ]);
+    await one.opened.change(() => [memberOf(sama), memberOf(amara)]);
+    await write(one.opened, { a: '1', b: '1' });
+    await one.sync();
+    const other = await device(amara, 'amara', 0, keysInMember, byField);
+    await other.sync();
+
+    await write(other.opened, { b: '2' });
+    await write(other.opened, { b: '3' });
+    await write(one.opened, { a: '2' });
+    await one.sync();
+    expect(await other.sync()).toEqual(same);
+    await one.sync();
+    expect(all(other.opened)).toEqual(all(one.opened));
+    expect(one.opened.records.get(id)).toMatchObject({ a: '2', b: '3' });
+    const { versions, whole } = await one.opened.history(id);
+    expect(whole).toBe(true);
+    expect(versions.map(({ by, content: { a, b } }) => [by, a, b])).toEqual([
+      [amara.member, '2', '3'],
+      [amara.member, '2', '2'],
+      [sama.member, '2', '1'],
+      [sama.member, '1', '1'],
+    ]);
   });
 
   it('does not believe a lie about what was there before', async () => {

@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.2.0; earlier versions are in the repository's
 history and tags.
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- Manifest 6: `signIn.direct`, for an app that can show its own sign-in page for core's accounts, and `signIn.directReturn`, its page that the links core emails lead to
+  (`contracts/app-manifest.md` §5.5). It asks; the operator decides.
+
 ## [0.4.0] - 2026-11-20
 
 ### Added

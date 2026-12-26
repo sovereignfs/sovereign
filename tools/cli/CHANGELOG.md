@@ -5,6 +5,27 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.33.0] - 2026-12-23
+
+### Added
+
+- An app that asks to show its own sign-in page for core's accounts (manifest 6, `signIn.direct`): `sv app add` says what that allows and asks. `--direct-sign-in` answers yes, `--yes` does not;
+  `sv app update NAME --direct-sign-in` and `--core-sign-in` change it, and `--direct-return` is an external app's page for emailed links. It needs core 0.152.0 or later.
+- `npm create @sovereignfs app` makes an app with its own pages for signing in, signing up, a forgotten password and changing it, used when the instance allows it; `--direct-sign-in` makes its manifest ask.
+  **Publish `@sovereignfs/sdk` 2.14, `@sovereignfs/auth` 0.10 and `@sovereignfs/manifest` 0.5 before this version.**
+
+### Fixed
+
+- An app made with `--encryption` could not sign anyone in through core: it sent core an address its manifest does not register. **In an app you have made already**, give `createSovereign` in
+  `lib/sovereign.ts` `redirectPath: '/api/auth/callback/sovereign'` and `postLogoutPath: '/sign-in'`.
+
+## [0.32.3] - 2026-12-23
+
+### Security
+
+- An app made by `npm create @sovereignfs app` starts on `@sovereignfs/auth` 0.9, which stops guesses at one account's password sent from
+  many network addresses. **Publish `@sovereignfs/auth` before this version.**
+
 ## [0.32.2] - 2026-12-22
 
 ### Changed

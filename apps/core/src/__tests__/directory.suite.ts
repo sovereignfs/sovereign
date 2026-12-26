@@ -156,6 +156,7 @@ export function directorySuite(createDatabase: () => Promise<TestDatabase>): voi
       const token = await tokenFor(ctx, ctx.ada.jar, client);
       expect(await authenticate(ctx.deps(), withToken(token), 'directory')).toEqual({
         userId: ctx.ada.id,
+        sessionId: expect.any(String),
         clientId: client.clientId,
         scopes: ['directory'],
       });

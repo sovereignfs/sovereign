@@ -422,3 +422,44 @@ there).
 
 - A locked browser receives nothing of the person until it is unlocked
 - Someone with no passkey that verifies can still unlock with the password
+
+#### ✅ 4.18 — Wrong passwords counted by account
+
+**Goal:** Guessing one person's password from many network addresses is stopped.
+
+**Deliverables:**
+
+- 20 wrong passwords for one address in an hour refuse a password sign-in to it until the hour is over, alike for an address with no
+  account; cleared by a right password or a reset; a passkey is not affected
+- Counters longer than a minute are no longer cleared early by better-auth's clean-up of the table they share
+
+**Dependencies:** 4.1
+
+**Spec reference:** auth.md §4, rule 12; core-app §3.3.2
+
+**Review checklist:**
+
+- 100 guesses from 100 addresses get 20 answers, sent one after another or together
+
+**What it costs:** someone who knows an address can keep its password sign-in refused by guessing 20 times an hour. The way in is then a passkey
+or a reset. It was chosen over letting guesses go on.
+
+#### 📋 4.19 — Who may use an app
+
+**Goal:** An operator says which people may sign in to an app, instead of everyone with an account.
+
+**Deliverables:**
+
+- For each app: everyone (as today, the default) or chosen people, set in the Console by `client:manage`, with an activity record
+- Checked wherever a code or token is issued, a refresh and a direct sign-in included; taking someone off revokes their tokens for that app and
+  sends its logout notice
+- The launcher shows a person only the apps they may use; someone refused sees a page that says whom to ask
+- Groups are left out: choosing people one by one comes first
+
+**Dependencies:** none
+
+**Spec reference:** core-app §3.16, to be specified with it
+
+**Review checklist:**
+
+- Someone taken off an app cannot get a code, use a refresh token or call the Core API through it

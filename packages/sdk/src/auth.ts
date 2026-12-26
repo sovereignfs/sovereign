@@ -1,6 +1,8 @@
 import * as client from 'openid-client';
 import { createRemoteJWKSet, customFetch as joseFetch } from 'jose';
 import { CoreUnavailableError, NotAuthenticatedError, SignInError } from './errors';
+import { isSignInValue } from '@sovereignfs/crypto/web';
+import { openWaiting, sealWaiting, type DirectCalls } from './direct';
 import { ExportWriter } from '@sovereignfs/export';
 import {
   ACCOUNT_DELETED_EVENT,
@@ -39,6 +41,10 @@ export type AuthOptions = {
   clientId: string;
   clientSecret: string;
   transport: Transport;
+  /** Core's calls for an app that shows its own sign-in page (sdk §9.10). */
+  direct: DirectCalls;
+  /** Drops the access token kept for a person, so the next call is made with the session they have just opened. */
+  forgetToken: (sub: string) => void;
   sessionStore: SessionStore;
   /** Where a refresh token is kept, so the app can call as the person it signed in (sdk §5.1). */
   tokenStore: TokenStore | undefined;
@@ -86,6 +92,51 @@ export type SignedIn = {
   /** Clears the pending sign-in's cookie. */
   setCookies: string[];
 };
+
+/** A sign-in from the app's own page (sdk §9.10). */
+export type DirectSignInOptions = {
+  email: string;
+  /** What the browser derived from the password (core-app §5.2), never the password. */
+  signInValue: string;
+  /** The `sid` of the person's direct session in this app that the new one takes the place of. */
+  replaces?: string;
+  /** What the app saw of the browser, shown to the person among their sessions at core. */
+  device?: { userAgent?: string; ipAddress?: string };
+};
+
+/** An account made on the app's own page (sdk §9.10). */
+export type DirectSignUpOptions = Omit<DirectSignInOptions, 'replaces'> & {
+  name: string;
+  /** The person accepted the instance's terms and privacy policy, whose addresses `directOptions` gives. Refused unless `true`. */
+  agreedToTerms: true;
+  /** The id from an emailed invitation's link. */
+  invite?: string;
+  timezone?: string;
+  locale?: string;
+};
+
+/** A change of password on the app's own page (sdk §9.10). */
+export type DirectPasswordChange = {
+  /** The `sid` of the person's direct session. It ends, with every other of theirs, and the answer is a new one. */
+  sid: string;
+  signInValue: string;
+  newSignInValue: string;
+  /** The new password's way into the person's keys, from `directVault`'s `wayInFor`, for someone who has any. */
+  wayIn?: { id: string; record: string };
+  device?: DirectSignInOptions['device'];
+};
+
+/** What a sign-in from the app's own page came to (sdk §9.10). */
+export type DirectOutcome =
+  | ({ outcome: 'signed-in' } & Omit<SignedIn, 'returnTo' | 'setCookies' | 'sid'> & { sid: string })
+  | {
+      outcome: 'second-step';
+      /** Give it to `directSecondStep`. Sealed, so it may be kept in an `HttpOnly` cookie; good for ten minutes. */
+      continuation: string;
+      methods: ('totp' | 'backup-code')[];
+    }
+  /** Send the person through `beginSignIn`: core has something to ask that only its own page can, or an operator signs in there. */
+  | { outcome: 'continue-on-core' };
 
 /**
  * Signing people in through core with `openid-client`, and ending sessions (sdk §9). Framework-neutral: it takes a web
@@ -215,12 +266,20 @@ export class Auth {
       throw this.#failure(error);
     }
 
+    return { ...(await this.#whoSignedIn(tokens)), returnTo, setCookies: [clearPending] };
+  }
+
+  /** Who the tokens of a checked sign-in name, their refresh token kept. */
+  async #whoSignedIn(
+    tokens: Awaited<ReturnType<typeof client.authorizationCodeGrant>>,
+  ): Promise<Omit<SignedIn, 'returnTo' | 'setCookies'>> {
     const claims = tokens.claims();
     const sub = claims?.sub;
     if (!claims || typeof sub !== 'string') throw new SignInError('Core gave no identity.');
     const sid = typeof claims.sid === 'string' ? claims.sid : undefined;
     const scopes = (tokens.scope ?? '').split(' ').filter((scope) => scope !== '');
     await this.#keepRefreshToken(sub, tokens.refresh_token);
+    this.#o.forgetToken(sub);
     return {
       sub,
       sid,
@@ -228,9 +287,210 @@ export class Auth {
       user: personFromClaims(claims),
       scopes,
       idToken: tokens.id_token,
-      returnTo,
-      setCookies: [clearPending],
     };
+  }
+
+  // ---- signing in from the app's own page (sdk §9.10) -------------------------------
+
+  /**
+   * Signs a person in from the app's own page, with nobody sent to core: for an app an operator allowed this (core-app §3.6.7). A wrong
+   * address and a wrong password are one `CoreApiError` (`access_denied`). A value that is not a sign-in value is refused here, so a
+   * password given by mistake never leaves the app. The app must limit its own page by network address: core cannot.
+   */
+  async directSignIn(options: DirectSignInOptions): Promise<DirectOutcome> {
+    onlyDerived(options.signInValue);
+    return this.#forACode((code) =>
+      this.#o.direct.start({
+        email: options.email,
+        signInValue: options.signInValue,
+        ...code,
+        ...(options.replaces === undefined ? {} : { replaces: options.replaces }),
+        ...(options.device === undefined ? {} : { device: options.device }),
+      }),
+    );
+  }
+
+  /** What the app's pages need to know to draw an account's forms: who may sign up, whether email works, the password rules, the terms. */
+  directOptions(): ReturnType<DirectCalls['options']> {
+    return this.#o.direct.options();
+  }
+
+  /**
+   * Makes an account from the app's own page. `verify-email` is the answer for a new address and for one that has an account already:
+   * tell the person to look in their inbox. Refused with `sign_up_closed` where the instance needs an invitation for the address.
+   */
+  async directSignUp(
+    options: DirectSignUpOptions,
+  ): Promise<DirectOutcome | { outcome: 'verify-email' }> {
+    onlyDerived(options.signInValue);
+    let waiting = false;
+    const outcome = await this.#forACode(async (code) => {
+      const answer = await this.#o.direct.signUp({ ...options, ...code });
+      waiting = answer.outcome === 'verify-email';
+      return answer.outcome === 'verify-email' ? { outcome: 'continue-on-core' } : answer;
+    });
+    return waiting ? { outcome: 'verify-email' } : outcome;
+  }
+
+  /** Asks core to email a link again. The answer is the same whether or not the address has an account. */
+  async directSendLink(kind: 'verify' | 'reset', email: string): Promise<void> {
+    await (kind === 'verify'
+      ? this.#o.direct.sendVerification({ email })
+      : this.#o.direct.sendReset({ email }));
+  }
+
+  /** Verifies an address with the token of an emailed link; the person signs in next. `link_expired` when it no longer works. */
+  async directVerify(token: string): Promise<void> {
+    await this.#o.direct.verify({ token });
+  }
+
+  /** Whose account a reset link is for: the page derives the new sign-in value with that address. */
+  directResetLink(token: string): ReturnType<DirectCalls['resetLink']> {
+    return this.#o.direct.resetLink({ token });
+  }
+
+  /** Sets the new password. Every session of the person ends; someone with keys opens them with their recovery kit next. */
+  async directReset(options: { token: string; signInValue: string }): Promise<void> {
+    onlyDerived(options.signInValue);
+    await this.#o.direct.reset(options);
+  }
+
+  /** Changes the password of someone signed in from the app's own page. A wrong current one is `access_denied`, and is counted. */
+  async directChangePassword(options: DirectPasswordChange): Promise<DirectOutcome> {
+    onlyDerived(options.signInValue);
+    onlyDerived(options.newSignInValue);
+    return this.#forACode((code) => this.#o.direct.changePassword({ ...options, ...code }));
+  }
+
+  /** Asks core for a code as an authorization request would, and exchanges it, or seals what the second step needs. */
+  async #forACode(
+    ask: (code: {
+      redirectUri: string;
+      scope: string;
+      nonce: string;
+      codeChallenge: string;
+    }) => ReturnType<DirectCalls['start']>,
+  ): Promise<DirectOutcome> {
+    const verifier = client.randomPKCECodeVerifier();
+    const nonce = client.randomNonce();
+    const answer = await ask({
+      redirectUri: this.redirectUri,
+      scope: this.#o.scopes.join(' '),
+      nonce,
+      codeChallenge: await client.calculatePKCECodeChallenge(verifier),
+    });
+    if (answer.outcome !== 'second-step') return this.#directOutcome(answer, verifier, nonce);
+    return {
+      outcome: 'second-step',
+      continuation: await sealWaiting(this.#o, {
+        continuation: answer.continuation,
+        verifier,
+        nonce,
+      }),
+      methods: answer.methods,
+    };
+  }
+
+  /** Answers the second step of `directSignIn`. A wrong code is `access_denied`, and may be tried again; `continuation_expired` starts over. */
+  async directSecondStep(options: {
+    continuation: string;
+    method: 'totp' | 'backup-code';
+    code: string;
+  }): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>> {
+    const waiting = await openWaiting(this.#o, options.continuation);
+    const answer = await this.#o.direct.secondStep({
+      continuation: waiting.continuation,
+      method: options.method,
+      code: options.code,
+    });
+    if (answer.outcome === 'second-step') throw new SignInError('Core asked for a third step.');
+    return this.#directOutcome(answer, waiting.verifier, waiting.nonce);
+  }
+
+  /**
+   * Begins a sign-in with one of the person's passkeys at core (sdk §9.10): what the app's page asks the browser with. Keep the
+   * continuation as the second step's, in an `HttpOnly` cookie; it is good for ten minutes and one answer.
+   */
+  async directPasskey(
+    options: Pick<DirectSignInOptions, 'replaces' | 'device'> = {},
+  ): Promise<{ continuation: string; challenge: string; rpId: string }> {
+    const verifier = client.randomPKCECodeVerifier();
+    const nonce = client.randomNonce();
+    const { continuation, challenge, rpId } = await this.#o.direct.startPasskey({
+      redirectUri: this.redirectUri,
+      scope: this.#o.scopes.join(' '),
+      nonce,
+      codeChallenge: await client.calculatePKCECodeChallenge(verifier),
+      ...(options.replaces === undefined ? {} : { replaces: options.replaces }),
+      ...(options.device === undefined ? {} : { device: options.device }),
+    });
+    const sealed = await sealWaiting(this.#o, { continuation, verifier, nonce });
+    return { continuation: sealed, challenge, rpId };
+  }
+
+  /**
+   * The browser's answer to `directPasskey`, in WebAuthn's JSON form. Its extensions' results are never passed on: they can open the
+   * person's keys, and belong to the page alone. A passkey that does not hold is `access_denied`, and the sign-in starts again.
+   */
+  async directPasskeyAnswer(options: {
+    continuation: string;
+    response: object;
+  }): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>> {
+    const waiting = await openWaiting(this.#o, options.continuation);
+    const answer = await this.#o.direct.answerPasskey({
+      continuation: waiting.continuation,
+      // The generated type of an object the contract leaves open is an empty one.
+      response: { ...options.response, clientExtensionResults: {} } as unknown as Record<
+        string,
+        never
+      >,
+    });
+    if (answer.outcome === 'second-step') throw new SignInError('A passkey has no second step.');
+    return this.#directOutcome(answer, waiting.verifier, waiting.nonce);
+  }
+
+  /**
+   * Whether a session opened by `directSignIn` is open still at core, and who the person is now. It counts as a use of the session,
+   * which core ends after seven days without one, so an app checks at least every six. `null` is one that ended; core being
+   * unreachable is a `CoreUnavailableError`, which says nothing of the session.
+   */
+  async checkSession(sid: string): Promise<{ claims: Record<string, unknown>; user: User } | null> {
+    const answer = await this.#o.direct.check(sid);
+    if (!answer.live) return null;
+    const claims = (answer.claims ?? {}) as Record<string, unknown>;
+    return { claims, user: personFromClaims(claims) };
+  }
+
+  /** Signs the person out of a session opened by `directSignIn`, at core, with its tokens. False when it had ended already. */
+  async endSession(sid: string): Promise<boolean> {
+    return (await this.#o.direct.end(sid)).ended;
+  }
+
+  async #directOutcome(
+    answer: { outcome: 'signed-in'; code: string } | { outcome: 'continue-on-core' },
+    verifier: string,
+    nonce: string,
+  ): Promise<Exclude<DirectOutcome, { outcome: 'second-step' }>> {
+    if (answer.outcome === 'continue-on-core') return { outcome: 'continue-on-core' };
+    const config = await this.#configuration();
+    // The code came in core's own answer and by no browser, so there is no `state` to check; the rest is checked as at the callback.
+    const back = new URL(this.redirectUri);
+    back.searchParams.set('code', answer.code);
+    back.searchParams.set('iss', config.serverMetadata().issuer);
+    let who;
+    try {
+      who = await this.#whoSignedIn(
+        await client.authorizationCodeGrant(config, back, {
+          pkceCodeVerifier: verifier,
+          expectedNonce: nonce,
+          idTokenExpected: true,
+        }),
+      );
+    } catch (error) {
+      throw error instanceof SignInError ? error : this.#failure(error);
+    }
+    if (who.sid === undefined) throw new SignInError('Core did not say which session it opened.');
+    return { outcome: 'signed-in', ...who, sid: who.sid };
   }
 
   /** Finishes a sign-in at the callback: `finishSignIn`, and the SDK's own session made from it (§9.1). */
@@ -674,4 +934,11 @@ function sessionFrom(id: string, record: StoredRecord): { id: string; session: S
       expiresAt: Number(data.expiresAt ?? 0),
     },
   };
+}
+
+/** A password given by mistake never leaves the app. */
+function onlyDerived(value: string): void {
+  if (!isSignInValue(value)) {
+    throw new TypeError('signInValue must be the value derived from the password in the browser.');
+  }
 }

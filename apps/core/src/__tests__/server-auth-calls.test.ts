@@ -18,6 +18,10 @@ const KNOWN = [
   // The package's session list and ending (`listSessions`, `endSession`), from core's actions that call
   // `requireCapability('profile:manage')` first.
   'packages/auth/src/server/sessions.ts',
+  // Reads no request's cookie: it makes one for a session the app opened directly, which no browser and so no lock has (§3.6.7).
+  'src/direct/sign-in.ts',
+  // The same, for a change of password: the headers are `DirectSignIn.signed`'s, for a session of the asking app's own.
+  'src/direct/account.ts',
 ];
 
 const CALL_WITH_HEADERS = /\.api\.\w+\(\s*\{[^)]*?\bheaders\b/s;

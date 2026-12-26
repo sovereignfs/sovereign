@@ -55,6 +55,13 @@ export type ClientSettings = {
    * only when off, so an app that never chose keeps what it always did.
    */
   signOutOfCore: boolean;
+  /**
+   * Whether the app may show its own sign-in page for core's accounts (core-app §3.6.7): its page then sees the password, so it could reach
+   * everything in a person's account. Only a confidential, trusted app can have it, and it goes when the trust does. Off unless set.
+   */
+  directSignIn: boolean;
+  /** The app's page that the links core emails for it lead to (core-app §3.6.7): only with `directSignIn`. None: they lead to core's pages. */
+  directReturnUri: string | undefined;
   scopes: string[];
   /**
    * What the app may do for itself, with no person present (core-app §3.6.6, §3.7.1): the scopes of its own token. None unless an
@@ -270,6 +277,12 @@ export class ClientRegistry {
       await tx.run(`delete from ${NAMES.managed.table} where ${NAMES.managed.clientId} = ?`, [
         clientId,
       ]);
+      // The sessions it opened from its own page: nothing else could use them, and their tokens are gone above.
+      await tx.run(
+        'delete from sessions where id in (select session_id from direct_sessions where client_id = ?)',
+        [clientId],
+      );
+      await tx.run('delete from direct_sign_ins where client_id = ?', [clientId]);
       await removeAppNotifications(tx, clientId);
       await removeAppMailOfApp(tx, clientId);
       await removeAppActivity(tx, clientId);
@@ -461,6 +474,7 @@ export class ClientRegistry {
       ['enabled', input.enabled],
       ['endSession', input.endSession],
       ['signOutOfCore', input.signOutOfCore],
+      ['directSignIn', input.directSignIn],
       ['launcher.show', input.launcher?.show],
     ] as const) {
       if (value !== undefined && typeof value !== 'boolean') {
@@ -495,6 +509,39 @@ export class ClientRegistry {
         message: 'cannot be set: a public app has no secret to act for itself with',
       });
     }
+    // Stopping trust takes this with it, as it takes `roles`. Asking for it without trust, or without a secret, is a mistake.
+    const directSignIn = input.directSignIn ?? (trusted && (before?.directSignIn ?? false));
+    if (directSignIn === true && (input.type ?? before?.type ?? 'confidential') === 'public') {
+      problems.push({
+        field: 'directSignIn',
+        message: 'cannot be set: a public app has no secret to ask core with',
+      });
+    } else if (directSignIn === true && !trusted) {
+      problems.push({ field: 'directSignIn', message: 'is only for a trusted app' });
+    }
+    // It goes with the setting it belongs to, quietly; asked for without it, it is a mistake.
+    const directReturn = directSignIn
+      ? 'directReturnUri' in input
+        ? input.directReturnUri
+        : before?.directReturnUri
+      : input.directReturnUri;
+    if (directReturn !== undefined && directReturn !== '') {
+      const problem = urlProblem(directReturn, this.#development);
+      if (problem) problems.push({ field: 'directReturnUri', message: problem });
+      else if (directSignIn !== true) {
+        problems.push({
+          field: 'directReturnUri',
+          message: 'is only for an app with its own sign-in page',
+        });
+      } else if (
+        !redirect.list.some((uri) => URL.parse(uri)?.origin === new URL(directReturn).origin)
+      ) {
+        problems.push({
+          field: 'directReturnUri',
+          message: 'must be on the same address as one of the sign-in addresses',
+        });
+      }
+    }
     if (problems.length > 0) {
       throw new ClientRegistryError(
         'invalid',
@@ -519,12 +566,16 @@ export class ClientRegistry {
       // On automatically when an address that needs it is set (core-app §3.7.1).
       endSession:
         (input.endSession ?? before?.endSession ?? false) ||
+        // The provider names the session (`sid`) in the ID token of such an app only, and it is all a direct app knows a session by.
+        directSignIn ||
         postLogoutRedirectUris.length > 0 ||
         backchannelLogoutUri !== undefined,
       // `keys` follows the key return address and nothing else: an app may use encryption exactly when it has one (core-app §5.6).
       scopes: [...scopes.list.filter((scope) => scope !== 'keys'), ...(encryption ? ['keys'] : [])],
       appScopes: [...new Set(appScopes.map(String))],
       signOutOfCore: input.signOutOfCore ?? before?.signOutOfCore ?? true,
+      directSignIn,
+      directReturnUri: directReturn === '' ? undefined : directReturn,
       trusted,
       enabled: input.enabled ?? before?.enabled ?? true,
       launcher: {
@@ -590,6 +641,8 @@ export class ClientRegistry {
           ...(settings.exportUri ? { exportUri: settings.exportUri } : {}),
           ...(settings.keyReturnUri ? { keyReturnUri: settings.keyReturnUri } : {}),
           ...(settings.signOutOfCore ? {} : { keepCoreSession: true }),
+          ...(settings.directSignIn ? { directSignIn: true } : {}),
+          ...(settings.directReturnUri ? { directReturnUri: settings.directReturnUri } : {}),
         },
         updatedAt: new Date(),
       },
@@ -615,6 +668,8 @@ export function clientView(row: ClientRow): ClientView {
     keyReturnUri: blank(metadata.keyReturnUri),
     endSession: row.enableEndSession === true,
     signOutOfCore: metadata.keepCoreSession !== true,
+    directSignIn: metadata.directSignIn === true,
+    directReturnUri: blank(metadata.directReturnUri),
     scopes: list(row.scopes),
     appScopes: list(row.clientCredentialsScopes),
     trusted: row.skipConsent === true,

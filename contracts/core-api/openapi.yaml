@@ -21,9 +21,9 @@ info:
 
     **Errors.** Every failure has the same body, `ErrorResponse`, and a status that says what kind: 400 the request was
     malformed, 401 the token is missing or no longer valid, 403 the token lacks the scope, 404 there is nothing
-    there, 429 slow down (with `Retry-After`).
+    there, 409 it is there already, 429 slow down (with `Retry-After`).
 
-    An operation marked `x-planned: true` is part of the contract but not served yet. None is, at present.
+    An operation marked `x-planned: true` is part of the contract but not served yet.
   license:
     name: MPL-2.0
     identifier: MPL-2.0
@@ -43,6 +43,8 @@ tags:
     description: The public keys a person's browser needs to share something with another person in an app (core-app §5.7).
   - name: Apps
     description: The apps a person can open on the instance, for an app's own launcher.
+  - name: Sign-in
+    description: Signing a person in from a trusted app's own page (core-app §3.6.7). Planned.
   - name: Instance
     description: What the instance looks like.
 paths:
@@ -549,6 +551,160 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault:
+    get:
+      operationId: getMyVault
+      tags: [Keys]
+      summary: The caller's key vault, just after a direct sign-in
+      description: |
+        The records an app's own sign-in page opens the person's key for the app with (core-app §5.7): the account's, the password's
+        ways in, and this app's, each wrapped by a key only the person's browser can make. Answered only to a token of a session
+        this app opened by direct sign-in (core-app §3.6.7) less than five minutes ago; any other is `403`, `sign_in_again`.
+      security:
+        - bearer: [keys]
+      responses:
+        '200':
+          description: The caller's vault, as far as this app may see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyVault'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      operationId: setUpMyVault
+      tags: [Keys]
+      summary: Sets the caller's key vault up
+      description: |
+        For a person who has none: the account's records and the password's way in, stored together. `409` when there is one. As
+        `getMyVault`, only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultSetUp'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault/kit:
+    post:
+      operationId: keepMyKit
+      tags: [Keys]
+      summary: Stores the recovery kit's way in
+      description: |
+        Once the person has said they kept the kit. `409` when a kit is kept already: an app never replaces one. As `getMyVault`,
+        only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultKit'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault/password:
+    post:
+      operationId: replaceMyPasswordWay
+      tags: [Keys]
+      summary: Puts the password's way in again after a reset
+      description: |
+        For a page that opened the account key with the recovery kit. It takes the place of the ways earlier passwords left. `409` when no kit
+        is kept. As `getMyVault`, only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultNewPassword'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/keys/vault/app:
+    post:
+      operationId: putMyAppKeys
+      tags: [Keys]
+      summary: Stores the caller's keys for this app
+      description: |
+        The first time the person opens the app. `409` when they exist. As `getMyVault`, only just after a direct sign-in.
+      security:
+        - bearer: [keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultAppKeys'
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /api/v1/keys/people/{sub}:
     get:
       operationId: getPersonKeys
@@ -620,6 +776,672 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in:
+    post:
+      operationId: startDirectSignIn
+      tags: [Sign-in]
+      summary: Sign a person in from the app's own page
+      description: |
+        Signs a person in with their address and the **sign-in value** their browser derived from the password (core-app §5.2), never
+        the password. The answer is an ordinary authorization code, a second step to take, or `continue-on-core`: send the
+        person through the usual flow. A wrong address and a wrong password answer alike.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, signInValue, redirectUri, scope, nonce, codeChallenge]
+              properties:
+                email:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+                signInValue:
+                  type: string
+                  pattern: '^svp1\.[A-Za-z0-9_-]{43}$'
+                redirectUri:
+                  type: string
+                  format: uri
+                  description: One of the app's redirect addresses, exactly. Nobody is sent there; the code is bound to it.
+                scope:
+                  type: string
+                  minLength: 1
+                nonce:
+                  type: string
+                  minLength: 16
+                  maxLength: 255
+                codeChallenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                  description: PKCE, `S256`.
+                replaces:
+                  type: string
+                  description: The `sid` of this app's direct session for the same person that the new one takes the place of.
+                device:
+                  $ref: '#/components/schemas/SignInDevice'
+      responses:
+        '200':
+          description: What the sign-in came to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/second-step:
+    post:
+      operationId: continueDirectSignIn
+      tags: [Sign-in]
+      summary: Answer a direct sign-in's second step
+      description: |
+        A code from the authenticator app, or a backup code. A wrong one is `401` with `access_denied`; the same continuation may be
+        answered again until too many were wrong, or its ten minutes are over (`continuation_expired`).
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [continuation, method, code]
+              properties:
+                continuation:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                method:
+                  type: string
+                  enum: [totp, backup-code]
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 64
+      responses:
+        '200':
+          description: What the sign-in came to. Never `second-step` again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/passkey:
+    post:
+      operationId: startDirectPasskey
+      tags: [Sign-in]
+      summary: Begin a direct sign-in with a passkey
+      description: |
+        A challenge for the app's page, which asks the browser for a passkey of `rpId`. A browser allows that on another site only where
+        the instance lists the site's origin at `/.well-known/webauthn`, as it does for every app allowed direct sign-in.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [redirectUri, scope, nonce, codeChallenge]
+              properties:
+                redirectUri:
+                  type: string
+                  format: uri
+                  description: One of the app's registered addresses. The passkey's answer must come from a page on its origin.
+                scope:
+                  type: string
+                nonce:
+                  type: string
+                  minLength: 16
+                  maxLength: 255
+                codeChallenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                replaces:
+                  type: string
+                  description: The `sid` of a session the app opened that this one takes the place of.
+                device:
+                  $ref: '#/components/schemas/SignInDevice'
+      responses:
+        '200':
+          description: What to ask the browser with.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [continuation, challenge, rpId]
+                properties:
+                  continuation:
+                    type: string
+                    description: Names this sign-in in the next call. Good for ten minutes and one answer. Keep it on the server.
+                  challenge:
+                    type: string
+                  rpId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/passkey/answer:
+    post:
+      operationId: answerDirectPasskey
+      tags: [Sign-in]
+      summary: Answer a direct sign-in's passkey
+      description: |
+        The browser's answer, without its extensions' results, which stay in the page. One that does not hold is `401` with
+        `access_denied`, whatever was wrong with it, and the sign-in starts again: a challenge counts once.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [continuation, response]
+              properties:
+                continuation:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                response:
+                  type: object
+                  description: The assertion as WebAuthn's JSON form has it (`AuthenticationResponseJSON`).
+      responses:
+        '200':
+          description: What the sign-in came to. Never `second-step`, since a passkey is both steps.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/options:
+    get:
+      operationId: getDirectSignInOptions
+      tags: [Sign-in]
+      summary: What an app's account forms need to know
+      description: |
+        Who may sign up now, whether the instance can send email, its password rules, and where its terms are.
+      security:
+        - client: []
+      responses:
+        '200':
+          description: The options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInOptions'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/sign-up:
+    post:
+      operationId: signUpDirectly
+      tags: [Sign-in]
+      summary: Make an account from the app's own page
+      description: |
+        Registration, invitations and the terms are held as on core's page. `verify-email` is the answer for a new address and for one that
+        has an account already. `sign_up_closed` when an invitation is needed. `continue-on-core` for the instance's first account.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                [name, email, signInValue, agreedToTerms, redirectUri, scope, nonce, codeChallenge]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                email:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+                signInValue:
+                  type: string
+                  pattern: '^svp1\.[A-Za-z0-9_-]{43}$'
+                agreedToTerms:
+                  type: boolean
+                  const: true
+                  description: The person accepted the instance's terms and privacy policy, which the page linked to.
+                redirectUri:
+                  type: string
+                  format: uri
+                scope:
+                  type: string
+                  minLength: 1
+                nonce:
+                  type: string
+                  minLength: 16
+                  maxLength: 255
+                codeChallenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                  description: PKCE, `S256`.
+                invite:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The id from an emailed invitation's link. It shows the person reads the address.
+                timezone:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                locale:
+                  type: string
+                  minLength: 1
+                  maxLength: 35
+                device:
+                  $ref: '#/components/schemas/SignInDevice'
+      responses:
+        '200':
+          description: What it came to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignUpAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/EmailUnavailable'
+  /api/v1/sign-in/verification:
+    post:
+      operationId: sendDirectVerification
+      tags: [Sign-in]
+      summary: Send the link that verifies an address again
+      description: |
+        The same answer whether or not the address has an account. The link leads to the page an operator registered for the app, or to core's
+        own when there is none. Five emails an hour to one address.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+      responses:
+        '200':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectMailSent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/EmailUnavailable'
+  /api/v1/sign-in/verification/confirm:
+    post:
+      operationId: confirmDirectVerification
+      tags: [Sign-in]
+      summary: Verify an address
+      description: |
+        With the token from an emailed link (`link_expired` when it no longer works). It opens no session: the person signs in next.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: From the emailed link.
+      responses:
+        '200':
+          description: The address is verified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectVerified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/reset:
+    post:
+      operationId: sendDirectReset
+      tags: [Sign-in]
+      summary: Send a link to choose a new password
+      description: |
+        The same answer whether or not the address has an account. The link leads to the page an operator registered for the app, or to core's
+        own when there is none. Five emails an hour to one address.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  minLength: 3
+                  maxLength: 320
+      responses:
+        '200':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectMailSent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/EmailUnavailable'
+  /api/v1/sign-in/reset/link:
+    post:
+      operationId: readDirectResetLink
+      tags: [Sign-in]
+      summary: Whose account a reset link is for
+      description: |
+        The new sign-in value is derived with the address, which only the link's holder is told. `link_expired` when it no longer works.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: From the emailed link.
+      responses:
+        '200':
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectResetLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/reset/confirm:
+    post:
+      operationId: confirmDirectReset
+      tags: [Sign-in]
+      summary: Set the new password
+      description: |
+        Ends every session of the person. Their keys, when they have any, then open with the recovery kit until the password's way in is put
+        again (`replaceMyPasswordWay`).
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, signInValue]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: From the emailed link.
+                signInValue:
+                  type: string
+                  pattern: '^svp1\.[A-Za-z0-9_-]{43}$'
+      responses:
+        '200':
+          description: The password is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectPasswordChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/password:
+    post:
+      operationId: changeDirectPassword
+      tags: [Sign-in]
+      summary: Change the password of a person signed in from the app's page
+      description: |
+        Takes the password they have and the new one. Every session of theirs ends, and the answer carries a code for a new one. For someone
+        with keys, `wayIn` is the new password's way into them; without it the answer is `continue-on-core` and nothing changes.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sid, signInValue, newSignInValue, redirectUri, scope, nonce, codeChallenge]
+              properties:
+                sid:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                signInValue:
+                  type: string
+                  pattern: '^svp1\.[A-Za-z0-9_-]{43}$'
+                newSignInValue:
+                  type: string
+                  pattern: '^svp1\.[A-Za-z0-9_-]{43}$'
+                  description: Derived from the new password with the same address.
+                redirectUri:
+                  type: string
+                  format: uri
+                scope:
+                  type: string
+                  minLength: 1
+                nonce:
+                  type: string
+                  minLength: 16
+                  maxLength: 255
+                codeChallenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                  description: PKCE, `S256`.
+                wayIn:
+                  $ref: '#/components/schemas/VaultNewPassword'
+                device:
+                  $ref: '#/components/schemas/SignInDevice'
+      responses:
+        '200':
+          description: What it came to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectSignInAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/check:
+    post:
+      operationId: checkDirectSession
+      x-safe-to-repeat: true
+      tags: [Sign-in]
+      summary: Whether a direct session is still open
+      description: |
+        For a session this app opened directly, by the `sid` of its ID token. It counts as a use of the session, which core ends after
+        seven days without one. `live: false` is the answer for one that ended, never existed or is not this app's.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sid]
+              properties:
+                sid:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Whether it is open, and who the person is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [live]
+                properties:
+                  live:
+                    type: boolean
+                  claims:
+                    type: object
+                    additionalProperties: true
+                    description: The claims of the scopes the app was given, as userinfo answers them. Only when `live`.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/sign-in/end:
+    post:
+      operationId: endDirectSession
+      tags: [Sign-in]
+      summary: Sign a person out of a direct session
+      description: |
+        Ends a session this app opened directly, with its tokens. `ended: false` when there was none of this app's to end.
+      security:
+        - client: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sid]
+              properties:
+                sid:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Whether a session was ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ended]
+                properties:
+                  ended:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SignInRefused'
+        '403':
+          $ref: '#/components/responses/SignInForbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /.well-known/sovereign-instance:
     get:
       operationId: getInstanceBranding
@@ -661,7 +1483,144 @@ components:
       description: |
         An access token Core issued to the app for a signed-in person, requested with `resource=<origin>/api/v1`.
         The scope each operation needs is named on it.
+    client:
+      type: http
+      scheme: basic
+      description: |
+        The app itself, with its client ID and secret, each percent-encoded, as at the token endpoint. Only the direct sign-in
+        calls take it, only from an app's server, and only for an app an operator allowed.
   schemas:
+    DirectSignInAnswer:
+      description: What a direct sign-in came to. `outcome` says which.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [outcome, code]
+          properties:
+            outcome:
+              type: string
+              enum: [signed-in]
+            code:
+              type: string
+              description: An authorization code, exchanged at the token endpoint with the PKCE verifier.
+        - type: object
+          additionalProperties: false
+          required: [outcome, continuation, methods]
+          properties:
+            outcome:
+              type: string
+              enum: [second-step]
+            continuation:
+              type: string
+              description: Names this sign-in in the next call. Good for ten minutes, and spent by the right code. Keep it on the server.
+            methods:
+              type: array
+              items:
+                type: string
+                enum: [totp, backup-code]
+        - type: object
+          additionalProperties: false
+          required: [outcome]
+          properties:
+            outcome:
+              type: string
+              enum: [continue-on-core]
+    DirectSignInOptions:
+      type: object
+      additionalProperties: false
+      required: [signUp, email, passwordPolicy, rpId, termsUrl, privacyUrl]
+      properties:
+        signUp:
+          type: string
+          enum: [open, invite-only, on-core]
+          description: Who may sign up. `on-core` while the instance has no account; the first is made on its own page.
+        email:
+          type: boolean
+          description: Whether the instance can send email. Without it no link can be sent.
+        passwordPolicy:
+          type: object
+          additionalProperties: false
+          required:
+            [minLength, maxLength, requireUppercase, requireLowercase, requireNumber, requireSymbol]
+          description: What a password must hold, checked by the page, which alone sees it.
+          properties:
+            minLength:
+              type: integer
+            maxLength:
+              type: integer
+            requireUppercase:
+              type: boolean
+            requireLowercase:
+              type: boolean
+            requireNumber:
+              type: boolean
+            requireSymbol:
+              type: boolean
+        rpId:
+          type: string
+          description: The domain the instance's passkeys belong to. A page asks whether the browser can use them there.
+        termsUrl:
+          type: string
+          format: uri
+        privacyUrl:
+          type: string
+          format: uri
+    DirectSignUpAnswer:
+      description: As a sign-in, or `verify-email` when a link was sent that has to be followed first.
+      oneOf:
+        - $ref: '#/components/schemas/DirectSignInAnswer'
+        - type: object
+          additionalProperties: false
+          required: [outcome]
+          properties:
+            outcome:
+              type: string
+              enum: [verify-email]
+    DirectMailSent:
+      type: object
+      additionalProperties: false
+      required: [sent]
+      properties:
+        sent:
+          type: boolean
+          const: true
+    DirectVerified:
+      type: object
+      additionalProperties: false
+      required: [verified]
+      properties:
+        verified:
+          type: boolean
+          const: true
+    DirectPasswordChanged:
+      type: object
+      additionalProperties: false
+      required: [changed]
+      properties:
+        changed:
+          type: boolean
+          const: true
+    DirectResetLink:
+      type: object
+      additionalProperties: false
+      required: [email, hasKeys]
+      properties:
+        email:
+          type: string
+        hasKeys:
+          type: boolean
+          description: Whether the person has keys the new password will not open.
+    SignInDevice:
+      type: object
+      additionalProperties: false
+      description: What the app saw of the browser, shown to the person among their sessions as the app's word. No limit is decided by it.
+      properties:
+        userAgent:
+          type: string
+          maxLength: 512
+        ipAddress:
+          type: string
+          maxLength: 45
     NotificationCategory:
       type: string
       enum: [info, success, warning, error]
@@ -746,6 +1705,165 @@ components:
               $ref: '#/components/schemas/WrapRecord'
             sign:
               $ref: '#/components/schemas/WrapRecord'
+    MyVault:
+      type: object
+      additionalProperties: false
+      required: [sub, account, waysIn, kit, app]
+      properties:
+        sub:
+          type: string
+        account:
+          description: The account's records, or null before the vault is set up.
+          oneOf:
+            - $ref: '#/components/schemas/VaultAccount'
+            - type: 'null'
+        waysIn:
+          type: array
+          description: The password's ways in, two while a password change is under way, and those of the passkeys that unlock.
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/VaultPasswordWay'
+              - $ref: '#/components/schemas/VaultPasskeyWay'
+        kit:
+          type: [string, 'null']
+          description: The recovery kit's way in, for someone whose password no longer opens the keys. It opens nothing without the kit.
+        app:
+          description: The person's keys for this app, or null before they first open it.
+          oneOf:
+            - $ref: '#/components/schemas/VaultAppKeys'
+            - type: 'null'
+    VaultAccount:
+      type: object
+      additionalProperties: false
+      required: [suite, unlockSalt, signingPublic, signingPrivate, kitConfirmed]
+      properties:
+        suite:
+          type: integer
+        unlockSalt:
+          type: string
+        signingPublic:
+          $ref: '#/components/schemas/PublicKey'
+        signingPrivate:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The account's signing key, wrapped by the account key, as JSON.
+        kitConfirmed:
+          type: boolean
+    VaultPasswordWay:
+      type: object
+      additionalProperties: false
+      required: [way, id, record]
+      properties:
+        way:
+          type: string
+          const: password
+        id:
+          type: string
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+    VaultPasskeyWay:
+      type: object
+      additionalProperties: false
+      required: [way, id, record, prfSalt]
+      properties:
+        way:
+          type: string
+          const: passkey
+        id:
+          type: string
+          description: The passkey's credential ID.
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+        prfSalt:
+          type: string
+    VaultSetUp:
+      type: object
+      additionalProperties: false
+      required: [account, password]
+      properties:
+        account:
+          type: object
+          additionalProperties: false
+          required: [suite, unlockSalt, signingPublic, signingPrivate]
+          properties:
+            suite:
+              type: integer
+              const: 1
+            unlockSalt:
+              type: string
+              pattern: '^[A-Za-z0-9_-]{43}$'
+            signingPublic:
+              $ref: '#/components/schemas/PublicKey'
+            signingPrivate:
+              type: string
+              maxLength: 8192
+        password:
+          type: object
+          additionalProperties: false
+          required: [id, record]
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 255
+            record:
+              type: string
+              maxLength: 8192
+    VaultNewPassword:
+      type: object
+      additionalProperties: false
+      description: The password's way into the account key.
+      required: [id, record]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 255
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+    VaultKit:
+      type: object
+      additionalProperties: false
+      required: [record]
+      properties:
+        record:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The account key wrapped by the kit's key, as JSON.
+    VaultAppKeys:
+      type: object
+      additionalProperties: false
+      required: [appKey, identity, signature]
+      properties:
+        appKey:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The app key, wrapped by the account key, as JSON.
+        identity:
+          type: string
+          minLength: 2
+          maxLength: 8192
+          description: The two key pairs for the app, their private halves wrapped by the app key, as JSON.
+        signature:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{86}$'
+    VaultStored:
+      type: object
+      additionalProperties: false
+      required: [stored]
+      properties:
+        stored:
+          type: boolean
+          const: true
     PublicKey:
       type: string
       pattern: '^[A-Za-z0-9_-]{43}$'
@@ -777,6 +1895,17 @@ components:
             - insufficient_scope
             - not_found
             - rate_limited
+            - invalid_client
+            - direct_sign_in_off
+            - access_denied
+            - email_not_verified
+            - account_deactivated
+            - continuation_expired
+            - sign_in_again
+            - sign_up_closed
+            - link_expired
+            - email_unavailable
+            - conflict
         message:
           type: string
           description: What happened, for a person to read.
@@ -883,11 +2012,31 @@ components:
               type: array
               items:
                 type: string
-                enum: [directory, notifications, email, activity, keys, apps]
+                enum: [directory, notifications, email, activity, keys, apps, sign-in]
               description: |
                 The groups of calls served, such as `directory`. A capability is listed when every call of it is
                 served.
   responses:
+    SignInRefused:
+      description: |
+        The app's own ID or secret is wrong (`invalid_client`, with `WWW-Authenticate`), or the person's address, password or code is
+        (`access_denied`), or an emailed link no longer works (`link_expired`).
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SignInForbidden:
+      description: |
+        The app may not sign people in directly (`direct_sign_in_off`); or, said only after the right password, the account cannot sign
+        in: `email_not_verified` or `account_deactivated`. Also `sign_up_closed`, and `sign_in_again` for a session that is over.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     BadRequest:
       description: The request was malformed, or a value is out of range.
       content:
@@ -911,6 +2060,18 @@ components:
         WWW-Authenticate:
           schema:
             type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: It is there already, or what it belongs to is not.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    EmailUnavailable:
+      description: The instance has no email set up (`email_unavailable`), said for every address alike.
       content:
         application/json:
           schema:

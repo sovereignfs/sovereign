@@ -151,6 +151,7 @@
           },
           "additionalProperties": { "type": "string" }
         },
+        "directSignIn": { "type": "boolean" },
         "launcher": { "$ref": "#/$defs/launcher" }
       }
     },
@@ -323,16 +324,39 @@
         },
         "type": { "enum": ["confidential", "public"] },
         "trusted": { "type": "boolean" },
+        "directSignIn": { "type": "boolean" },
+        "directReturn": { "$ref": "#/$defs/httpsUrl" },
         "launcher": { "$ref": "#/$defs/launcher" }
       },
-      "if": {
-        "properties": { "scopes": { "contains": { "const": "roles" } } },
-        "required": ["scopes"]
-      },
-      "then": {
-        "required": ["trusted"],
-        "properties": { "trusted": { "const": true } }
-      }
+      "allOf": [
+        {
+          "if": {
+            "properties": { "scopes": { "contains": { "const": "roles" } } },
+            "required": ["scopes"]
+          },
+          "then": {
+            "required": ["trusted"],
+            "properties": { "trusted": { "const": true } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "directSignIn": { "const": true } },
+            "required": ["directSignIn"]
+          },
+          "then": {
+            "required": ["trusted"],
+            "properties": { "trusted": { "const": true }, "type": { "const": "confidential" } }
+          }
+        },
+        {
+          "if": { "required": ["directReturn"] },
+          "then": {
+            "required": ["directSignIn"],
+            "properties": { "directSignIn": { "const": true } }
+          }
+        }
+      ]
     }
   }
 }

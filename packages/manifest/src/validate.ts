@@ -10,6 +10,7 @@ const validators = {
   3: ajv.compile(schemas[3]),
   4: ajv.compile(schemas[4]),
   5: ajv.compile(schemas[5]),
+  6: ajv.compile(schemas[6]),
 } satisfies Record<ManifestVersion, unknown>;
 
 export type Validated = { ok: true; manifest: Manifest } | { ok: false; problems: Problem[] };

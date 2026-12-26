@@ -536,6 +536,15 @@ pointing here.
   because better-auth's limiter guards its HTTP routes and a server-side
   verification never reaches it. Use it before anything that cannot be undone
   (a transfer, deleting the account).
+- **Every counter in `rate_limits` lives in one table with better-auth's, which
+  clears rows older than its own longest window.** With only its defaults that was
+  a minute, so counters of ten minutes, an hour or a day (wrong passwords, app
+  email, notifications, activity) were forgotten early whenever anyone else's
+  counter ran out. The preset names a one-day window for a path that does not exist
+  (`/sv/longest-counter`) to keep them; a counter longer than a day needs that
+  raised. Guesses at one account's password are counted by a digest of its address
+  before the password is checked, in one statement, because a count read first and
+  written later lets guesses sent together all through.
 - **The owner's guarantees are held in the code that changes things, not only
   in the Console.** `changeRole` refuses anyone but the owner, refuses to make
   an owner or change the owner, and `AccountStates` refuses to deactivate the
@@ -650,6 +659,15 @@ pointing here.
   better-auth is named at one exact version in every workspace manifest (a test): two
   copies would split its errors, its context and its types; a refusal at start-up was
   considered and dropped, since a second copy cannot be told reliably from inside.
+
+- **Direct sign-in adds no way round a rule** (core-app §3.6.7, RFC 0014). An app's server asks core to sign someone in, so the temptation is to check
+  a password, open a session or send a mail in a new place, where a hook added later would be missed. `src/direct` therefore calls better-auth's own
+  sign-in, second step, sign-up, reset and change, and the provider's own authorization, and only turns their answers into the
+  contract's. The parts that are its own: the operator's setting is checked on **every** call (the vault's are made with the person's token, not the app's
+  secret, and first went without the check: an app that had just lost the setting could read wrapped records for five minutes more);
+  the address emailed links lead to is registered, never named by a request; a passkey's answer is checked against the one origin of the
+  app that asked, since better-auth's list of origins would let any allowed app's page answer for core's; and the session stays
+  at core, the app being given a code.
 
 ## Data layer
 

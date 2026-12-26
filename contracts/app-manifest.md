@@ -2,8 +2,8 @@
 
 What an app provides so that it can be hosted on an instance, and what it is given in return. It is the contract between an app
 and the operator CLI, so that this repository can host any app and names none. The shape is defined by a JSON Schema for each version,
-the latest being [`schemas/app-manifest-v5.schema.json`](schemas/app-manifest-v5.schema.json). This document is manifest **5**: manifest 2's
-fields, and those each later version added, marked where they arrived (`storage` in 3, `encryption` in 4, `signIn.export` in 5); §5 says
+the latest being [`schemas/app-manifest-v6.schema.json`](schemas/app-manifest-v6.schema.json). This document is manifest **6**: manifest 2's
+fields, and those each later version added, marked where they arrived (`storage` in 3, `encryption` in 4, `signIn.export` in 5, `signIn.direct` in 6); §5 says
 how each earlier version differs, and every one stays readable for good.
 
 An app is a program of its own. What ties it to an instance is this manifest and the environment it is given (§3), the shared packages it
@@ -36,7 +36,7 @@ for one, for an image that has no label. When an image has both, the address is 
 
 ```json
 {
-  "manifest": 5,
+  "manifest": 6,
   "prefix": "notes",
   "name": "Notes",
   "description": "Notes for the whole household",
@@ -58,7 +58,7 @@ for one, for an image that has no label. When an image has both, the address is 
 
 | Field         | Required      | Meaning                                                                                               |
 | ------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
-| `manifest`    | yes           | This document's format version. `5` here; 1 to 4 stay valid (§5)                                      |
+| `manifest`    | yes           | This document's format version. `6` here; 1 to 5 stay valid (§5)                                      |
 | `prefix`      | yes           | The app's name for itself, in lower case (§2.4). It MUST NOT be `sv`                                  |
 | `name`        | yes           | The name people see, on the consent page and the launcher                                             |
 | `description` | no            | A short line for the launcher, at most 280 characters                                                 |
@@ -88,6 +88,7 @@ An app that has `signIn` is signed in through core, which makes it a client ther
 | `backChannel`    | no       | The path core posts a logout notice to. An app SHOULD have one, or signing out of core leaves it signed in until its tokens stop working                                                                                                                           |
 | `accountDeleted` | no       | The path core posts an account-deletion notice to ([core-app §4.5](../docs/specs/core-app.md)). An app that holds anything of a person SHOULD have one, or what it holds stays after the person deletes their account                                              |
 | `export`         | no       | Manifest 5 only. The path core posts a person's export request to ([core-app §4.7.2](../docs/specs/core-app.md)), answered with what the app holds of them. An app that holds anything of a person SHOULD have one, or their export says the app's part is missing |
+| `direct`         | no       | Manifest 6 only. `true` when the app can show its own sign-in page for core's accounts (§5.5). It asks the operator and does not grant                                                                                                                             |
 | `scopes`         | yes      | What it asks for, from [core-app §3.6.2](../docs/specs/core-app.md). `openid` is required                                                                                                                                                                          |
 
 Every one is a path, which the CLI joins to `https://<name>.<domain>`. An app does not know its own address when it is built, so
@@ -189,23 +190,24 @@ first platform release that shipped it.
 A hosted app receives these in its environment, under its `prefix`, using the shared names of [`env.md`](env.md) §2. A name
 marked secret is given in its `_FILE` form, so an app MUST read a secret either way, as `env.md` §3 says.
 
-| Variable                       | When            | Secret | Value                                                                                                                                                              |
-| ------------------------------ | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PORT`                         | Always          |        | The manifest's `port`. The platform's variable, so it has no prefix ([`env.md`](env.md) §1)                                                                        |
-| `<PREFIX>_URL`                 | Always          |        | Its public address, `https://<name>.<domain>`                                                                                                                      |
-| `<PREFIX>_CORE_URL`            | With `signIn`   |        | Core's address, which is the issuer                                                                                                                                |
-| `<PREFIX>_CORE_CLIENT_ID`      | With `signIn`   |        | Its client ID                                                                                                                                                      |
-| `<PREFIX>_CORE_CLIENT_SECRET`  | With `signIn`   | yes    | Its client secret                                                                                                                                                  |
-| `<PREFIX>_DB_DIALECT`          | With `database` |        | `postgres`                                                                                                                                                         |
-| `<PREFIX>_POSTGRES_URL`        | With `database` | yes    | Its own database, as its own role. Through a transaction pooler only when the app declares `pooling` (§2.2) and the instance runs one; otherwise the server itself |
-| `<PREFIX>_POSTGRES_DIRECT_URL` | With `database` | yes    | Its own database, as its own role, on the database server itself, never through a pooler. For what needs a session                                                 |
-| `<PREFIX>_POSTGRES_POOL_MAX`   | With `database` |        | The most connections its pool may hold                                                                                                                             |
-| `<PREFIX>_STORAGE_DRIVER`      | With `storage`  |        | `fs`                                                                                                                                                               |
-| `<PREFIX>_STORAGE_PATH`        | With `storage`  |        | `/data/s3/<name>`, the app's own folder of the shared volume (§2.7)                                                                                                |
-| `<PREFIX>_STORAGE_QUOTA_MB`    | With `storage`  |        | What each person may keep: `204800` (200 GB) unless the operator sets it under the app's `env`                                                                     |
-| `<PREFIX>_STORAGE_FILE_QUOTA`  | With `storage`  |        | How many files each person may keep: `1000` unless the operator sets it under the app's `env`                                                                      |
-| `<PREFIX>_STORAGE_SIGNING_KEY` | With `storage`  | yes    | Made by the instance: 48 random bytes, in URL-safe base64, once                                                                                                    |
-| What `generate` names          | When listed     | yes    | Random bytes, in URL-safe base64, made once and kept: 48, or the entry's `bytes` (§2.5)                                                                            |
+| Variable                       | When                                               | Secret | Value                                                                                                                                                              |
+| ------------------------------ | -------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                         | Always                                             |        | The manifest's `port`. The platform's variable, so it has no prefix ([`env.md`](env.md) §1)                                                                        |
+| `<PREFIX>_URL`                 | Always                                             |        | Its public address, `https://<name>.<domain>`                                                                                                                      |
+| `<PREFIX>_CORE_URL`            | With `signIn`                                      |        | Core's address, which is the issuer                                                                                                                                |
+| `<PREFIX>_CORE_CLIENT_ID`      | With `signIn`                                      |        | Its client ID                                                                                                                                                      |
+| `<PREFIX>_CORE_DIRECT`         | With `signIn.direct`, when the operator allowed it |        | `true`: the app may show its own sign-in page. Absent, it signs people in through core's pages                                                                     |
+| `<PREFIX>_CORE_CLIENT_SECRET`  | With `signIn`                                      | yes    | Its client secret                                                                                                                                                  |
+| `<PREFIX>_DB_DIALECT`          | With `database`                                    |        | `postgres`                                                                                                                                                         |
+| `<PREFIX>_POSTGRES_URL`        | With `database`                                    | yes    | Its own database, as its own role. Through a transaction pooler only when the app declares `pooling` (§2.2) and the instance runs one; otherwise the server itself |
+| `<PREFIX>_POSTGRES_DIRECT_URL` | With `database`                                    | yes    | Its own database, as its own role, on the database server itself, never through a pooler. For what needs a session                                                 |
+| `<PREFIX>_POSTGRES_POOL_MAX`   | With `database`                                    |        | The most connections its pool may hold                                                                                                                             |
+| `<PREFIX>_STORAGE_DRIVER`      | With `storage`                                     |        | `fs`                                                                                                                                                               |
+| `<PREFIX>_STORAGE_PATH`        | With `storage`                                     |        | `/data/s3/<name>`, the app's own folder of the shared volume (§2.7)                                                                                                |
+| `<PREFIX>_STORAGE_QUOTA_MB`    | With `storage`                                     |        | What each person may keep: `204800` (200 GB) unless the operator sets it under the app's `env`                                                                     |
+| `<PREFIX>_STORAGE_FILE_QUOTA`  | With `storage`                                     |        | How many files each person may keep: `1000` unless the operator sets it under the app's `env`                                                                      |
+| `<PREFIX>_STORAGE_SIGNING_KEY` | With `storage`                                     | yes    | Made by the instance: 48 random bytes, in URL-safe base64, once                                                                                                    |
+| What `generate` names          | When listed                                        | yes    | Random bytes, in URL-safe base64, made once and kept: 48, or the entry's `bytes` (§2.5)                                                                            |
 
 Anything else comes from the operator: `env` in `suite.yml`, or `secrets.age.yml`. Neither may set a variable in this table, except the two quotas.
 
@@ -276,3 +278,17 @@ version that reads it.
 Manifest 5 is [`schemas/app-manifest-v5.schema.json`](schemas/app-manifest-v5.schema.json): manifest 4 and one more field, `export` in
 `signIn` (§2.1), and nothing else. A toolkit that reads 5 reads 1 to 4 as it did, and a toolkit that reads only 1 to 4 refuses a manifest
 5 and names the version that reads it.
+
+### 5.5 Manifest 6
+
+Manifest 6 is [`schemas/app-manifest-v6.schema.json`](schemas/app-manifest-v6.schema.json): manifest 5 and two more fields in `signIn`, `direct` and `directReturn`, and nothing else
+([RFC 0014](../docs/rfcs/0014-direct-sign-in.md)). A toolkit that reads only 1 to 5 refuses it and names the version that does.
+
+`signIn.direct` is `true` when the app can show its own sign-in page for core's accounts ([core-app §3.6.7](../docs/specs/core-app.md)). It asks and does not
+grant: `sv app add` tells the operator that the app's page could reach everything in a person's account, and asks; the answer is `directSignIn` in the instance's file ([`suite.md`](suite.md) §1.7), and
+`sv apply` registers it (`sovereign-admin apps ensure --direct-sign-in`) on a core of 0.152.0 or later. The app is told by `<PREFIX>_CORE_DIRECT=true` and MUST work without it, through core's pages.
+
+`signIn.directReturn`, a path, is the app's page that the links core emails lead to (verifying an address, choosing a new password), when a person asked for them on the app's own pages. It needs `direct`. The link's token comes after `#`, and the
+page MUST take it out of the address at once. Without the field the links lead to core's pages.
+
+Its sign-in page MUST have a nonce-based `script-src`, load no script from another origin, and send nothing before its own script runs.

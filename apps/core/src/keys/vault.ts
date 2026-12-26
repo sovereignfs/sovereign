@@ -180,6 +180,20 @@ export class KeyVault {
     });
   }
 
+  /** Stores the kit's way in for an account that has kept none, for an app's page (core-app §5.7): a kit already kept is never replaced. */
+  async confirmFirstKit(userId: string, record: string): Promise<void> {
+    const wayIn = checkWayIn({ way: 'kit', id: '', record });
+    await this.#database.transaction(async (tx) => {
+      await this.#requireAccount(tx, userId);
+      const { rowsAffected } = await tx.run(
+        "update key_accounts set kit_confirmed = 1 where user_id = ? and kit_confirmed = 0 and not exists (select 1 from key_wraps w where w.user_id = key_accounts.user_id and w.way = 'kit')",
+        [userId],
+      );
+      if (rowsAffected === 0) throw new VaultError('exists', 'A recovery kit is kept already.');
+      await this.#insertWay(tx, userId, wayIn, this.#now());
+    });
+  }
+
   /** The account's keys for one app, or `undefined` before the person first opens it. */
   async app(userId: string, clientId: string): Promise<VaultApp | undefined> {
     const row = (

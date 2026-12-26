@@ -19,7 +19,7 @@ A **book** is a set of records with one keyring. An app has a short name, such a
 | `/server`            | Server  | The routes of a book. The app says who is asking                                       |
 | `/server/store`      | Server  | The statements, on a database the app opens and with tables the app makes              |
 
-What an app gives: its name, its rules (`check`, whether a change makes sense), its tables, whether a person has one book or several, and for a book of several people who signs and whose keys are whose.
+What an app gives: its name, its rules (`check`, whether a change makes sense, and if it likes `join`, what becomes of two), its tables, whether a person has one book or several, and for a book of several people who signs and whose keys are whose.
 
 ## A server that was put back from a backup
 
@@ -51,6 +51,11 @@ waiting again (`useKeys`). Without an `epochs` table nothing of this happens, as
 
 **Keys that rest on other keys** (0.4.0): `keysOf` is asked again until nothing more is proven, from nothing each time the book changes, and is told which records
 are proven. So an app can say a key counts because a proven record vouches for it, and a chain counts only if it leads back to where the app starts.
+
+**Two changes joined** (0.6.0): an app of a signed book can give `join`, which gets what this device's change was made from, what the others made of the record
+meanwhile, and what this device made of it, and says what stands. It decides record by record, and a batch it touched is checked again. Without it, or where it
+has no answer, the later one stands and the other is kept beside it. A book that is not signed does not know what a change was made from, so `join` is
+never asked there.
 
 **An invitation by link** (`/invite`): one secret in the link gives a key that seals what the link gives, a door for the server, kept only as its hash, and a proof
 for the book, which the server never sees. **A receiving key, signed** (`bindReceive`), so that a device seals keys only to one the book vouches for. `sync` also

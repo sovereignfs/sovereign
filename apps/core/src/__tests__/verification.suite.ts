@@ -751,6 +751,22 @@ export function verificationSuite(createDatabase: () => Promise<TestDatabase>): 
       expect(old.status).toBe(200);
     });
 
+    it('takes the new password at once, though others guessed at the old one until it was refused', async () => {
+      const { auth, settled, email } = await accountWithPassword();
+      const signIn = (password: string) =>
+        call(auth, 'POST', '/sign-in/email', {
+          address: freshAddress(),
+          body: { email, password },
+        });
+      for (let i = 0; i < 21; i++) await signIn(signInValueOf(`guess ${i}`));
+      expect((await signIn(PASSWORD)).body.code).toBe('TOO_MANY_PASSWORDS');
+
+      await requestReset(auth, email);
+      await settled();
+      expect((await complete(auth, tokenOf(linkIn(transport.last)))).status).toBe(200);
+      expect((await signIn(NEW_PASSWORD)).status).toBe(200);
+    });
+
     it('ends every session the account had, even one whose cookie still carries a signed cache', async () => {
       const { auth, settled, email } = await accountWithPassword();
       const phone = new Jar();

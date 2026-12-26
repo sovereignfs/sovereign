@@ -71,6 +71,8 @@ npm create @sovereignfs instance my-instance
 - `--encryption` (or `npm_config_encryption`) makes an app whose notes are encrypted in the browser (RFC 0005): manifest 4 with
   `encryption`, the notes shared between people of the instance, and `ENCRYPTION.md` saying what is protected and that it is not yet
   audited. It is written over the app's files, which are otherwise the same. `--encryption` with `instance` is refused.
+- `--direct-sign-in` (or `npm_config_direct_sign_in`) makes an app whose manifest asks to show its own sign-in page for core's accounts (`contracts/app-manifest.md` §5.5). The
+  page is in every app and shows only when the instance allows it. `--direct-sign-in` with `instance` is refused.
 - `--package-manager pnpm|npm|yarn` (or `npm_config_package_manager`) names the package manager an app is made with (§2.2). With none it
   MUST ask when there is a terminal, and otherwise use **pnpm**, whatever tool started `create`. Yarn is Yarn 4 with its packages in
   `node_modules`. Any other value, and `--package-manager` with `instance`, is refused.
@@ -260,10 +262,13 @@ Each command MUST state what it changed, and MUST exit as §11 says.
 - A manifest with no `signIn` is added with no scopes to show and no client: `sv app add` MUST say that the app is hosted without sign-in
   through core and has no launcher entry, and MUST refuse `launcher` settings for it (`sv app update`).
 - `sv app add NAME --external` MUST take `--name`, at least one `--redirect`, and MAY take `--post-logout`, `--back-channel`,
-  `--account-deleted`, `--export`, `--key-return`, `--scope`, `--public` and `--trusted`; `sv app update` changes each of them. An external app is untrusted unless `--trusted` is given.
+  `--account-deleted`, `--export`, `--key-return`, `--scope`, `--public`, `--trusted`, `--direct-sign-in` and `--direct-return` (which needs it); `sv app update` changes each of them, and its `--core-sign-in` takes away both. An external app is untrusted unless `--trusted` is given.
 - `sv app add` and `sv app upgrade` MUST say whether an app can be pooled: what its manifest says in `database.pooling`
   (`contracts/app-manifest.md` §2.2), or that it needs a session, and that an app with no database has nothing to pool. They never decide it
   from anything but the manifest.
+- For an app that asks to show its own sign-in page (`signIn.direct`, `contracts/app-manifest.md` §5.5), `sv app add` MUST say that whoever controls the app could reach everything
+  in a person's account, and ask. `--direct-sign-in` answers yes; `--yes` does not, and with nobody to ask the answer is no. `sv app update NAME --direct-sign-in` and
+  `--core-sign-in` change it. It is refused for an app that does not ask.
 - A hosted app's scopes come from its manifest and MUST be shown to the operator when it is added. A scope outside the
   manifest cannot be given to it.
 - `sv app add NAME --container` MUST take `--image` and `--port`, and MAY take `--host`, `--health PATH`, `--volume`, `--publish` and
@@ -1100,3 +1105,4 @@ with a DNS provider's module, which the stock image does not carry.
 | 2026-11-30 | Container apps: images run as they are, on a host of their own, with routes, published ports, files, free variable names and a database (§1.2, §2.1, §4, §6, §7, §8.4, §10.2, §12, §13): [RFC 0011](../rfcs/0011-hosting-other-apps.md).                                                                                                                                                                                                                                                                                |
 | 2026-11-30 | Container apps, as built: a service's container name is at most 63 characters and a variable is given from one place (contracts/suite.md §1.7); `sv restore --app` refuses a container app, as `sv backup --app` does (§10.2).                                                                                                                                                                                                                                                                                          |
 | 2026-12-22 | §2.4: skills for an AI agent, which the toolkit writes (`sv skills`) and `sv upgrade` keeps up to date; `sv push` commits them (§2.1).                                                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-12-23 | §2.2, §4: an app's own sign-in pages on core's accounts: `--direct-sign-in`, `--direct-return`, `--core-sign-in` (core-app §3.6.7).                                                                                                                                                                                                                                                                                                                                                                                     |

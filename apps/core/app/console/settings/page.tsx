@@ -14,6 +14,7 @@ import { Pictures } from './pictures';
 import { RegistrationForm } from './registration-form';
 import styles from './settings.module.css';
 import { SmtpForm } from './smtp-form';
+import { DirectSignInForm } from './direct-sign-in-form';
 import { EscrowForm } from './escrow-form';
 import { getInstanceManager } from '../../../src/instance/service';
 
@@ -72,6 +73,14 @@ export default async function SettingsPage() {
           source={instance.inviteOnly.source}
           canEdit={canConfigure}
         />
+      </Section>
+
+      <Section title="Sign-in on apps’ own pages" divided>
+        {instance.directSignInForOperators === undefined ? (
+          <p className={styles.hint}>Only the owner can see or change where operators sign in.</p>
+        ) : (
+          <DirectSignInForm allowed={instance.directSignInForOperators} />
+        )}
       </Section>
 
       <Section title="Email" divided>

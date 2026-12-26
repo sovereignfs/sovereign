@@ -9,6 +9,10 @@ export type SignIn = {
   accountDeleted?: string;
   /** Manifest 5 only: where core asks for a person's part of their export (core-app §4.7.2). */
   export?: string;
+  /** Manifest 6 only: the app can show its own sign-in page for core's accounts, if the operator allows it (core-app §3.6.7). */
+  direct?: boolean;
+  /** Manifest 6 only: its page that core's emailed links lead to, for an app with its own sign-in page. */
+  directReturn?: string;
   scopes: string[];
 };
 
@@ -64,5 +68,10 @@ export type Manifest5 = Omit<Manifest4, 'manifest'> & {
   manifest: 5;
 };
 
+/** Manifest 6 (§5.5): manifest 5, and `direct` in `signIn`, which asks for the app's own sign-in page (core-app §3.6.7). */
+export type Manifest6 = Omit<Manifest5, 'manifest'> & {
+  manifest: 6;
+};
+
 /** A manifest, of any version this package reads. */
-export type Manifest = Manifest1 | Manifest2 | Manifest3 | Manifest4 | Manifest5;
+export type Manifest = Manifest1 | Manifest2 | Manifest3 | Manifest4 | Manifest5 | Manifest6;

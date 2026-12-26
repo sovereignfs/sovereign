@@ -130,6 +130,28 @@ describe('every method of the capabilities (sdk §8) is checked against the cont
       'dismissAllNotifications',
       'sendEmail',
       'logActivity',
+      // `app.signIn`, tried through `auth.directSignIn` in direct.test.ts, against the contract too.
+      'startDirectSignIn',
+      'continueDirectSignIn',
+      'startDirectPasskey',
+      'answerDirectPasskey',
+      'checkDirectSession',
+      'endDirectSession',
+      // `keys.vault`, tried through `directVault` in direct-vault.test.ts.
+      'getMyVault',
+      'setUpMyVault',
+      'keepMyKit',
+      'putMyAppKeys',
+      'replaceMyPasswordWay',
+      // The account's other forms, tried in direct.test.ts and direct-vault.test.ts.
+      'getDirectSignInOptions',
+      'signUpDirectly',
+      'sendDirectVerification',
+      'confirmDirectVerification',
+      'sendDirectReset',
+      'readDirectResetLink',
+      'confirmDirectReset',
+      'changeDirectPassword',
     ];
     expect(servedOperationIds()).toEqual([...covered].sort());
   });

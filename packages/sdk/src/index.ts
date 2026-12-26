@@ -1,7 +1,17 @@
 export { createSovereign } from './sovereign';
 export { hasRole, personFromClaims } from './session';
 export type { Session, SessionStore, StoredRecord, User } from './session';
-export type { Auth, SignedIn, SignInOptions, Step } from './auth';
+export type {
+  Auth,
+  DirectOutcome,
+  DirectPasswordChange,
+  DirectSignInOptions,
+  DirectSignUpOptions,
+  SignedIn,
+  SignInOptions,
+  Step,
+} from './auth';
+export type { DirectCalls } from './direct';
 export type {
   ActivityApi,
   AppClient,

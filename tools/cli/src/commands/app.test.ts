@@ -123,6 +123,87 @@ describe('sv app add', () => {
     expect(done.text).toContain('Not yet reviewed or audited');
   });
 
+  describe('an app that asks for its own sign-in page', () => {
+    const asking = {
+      [NOTES_IMAGE]: {
+        manifest: manifest2Of({
+          manifest: 6,
+          signIn: { redirect: ['/cb'], scopes: ['openid'], direct: true },
+        }),
+      },
+    };
+    const add = (...more: string[]) => sv(world, 'app', 'add', '--image', NOTES_IMAGE, ...more);
+
+    it('says what allowing it means, and is not allowed it by --yes', async () => {
+      await withNotes({ images: asking });
+      const done = await add('--yes');
+      expect(done.code).toBe(0);
+      expect(done.text).toContain('could reach everything in their accounts');
+      expect(done.text).toContain('pass --direct-sign-in');
+      expect(suite().apps?.notes).toEqual({ image: NOTES_IMAGE });
+    });
+
+    it('is allowed it by the flag, and by update, which also takes it away', async () => {
+      await withNotes({ images: asking });
+      expect((await add('--direct-sign-in', '--yes')).code).toBe(0);
+      expect(suite().apps?.notes).toEqual({ image: NOTES_IMAGE, directSignIn: true });
+      expect((await sv(world, 'app', 'update', 'notes', '--core-sign-in')).code).toBe(0);
+      expect(suite().apps?.notes).toEqual({ image: NOTES_IMAGE });
+      expect((await sv(world, 'app', 'update', 'notes', '--direct-sign-in')).code).toBe(0);
+      expect(suite().apps?.notes).toEqual({ image: NOTES_IMAGE, directSignIn: true });
+    });
+
+    it.each([
+      ['yes', true],
+      ['no', undefined],
+    ])('takes the answer %s when there is someone to ask', async (answer, kept) => {
+      world = makeWorld({
+        interactive: true,
+        answers: ['sovereign.local', '', 'ssh', 'per-host', '', '', answer, 'yes'],
+        images: asking,
+      });
+      await sv(world, 'setup');
+      expect((await add()).code).toBe(0);
+      expect((suite().apps?.notes as { directSignIn?: boolean }).directSignIn).toBe(kept);
+    });
+
+    it('cannot be allowed when it does not ask, nor when it is an untrusted external app', async () => {
+      await withNotes();
+      const done = await sv(
+        world,
+        'app',
+        'add',
+        'notes',
+        '--image',
+        NOTES_IMAGE,
+        '--direct-sign-in',
+        '--yes',
+      );
+      expect(done.code).toBe(2);
+      expect(suite().apps).toBeUndefined();
+      const outside = [
+        'app',
+        'add',
+        'wiki',
+        '--external',
+        '--name',
+        'Wiki',
+        '--redirect',
+        'https://wiki.example/cb',
+        '--direct-sign-in',
+      ];
+      expect((await sv(world, ...outside)).code).toBe(2);
+      expect((await sv(world, ...outside, '--trusted', '--public')).code).toBe(2);
+      const link = ['--direct-return', 'https://wiki.example/link'];
+      const without = outside.filter((word) => word !== '--direct-sign-in');
+      expect((await sv(world, ...without, '--trusted', ...link)).code).toBe(2);
+      expect((await sv(world, ...outside, '--trusted', ...link)).code).toBe(0);
+      expect(suite().apps?.wiki).toMatchObject({ directReturn: 'https://wiki.example/link' });
+      expect((await sv(world, 'app', 'update', 'wiki', '--core-sign-in')).code).toBe(0);
+      expect(suite().apps?.wiki).not.toHaveProperty('directReturn');
+    });
+  });
+
   it('asks before it adds, and does nothing when the answer is no or there is nobody to ask', async () => {
     await withNotes();
     const refusedAtLast = await sv(world, 'app', 'add', 'notes', '--image', NOTES_IMAGE);

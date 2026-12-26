@@ -211,6 +211,22 @@ export type FakeCore = {
   ): Promise<string>;
   /** A signed export request, as core sends to an app's export address for a person's export (core-app §4.7.2). */
   exportRequestToken(who: { sub: string }, options?: { wrong?: WrongLogoutToken }): Promise<string>;
+  /**
+   * Lets a person sign in from the app's own page (sdk §9.10, core-app §3.6.7): their address is the one `addPerson` was given, and
+   * `signInValue` the value the page derives. `secondStep` is the code that is right for them, and asks for one; `continueOnCore` is an
+   * operator's answer, or that of anyone with something to do on core's own page. `passkey`
+   * is the credential ID of a passkey of theirs, whose answers are right when they name the challenge. Until it is set, every try is `access_denied`.
+   */
+  setSignIn(
+    sub: string,
+    how: { signInValue: string; secondStep?: string; continueOnCore?: boolean; passkey?: string },
+  ): void;
+  /** Who may sign up on the app's own page. `open` unless set. */
+  setSignUp(who: 'open' | 'invite-only' | 'on-core'): void;
+  /** The token in the last link core emailed to an address, or `undefined` when it sent none that still works. */
+  linkToken(kind: 'verify' | 'reset', email: string): string | undefined;
+  /** Ends a session opened from the app's own page, as when the person ends it at core: the next check of it says so. */
+  endDirectSession(sid: string): void;
   /** Ends a person's tokens, as core does when their sessions end: the next use of any is refused. */
   revoke(sub: string): void;
   /** Ends every access token but keeps the refresh tokens, so the next call must refresh. */
@@ -276,7 +292,15 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       ? options.api
       : {
           versions: ['v1'],
-          capabilities: ['directory', 'notifications', 'email', 'activity', 'keys', 'apps'],
+          capabilities: [
+            'directory',
+            'notifications',
+            'email',
+            'activity',
+            'keys',
+            'apps',
+            'sign-in',
+          ],
         };
   const appTokens = options.appTokens ?? true;
 
@@ -341,6 +365,32 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     }
   >();
   const sessionOf = new Map<string, string>();
+  /** Signing in from the app's own page: how each person may, what waits for a second step, and the sessions opened. */
+  const waysIn = new Map<
+    string,
+    { signInValue: string; secondStep?: string; continueOnCore?: boolean; passkey?: string }
+  >();
+  const passkeysAsked = new Map<
+    string,
+    { challenge: string; asked: Record<string, string>; until: number }
+  >();
+  const continuations = new Map<
+    string,
+    { sub: string; asked: Record<string, string>; until: number }
+  >();
+  const directSessions = new Map<string, { sub: string; scope: string }>();
+  let signUpBy: 'open' | 'invite-only' | 'on-core' = 'open';
+  const links = new Map<string, { kind: 'verify' | 'reset'; sub: string }>();
+  const unverified = new Set<string>();
+  /** When each person last signed in from the app's own page, which opens their vault for five minutes. */
+  const directAt = new Map<string, number>();
+  type Vault = {
+    account: Record<string, unknown> & { signingPublic: string };
+    password: { id: string; record: string };
+    kit: string | null;
+    app?: { appKey: string; identity: string; signature: string };
+  };
+  const vaults = new Map<string, Vault>();
   let signing: Promise<{ privateKey: CryptoKey; publicJwk: JWK }> | undefined;
   const keys = () =>
     (signing ??= generateKeyPair('EdDSA', { extractable: true }).then(async (pair) => ({
@@ -509,6 +559,218 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     // The request was handled. Whether the answer arrives is what `lost-answer` decides.
     if (failure?.kind === 'lost-answer') return hang(signal);
     return answer;
+  };
+
+  const openDirect = (sub: string, asked: Record<string, string>): Response => {
+    const code = random('code');
+    const sid = random('sid');
+    codes.set(code, {
+      sub,
+      sid,
+      nonce: asked.nonce ?? null,
+      challenge: asked.codeChallenge ?? '',
+      redirectUri: asked.redirectUri ?? '',
+      scope: asked.scope ?? '',
+      roles: [],
+      authTime: now(),
+      used: false,
+    });
+    sessionOf.set(sub, sid);
+    directSessions.set(sid, { sub, scope: asked.scope ?? '' });
+    directAt.set(sub, now());
+    if (asked.replaces && directSessions.get(asked.replaces)?.sub === sub) {
+      directSessions.delete(asked.replaces);
+    }
+    return json({ outcome: 'signed-in', code });
+  };
+
+  /** The direct sign-in calls (core-app §3.6.7), by the app's ID and secret. */
+  const signInApi = async (request: Request, path: URL): Promise<Response> => {
+    const given = request.headers.get('authorization') ?? '';
+    const expected = `Basic ${btoa(
+      `${encodeURIComponent(credentials.clientId)}:${encodeURIComponent(credentials.clientSecret)}`,
+    )}`;
+    if (given !== expected) {
+      return problem(401, 'invalid_client', 'The app is not recognised.', {
+        'www-authenticate': 'Basic realm="core"',
+      });
+    }
+    if (path.pathname === '/api/v1/sign-in/options' && request.method === 'GET') {
+      return json({
+        signUp: signUpBy,
+        email: true,
+        passwordPolicy: {
+          minLength: 8,
+          maxLength: 128,
+          requireUppercase: false,
+          requireLowercase: false,
+          requireNumber: false,
+          requireSymbol: false,
+        },
+        rpId: new URL(url).hostname,
+        termsUrl: `${url}/tos`,
+        privacyUrl: `${url}/privacy`,
+      });
+    }
+    if (request.method !== 'POST') return problem(404, 'not_found', 'There is no such route.');
+    const body = (await request.json().catch(() => ({}))) as Record<string, string>;
+    const byEmail = (email = '') =>
+      [...people.values()].find((each) => each.email?.toLowerCase() === email.toLowerCase());
+    const sendLink = (kind: 'verify' | 'reset', sub: string) => {
+      for (const [token, link] of links) {
+        if (link.kind === kind && link.sub === sub) links.delete(token);
+      }
+      links.set(random(kind), { kind, sub });
+    };
+    const linkOf = (kind: 'verify' | 'reset') => {
+      const link = links.get(body.token ?? '');
+      return link?.kind === kind ? link : undefined;
+    };
+    const expired = () => problem(401, 'link_expired', 'This link no longer works.');
+    const denied = () => problem(401, 'access_denied', 'That is not right.');
+    if (path.pathname === '/api/v1/sign-in') {
+      const person = [...people.values()].find(
+        ({ email }) => email?.toLowerCase() === body.email?.toLowerCase(),
+      );
+      const way = person && waysIn.get(person.sub);
+      if (!person || !way || way.signInValue !== body.signInValue) return denied();
+      if (unverified.has(person.sub)) {
+        return problem(403, 'email_not_verified', 'The address is not verified yet.');
+      }
+      if (person.active === false) {
+        return problem(403, 'account_deactivated', 'This account is deactivated.');
+      }
+      if (way.continueOnCore) return json({ outcome: 'continue-on-core' });
+      if (way.secondStep === undefined) return openDirect(person.sub, body);
+      const continuation = random('step');
+      continuations.set(continuation, { sub: person.sub, asked: body, until: now() + 600_000 });
+      return json({ outcome: 'second-step', continuation, methods: ['totp', 'backup-code'] });
+    }
+    if (path.pathname === '/api/v1/sign-in/second-step') {
+      const waiting = continuations.get(body.continuation ?? '');
+      if (!waiting || waiting.until <= now()) {
+        return problem(401, 'continuation_expired', 'This sign-in took too long.');
+      }
+      if (waysIn.get(waiting.sub)?.secondStep !== body.code) return denied();
+      continuations.delete(body.continuation ?? '');
+      return openDirect(waiting.sub, waiting.asked);
+    }
+    switch (path.pathname) {
+      case '/api/v1/sign-in/passkey': {
+        const continuation = random('passkey');
+        const challenge = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+        passkeysAsked.set(continuation, { challenge, asked: body, until: now() + 600_000 });
+        return json({ continuation, challenge, rpId: new URL(url).hostname });
+      }
+      case '/api/v1/sign-in/passkey/answer': {
+        const waiting = passkeysAsked.get(body.continuation ?? '');
+        passkeysAsked.delete(body.continuation ?? '');
+        if (!waiting || waiting.until <= now()) {
+          return problem(401, 'continuation_expired', 'This sign-in took too long.');
+        }
+        const given = body.response as unknown as {
+          id?: string;
+          clientExtensionResults?: object;
+          response?: { clientDataJSON?: string };
+        };
+        if (Object.keys(given.clientExtensionResults ?? {}).length > 0) {
+          throw new Error('the app passed on a passkey’s extension results, which open keys');
+        }
+        const [sub, way] = [...waysIn].find(([, each]) => each.passkey === given.id) ?? [];
+        const said = atob(
+          (given.response?.clientDataJSON ?? '').replace(/-/g, '+').replace(/_/g, '/'),
+        );
+        if (!given.id || !sub || !said.includes(`"${waiting.challenge}"`)) return denied();
+        if (way?.continueOnCore) return json({ outcome: 'continue-on-core' });
+        return openDirect(sub, waiting.asked);
+      }
+      case '/api/v1/sign-in/sign-up': {
+        if (signUpBy === 'on-core') return json({ outcome: 'continue-on-core' });
+        if (signUpBy === 'invite-only' && !body.invite) {
+          return problem(403, 'sign_up_closed', 'Sign-up needs an invitation.');
+        }
+        if (!byEmail(body.email)) {
+          const sub = random('u');
+          people.set(sub, { sub, name: body.name ?? '', email: body.email ?? '' });
+          waysIn.set(sub, { signInValue: body.signInValue ?? '' });
+          unverified.add(sub);
+          sendLink('verify', sub);
+        }
+        return json({ outcome: 'verify-email' });
+      }
+      case '/api/v1/sign-in/verification': {
+        const person = byEmail(body.email);
+        if (person && unverified.has(person.sub)) sendLink('verify', person.sub);
+        return json({ sent: true });
+      }
+      case '/api/v1/sign-in/verification/confirm': {
+        const link = linkOf('verify');
+        if (!link) return expired();
+        links.delete(body.token ?? '');
+        unverified.delete(link.sub);
+        return json({ verified: true });
+      }
+      case '/api/v1/sign-in/reset': {
+        const person = byEmail(body.email);
+        if (person) sendLink('reset', person.sub);
+        return json({ sent: true });
+      }
+      case '/api/v1/sign-in/reset/link': {
+        const link = linkOf('reset');
+        if (!link) return expired();
+        return json({ email: people.get(link.sub)?.email ?? '', hasKeys: vaults.has(link.sub) });
+      }
+      case '/api/v1/sign-in/reset/confirm': {
+        const link = linkOf('reset');
+        if (!link) return expired();
+        links.delete(body.token ?? '');
+        waysIn.set(link.sub, { ...waysIn.get(link.sub), signInValue: body.signInValue ?? '' });
+        for (const [sid, { sub }] of directSessions) {
+          if (sub === link.sub) directSessions.delete(sid);
+        }
+        return json({ changed: true });
+      }
+      case '/api/v1/sign-in/password': {
+        const sub = directSessions.get(body.sid ?? '')?.sub;
+        const way = sub === undefined ? undefined : waysIn.get(sub);
+        if (sub === undefined || !way) {
+          return problem(403, 'sign_in_again', 'That session is over.');
+        }
+        if (way.signInValue !== body.signInValue) return denied();
+        const vault = vaults.get(sub);
+        const wayIn = body.wayIn as unknown as Vault['password'] | undefined;
+        if (vault && !wayIn) return json({ outcome: 'continue-on-core' });
+        if (vault && wayIn) vault.password = wayIn;
+        way.signInValue = body.newSignInValue ?? '';
+        for (const [sid, session] of directSessions) {
+          if (session.sub === sub) directSessions.delete(sid);
+        }
+        return openDirect(sub, body);
+      }
+    }
+    const session = directSessions.get(body.sid ?? '');
+    if (path.pathname === '/api/v1/sign-in/check') {
+      const person = session && people.get(session.sub);
+      if (!session || !person || person.active === false) return json({ live: false });
+      const scopes = session.scope.split(' ');
+      return json({
+        live: true,
+        claims: {
+          sub: person.sub,
+          ...(scopes.includes('profile') ? { name: person.name } : {}),
+          ...(scopes.includes('email') && person.email
+            ? { email: person.email, email_verified: true }
+            : {}),
+        },
+      });
+    }
+    if (path.pathname === '/api/v1/sign-in/end') {
+      return json({ ended: directSessions.delete(body.sid ?? '') });
+    }
+    return problem(404, 'not_found', 'There is no such route.');
   };
 
   const bearer = (request: Request): (Access & { expiresAt: number }) | Response => {
@@ -754,6 +1016,57 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     return problem(404, 'not_found', 'There is no such route.');
   };
 
+  /** The vault calls (core-app §5.7), just after a direct sign-in. What a page stores is kept as it came: the fake opens none of it. */
+  const vaultApi = async (request: Request, path: URL): Promise<Response> => {
+    const who = bearer(request);
+    if (who instanceof Response) return who;
+    const at = who.kind === 'person' ? directAt.get(who.sub) : undefined;
+    if (who.kind !== 'person' || at === undefined || now() - at >= 300_000) {
+      return problem(403, 'sign_in_again', 'The keys open only just after signing in.');
+    }
+    const vault = vaults.get(who.sub);
+    if (request.method === 'GET') {
+      return json({
+        sub: who.sub,
+        account: vault ? { ...vault.account, kitConfirmed: vault.kit !== null } : null,
+        waysIn: vault ? [{ way: 'password', ...vault.password }] : [],
+        kit: vault?.kit ?? null,
+        app: vault?.app ?? null,
+      });
+    }
+    const body = (await request.json()) as Record<string, never>;
+    const conflict = () => problem(409, 'conflict', 'It is there already, or not set up.');
+    if (path.pathname === '/api/v1/keys/vault') {
+      if (vault) return conflict();
+      vaults.set(who.sub, {
+        account: body.account ?? {},
+        password: body.password,
+        kit: null,
+      } as never);
+    } else if (path.pathname === '/api/v1/keys/vault/kit') {
+      if (!vault || vault.kit) return conflict();
+      vault.kit = String(body.record);
+    } else if (path.pathname === '/api/v1/keys/vault/password') {
+      if (!vault?.kit) return conflict();
+      vault.password = body as unknown as Vault['password'];
+    } else {
+      if (!vault || vault.app) return conflict();
+      vault.app = body as unknown as NonNullable<Vault['app']>;
+      const identity = JSON.parse(vault.app.identity) as {
+        receive: { publicKey: string; privateKey: FakeKeys['wrapped']['receive'] };
+        sign: { publicKey: string; privateKey: FakeKeys['wrapped']['sign'] };
+      };
+      keysOf.set(who.sub, {
+        receivingKey: identity.receive.publicKey,
+        signingKey: identity.sign.publicKey,
+        signature: vault.app.signature,
+        accountSigningKey: vault.account.signingPublic,
+        wrapped: { receive: identity.receive.privateKey, sign: identity.sign.privateKey },
+      });
+    }
+    return json({ stored: true });
+  };
+
   /** The key calls (core-app §5.7): public keys, and the caller's own wrapped; `404` for anyone without keys for the app. */
   const keysApi = (request: Request, path: URL): Response => {
     const who = bearer(request);
@@ -847,6 +1160,10 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       const answer = await emailApi(request);
       return failure?.kind === 'lost-answer' ? hang(signal) : answer;
     }
+    if (path.pathname.startsWith('/api/v1/sign-in')) {
+      const answer = await signInApi(request, path);
+      return failure?.kind === 'lost-answer' ? hang(signal) : answer;
+    }
     if (path.pathname.startsWith('/api/v1/notifications')) {
       const answer = await notificationsApi(request, path);
       return failure?.kind === 'lost-answer' ? hang(signal) : answer;
@@ -859,6 +1176,10 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       }
       if (request.method !== 'GET') return problem(404, 'not_found', 'There is no such route.');
       const answer = json({ apps: launcherApps.map((app) => ({ ...app })) });
+      return failure?.kind === 'lost-answer' ? hang(signal) : answer;
+    }
+    if (path.pathname.startsWith('/api/v1/keys/vault')) {
+      const answer = await vaultApi(request, path);
       return failure?.kind === 'lost-answer' ? hang(signal) : answer;
     }
     if (path.pathname.startsWith('/api/v1/keys/')) {
@@ -1058,7 +1379,29 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     get emailsSent() {
       return [...emails.values()];
     },
+    setSignIn(sub, how) {
+      if (!people.get(sub)?.email) {
+        throw new Error(
+          `the fake core has no person ${sub} with an email address: addPerson first`,
+        );
+      }
+      waysIn.set(sub, how);
+    },
+    setSignUp(who) {
+      signUpBy = who;
+    },
+    linkToken(kind, email) {
+      for (const [token, link] of links) {
+        if (link.kind === kind && people.get(link.sub)?.email === email) return token;
+      }
+      return undefined;
+    },
+    endDirectSession(sid) {
+      directSessions.delete(sid);
+    },
     revoke(sub) {
+      for (const [sid, session] of directSessions)
+        if (session.sub === sub) directSessions.delete(sid);
       for (const [token, other] of refreshTokens)
         if (other.sub === sub) refreshTokens.delete(token);
       for (const [token, other] of accessTokens)

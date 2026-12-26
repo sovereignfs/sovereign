@@ -202,11 +202,16 @@ list `email`, and the call raises `NotSupportedError` without sending (§7). `ap
 the entry was kept. There is no call to read an entry, as the app or as a person: the record is the person's, read in core. A core that does
 not list `activity` raises `NotSupportedError` without sending.
 
-| Method        | Actor  | Scope  | Operation       |
-| ------------- | ------ | ------ | --------------- |
-| `keys.me`     | person | `keys` | `getMyKeys`     |
-| `keys.person` | person | `keys` | `getPersonKeys` |
-| `apps.list`   | person | (none) | `listMyApps`    |
+| Method                       | Actor  | Scope  | Operation              |
+| ---------------------------- | ------ | ------ | ---------------------- |
+| `keys.me`                    | person | `keys` | `getMyKeys`            |
+| `keys.person`                | person | `keys` | `getPersonKeys`        |
+| `keys.vault.read`            | person | `keys` | `getMyVault`           |
+| `keys.vault.setUp`           | person | `keys` | `setUpMyVault`         |
+| `keys.vault.keepKit`         | person | `keys` | `keepMyKit`            |
+| `keys.vault.putApp`          | person | `keys` | `putMyAppKeys`         |
+| `keys.vault.replacePassword` | person | `keys` | `replaceMyPasswordWay` |
+| `apps.list`                  | person | (none) | `listMyApps`           |
 
 `apps.list` ([core-app §3.8](core-app.md)) gives the apps core's launcher lists for the person, with a tile's fields, for an app's own
 launcher; any of the person's tokens will do. `appsLauncherItems` in `@sovereignfs/ui` turns them into `AppsLauncher`'s items. A core that
@@ -216,6 +221,26 @@ The key calls ([core-app §5.7](core-app.md)) give public keys and the person's 
 could read a document with. A person who has not opened the app is a `CoreApiError` with status `404`; the app says so, and may hold a
 share until they do. A core that does not list `keys` raises `NotSupportedError` without sending. The app's server hands what they give
 to its page, where `@sovereignfs/sdk/keys` checks and uses them (§9.4).
+
+The direct sign-in calls ([core-app §3.6.7](core-app.md), RFC 0014) are what `sv.auth`'s are made of (§9.10). They are made as the app with its client ID and secret, not with a
+token, and are never sent again after a failure but for `check`. A core that does not list `sign-in` raises `NotSupportedError` without sending.
+
+| Method                        | Actor | Scope    | Operation                   |
+| ----------------------------- | ----- | -------- | --------------------------- |
+| `app.signIn.start`            | app   | (secret) | `startDirectSignIn`         |
+| `app.signIn.secondStep`       | app   | (secret) | `continueDirectSignIn`      |
+| `app.signIn.startPasskey`     | app   | (secret) | `startDirectPasskey`        |
+| `app.signIn.answerPasskey`    | app   | (secret) | `answerDirectPasskey`       |
+| `app.signIn.check`            | app   | (secret) | `checkDirectSession`        |
+| `app.signIn.end`              | app   | (secret) | `endDirectSession`          |
+| `app.signIn.options`          | app   | (secret) | `getDirectSignInOptions`    |
+| `app.signIn.signUp`           | app   | (secret) | `signUpDirectly`            |
+| `app.signIn.sendVerification` | app   | (secret) | `sendDirectVerification`    |
+| `app.signIn.verify`           | app   | (secret) | `confirmDirectVerification` |
+| `app.signIn.sendReset`        | app   | (secret) | `sendDirectReset`           |
+| `app.signIn.resetLink`        | app   | (secret) | `readDirectResetLink`       |
+| `app.signIn.reset`            | app   | (secret) | `confirmDirectReset`        |
+| `app.signIn.changePassword`   | app   | (secret) | `changeDirectPassword`      |
 
 Account-deletion fan-out runs the other way, from core to an app: it is specified in [core-app §4.5](core-app.md), and the app's part of it is `sv.auth.handleAccountDeleted` (§9).
 
@@ -508,6 +533,29 @@ stays for what is not typed. **An app is not told** another person's email beyon
 of their passkeys, second step or sessions, or anything of the lock but that the person must sign in again. How a person signed in
 (`amr`) waits for core to send it (6.6, parked).
 
+### 9.10 Direct sign-in
+
+For an app that shows its own sign-in page ([core-app §3.6.7](core-app.md)):
+
+- `sv.auth.directSignIn({ email, signInValue, device, replaces })` makes the PKCE verifier and nonce, asks core, and on `signed-in` exchanges the code and checks the ID
+  token exactly as `finishSignIn` does (§9.8), returning the same. `second-step` returns a continuation for `sv.auth.directSecondStep`, with the verifier and nonce sealed
+  in it for the caller to keep; `continue-on-core` returns nothing but that.
+- `signInValue` that is not a sign-in value is refused before anything is sent, so a password passed by mistake never leaves the app. Neither is ever logged.
+- `sv.auth.directOptions`, `directSignUp`, `directSendLink('verify' | 'reset', email)`, `directVerify`, `directResetLink`, `directReset` and `directChangePassword` are the account's other forms. Those that end in a
+  sign-in answer as `directSignIn` does; `directSignUp` may also answer `verify-email`.
+- `sv.auth.directPasskey({ replaces, device })` gives a challenge, the passkeys' domain and a sealed continuation; `directPasskeyAnswer({ continuation, response })` finishes. What the browser's extensions gave is
+  taken out of `response` before it is sent, since the PRF output opens keys.
+- `sv.auth.checkSession(sid)` and `sv.auth.endSession(sid)` are core's check and end.
+- `sv.as(person).keys.vault` (`read`, `setUp`, `keepKit`, `putApp`, `replacePassword`) is the person's key vault just after a direct sign-in ([core-app §5.7](core-app.md)); core answers
+  `sign_in_again` at any other time. A sign-in drops the access token kept for the person, so these calls are made with the new session's.
+- **`directVault({ clientId })`** (`/local-vault`) is the page's side. `afterSignIn(secret)`, called at once with what `signInWithPassword` gave, opens the account key in memory,
+  opens or makes the app's key, keeps that where `appKeys().open()` finds it, and overwrites the account key. It answers `open`, with a `kit` to show while the person has not kept
+  one (its `keep()` stores a record made beforehand, so nothing holds the account key while they read it); `needs-kit` when the password was reset since the keys were made; `locked` when nothing here opens them; or `changed` when the
+  account's signing key is not the one remembered (§9.4). An app MUST NOT say that a sign-in failed because the keys stayed locked: it offers `unlock()`, core's page.
+  `openWithKit(typed, secret)` opens them with the recovery kit and gives the new password its way in; `wayInFor(current, next)` makes the new password's way in for a change of password; `passkeys(readSalt, opened)` opens them with the
+  touch of a passkey that signs in.
+- The fake core answers all of these, with a person's second step, `continue-on-core` and an ended session set by the test.
+
 ## 10. From the legacy SDK
 
 Every namespace of the legacy `sdk` object:
@@ -611,3 +659,4 @@ of its own; an app catalogue.
 | 2026-11-22 | §9.3: the key secret is also served by `@sovereignfs/auth`'s `keySecrets` (RFC 0007 amendment 1 A4, task 20.6).                                                                                                                                           |
 | 2026-11-26 | §9.3: `unlock()` keeps the request's private key wrapped by a browser key, not as an X25519 WebCrypto key, which Safari and every iOS browser silently do not keep in IndexedDB.                                                                          |
 | 2026-12-18 | §11: the fake core releases an app key (`release`) and makes a person's keys anew (`resetKeys`).                                                                                                                                                          |
+| 2026-12-23 | §8, §9.10: direct sign-in (RFC 0014): specified, then built with the account's other forms and passkeys.                                                                                                                                                  |

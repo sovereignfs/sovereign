@@ -22,6 +22,7 @@ export {
 } from './settings.js';
 export type { AuthMail, Recipient } from './mail.js';
 export { assertMayOpenSession } from './session-gate.js';
+export { SIGN_IN_LIMIT } from './sign-in-limit.js';
 export {
   CONFIRM_LIMIT,
   confirmPassword,

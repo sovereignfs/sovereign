@@ -82,6 +82,27 @@ export async function resetInviteOnlyAction(
   }
 }
 
+export async function saveDirectSignInAction(
+  _previous: SettingsResult | null,
+  form: FormData,
+): Promise<SettingsResult> {
+  const session = await requireCapability('instance:configure-secrets');
+  const value = text(form.get('allowed'));
+  if (value !== 'true' && value !== 'false') {
+    return { ok: false, error: 'Choose where the owner and admins sign in.' };
+  }
+  try {
+    await (await getInstanceManager()).saveDirectSignInForOperators(session.user, value === 'true');
+    return saved(
+      value === 'true'
+        ? 'The owner and admins can use an app’s own sign-in page.'
+        : 'The owner and admins sign in here only.',
+    );
+  } catch (error) {
+    return said(error);
+  }
+}
+
 export async function saveSmtpAction(
   _previous: SettingsResult | null,
   form: FormData,

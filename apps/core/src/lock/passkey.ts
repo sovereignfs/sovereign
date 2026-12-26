@@ -67,18 +67,35 @@ export async function checkPasskey(
   const challenge = taken.rows[0];
   if (!challenge || Number(challenge.expires_at) < now) return false;
   const response = asAssertion(answer);
-  if (!response) return false;
+  return (
+    (await passkeyAnswers(db, webauthn, String(challenge.challenge), response, who.userId)) !==
+    undefined
+  );
+}
+
+/**
+ * Whose passkey answered `challenge`, with the person verified on the device, or nothing for anything that does not hold. The caller has
+ * taken the challenge back already, so it counts once. With `of`, only that account's passkeys count.
+ */
+export async function passkeyAnswers(
+  db: Run,
+  webauthn: WebAuthn,
+  challenge: string,
+  response: AuthenticationResponseJSON | undefined,
+  of?: string,
+): Promise<string | undefined> {
+  if (!response) return undefined;
   const { rows } = await db.run(
-    'select id, public_key, counter, transports from passkeys where user_id = ? and credential_id = ?',
-    [who.userId, response.id],
+    'select id, user_id, public_key, counter, transports from passkeys where credential_id = ?',
+    [response.id],
   );
   const passkey = rows[0];
-  if (!passkey) return false;
+  if (!passkey || (of !== undefined && String(passkey.user_id) !== of)) return undefined;
   let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
   try {
     verification = await verifyAuthenticationResponse({
       response,
-      expectedChallenge: String(challenge.challenge),
+      expectedChallenge: challenge,
       expectedOrigin: webauthn.origins,
       expectedRPID: webauthn.rpId,
       credential: {
@@ -92,20 +109,20 @@ export async function checkPasskey(
       requireUserVerification: true,
     });
   } catch {
-    return false;
+    return undefined;
   }
-  if (!verification.verified || !verification.authenticationInfo.userVerified) return false;
+  if (!verification.verified || !verification.authenticationInfo.userVerified) return undefined;
   await db.run('update passkeys set counter = ? where id = ?', [
     verification.authenticationInfo.newCounter,
     passkey.id,
   ]);
-  return true;
+  return String(passkey.user_id);
 }
 
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 
 /** The answer as the library takes it, when it has the shape of an assertion; nothing else is passed on. */
-function asAssertion(answer: unknown): AuthenticationResponseJSON | undefined {
+export function asAssertion(answer: unknown): AuthenticationResponseJSON | undefined {
   if (typeof answer !== 'object' || answer === null) return undefined;
   const { id, rawId, type, response } = answer as Record<string, unknown>;
   if (!text(id) || !text(rawId) || type !== 'public-key') return undefined;

@@ -26,6 +26,9 @@ import { appOnlySignOut } from '../oauth/app-only-sign-out';
 import type { JSONWebKeySet } from 'jose';
 import { ROLE_OWNER, ROLE_USER } from './roles';
 import type { AuthSettings } from './settings';
+import { directPasskey } from '../direct/passkey';
+import { withDirectLinks } from '../direct/mail-links';
+import { CONTINUE_ON_CORE, keepOperatorsHere } from '../direct/operators';
 import { signUpRecord } from './terms';
 
 export { SESSION_LIFETIME };
@@ -127,7 +130,7 @@ export function createAuth(
       database,
       tables: tablesFor(database),
       settings,
-      mail,
+      mail: withDirectLinks(database, mail),
       background,
       // Who may get an account (core-app §3.3.1): the first account is the owner; after it, invite-only unless the operator opened it.
       registration: async (user, context, fields) => {
@@ -221,6 +224,10 @@ export function createAuth(
             });
           }
         },
+        // An owner or admin signing in from an app's own page is sent to core's instead, unless the owner allowed it (core-app §3.6.7).
+        // Here, where every session is made, so the second step's way in passes it as the password's does.
+        sessionCheck: (session) => keepOperatorsHere(database, session.userId),
+        saidAfterPassword: [CONTINUE_ON_CORE],
         sessionDelete: {
           // A session that ends (signing out, ending it from the identity pages, a password reset) is told to every app that used it
           // and has a back-channel address, by core alone (core-app §3.6.5): the notices are written once it is gone, and sent at
@@ -263,7 +270,7 @@ export function createAuth(
         '/oauth2/client/rotate-keys',
       ],
       // Core as a sign-in server for other apps (core-app §3.6).
-      plugins: oidcPlugins(database, settings),
+      plugins: [...oidcPlugins(database, settings), directPasskey(database, settings.webauthn)],
     }),
   );
   own.jwks = () => auth.api.getJwks();

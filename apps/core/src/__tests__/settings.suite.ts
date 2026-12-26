@@ -112,6 +112,7 @@ export function settingsSuite(createDatabase: () => Promise<TestDatabase>): void
         '0024_logout_notices',
         '0025_lock',
         '0026_export_jobs',
+        '0027_direct_sign_in',
       ]);
     });
   });
@@ -457,6 +458,7 @@ export function settingsSuite(createDatabase: () => Promise<TestDatabase>): void
       await s.set(SETTINGS.instanceName, 'Acme');
       const all = await s.describeAll();
       expect(all.map((d) => d.key).sort()).toEqual([
+        'auth.direct_sign_in_for_operators',
         'auth.invite_only',
         'escrow.public_key',
         'export.recipients',

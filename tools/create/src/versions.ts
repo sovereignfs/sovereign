@@ -12,7 +12,7 @@ export const APP_DEPENDENCIES = {
   // The sign-in: the package's preset, pages' flows and core as a way in, on better-auth at the one version the package names.
   // The database driver for a SQLite file and sqld (`@sovereignfs/auth/database`); pg is PostgreSQL's.
   '@libsql/client': '^0.18.0',
-  '@sovereignfs/auth': '^0.8.0',
+  '@sovereignfs/auth': '^0.10.0',
   '@sovereignfs/config': '^0.1.0',
   // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use; 0.4 adds the device vault, which the
   // template does not turn on (RFC 0012).
@@ -21,7 +21,8 @@ export const APP_DEPENDENCIES = {
   '@sovereignfs/push': '^0.2.0',
   // 2.11 answers core's export request (`handleExportRequest`), which the template mounts; 2.10 has the typed `User` the package's
   // `userOf` gives, on 2.9's sign-in for a session the app keeps (`finishSignIn`). 2.11.1 checks the ID token's signature.
-  '@sovereignfs/sdk': '^2.11.1',
+  // 2.14 has direct sign-in, which `@sovereignfs/auth` 0.10 and the app's own pages use.
+  '@sovereignfs/sdk': '^2.14.0',
   '@sovereignfs/storage': '^0.1.0',
   // 0.104 has `PushControl`; 0.105 writes `SessionsPanel`'s times the same on the server and in the browser; 0.106 has
   // `LinkSovereignPanel`, on the security page; 0.107 has the app frame (`AppFrame`, `AppSidebar`, `SettingsDialog`); 0.108
@@ -41,12 +42,12 @@ export const APP_DEPENDENCIES = {
  * repository's SDK by the same test.
  */
 export const ENCRYPTION_DEPENDENCIES = {
-  '@sovereignfs/sdk': '^2.11.1',
+  '@sovereignfs/sdk': '^2.14.0',
 } as const;
 
 export const APP_DEV_DEPENDENCIES = {
   // Makes the image's label and port from the manifest, and checks the manifest (`sovereign-manifest`).
-  '@sovereignfs/manifest': '^0.4.0',
+  '@sovereignfs/manifest': '^0.5.0',
   '@types/node': '^24.19.2',
   '@types/pg': '^8.23.1',
   '@types/react': '^19.3.0',

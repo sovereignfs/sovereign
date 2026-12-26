@@ -656,6 +656,76 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
     });
   });
 
+  describe('direct sign-in (core-app §3.6.7)', () => {
+    it('is off unless set, and kept only when it is on', async () => {
+      const { registry, asOwner } = await instance();
+      const { client } = await registry.register(asOwner, settings({ trusted: true }));
+      expect(client.directSignIn).toBe(false);
+      expect(JSON.stringify((await rowOf(client.clientId))?.metadata ?? null)).not.toContain(
+        'directSignIn',
+      );
+      const on = await registry.update(asOwner, client.clientId, { directSignIn: true });
+      expect(on.directSignIn).toBe(true);
+      // Its sessions are named to it in the ID token, which the provider does only for an app that may use core's sign-out.
+      expect(on.endSession).toBe(true);
+      expect(
+        (await registry.update(asOwner, client.clientId, { name: 'Renamed' })).directSignIn,
+      ).toBe(true);
+    });
+
+    it('takes a page for emailed links, on one of the app’s own addresses, and only with the setting', async () => {
+      const { registry, asOwner } = await instance();
+      const { client } = await registry.register(
+        asOwner,
+        settings({ trusted: true, directSignIn: true }),
+      );
+      const page = `${new URL(String(client.redirectUris[0])).origin}/sign-in/link`;
+      const set = (input: Parameters<typeof registry.update>[2]) =>
+        registry.update(asOwner, client.clientId, input);
+      expect((await set({ directReturnUri: page })).directReturnUri).toBe(page);
+      expect((await set({ name: 'Renamed' })).directReturnUri).toBe(page);
+      for (const wrong of [
+        { directReturnUri: 'https://evil.example/link' },
+        { directReturnUri: 'not an address' },
+        { directSignIn: false, directReturnUri: page },
+      ]) {
+        const error = (await refused(() => set(wrong))) as ClientRegistryError;
+        expect(error.problems.map(({ field }) => field)).toContain('directReturnUri');
+      }
+      expect((await set({ directSignIn: false })).directReturnUri).toBeUndefined();
+      expect((await set({ directSignIn: true })).directReturnUri).toBeUndefined();
+    });
+
+    it('is refused for an app that is not trusted, and for one with no secret', async () => {
+      const { registry, asOwner } = await instance();
+      for (const wrong of [
+        { trusted: false, directSignIn: true },
+        { trusted: true, type: 'public' as const, directSignIn: true },
+        { trusted: true, directSignIn: 'yes' as unknown as boolean },
+      ]) {
+        const error = (await refused(() =>
+          registry.register(asOwner, settings(wrong)),
+        )) as ClientRegistryError;
+        expect(error.code).toBe('invalid');
+        expect(error.problems.map(({ field }) => field)).toContain('directSignIn');
+      }
+    });
+
+    it('goes when the trust does, and does not come back with it', async () => {
+      const { registry, asOwner } = await instance();
+      const { client } = await registry.register(
+        asOwner,
+        settings({ trusted: true, directSignIn: true }),
+      );
+      expect(
+        (await registry.update(asOwner, client.clientId, { trusted: false })).directSignIn,
+      ).toBe(false);
+      expect(
+        (await registry.update(asOwner, client.clientId, { trusted: true })).directSignIn,
+      ).toBe(false);
+    });
+  });
+
   describe('encryption (core-app §5.6)', () => {
     const keyReturn = 'https://notes.example/auth/keys';
 
@@ -1339,7 +1409,9 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
       expect(writers).toEqual(['src/clients/registry.ts']);
       // Reading a client by the provider's adapter is allowed in these places (the consent page, the launcher's
       // tiles, the registry, the guards, the step that signs an app's ID tokens, key release's check of an app's
-      // return address, and signing out of an app that keeps the core session); writing it is allowed in one.
+      // return address, signing out of an app that keeps the core session, direct sign-in, which checks the app's secret, and its list of the apps
+      // allowed core's passkeys); writing it
+      // is allowed in one.
       const readers = sources
         .filter(({ text }) => /model: 'oauthClient'/.test(text))
         .map(({ file }) => file)
@@ -1348,6 +1420,8 @@ export function clientsSuite(createDatabase: () => Promise<TestDatabase>): void 
         'app/consent/page.tsx',
         'src/clients/launcher.ts',
         'src/clients/registry.ts',
+        'src/direct/origins.ts',
+        'src/direct/sign-in.ts',
         'src/keys/release-target.ts',
         'src/oauth/app-only-sign-out.ts',
         'src/oauth/guards.ts',

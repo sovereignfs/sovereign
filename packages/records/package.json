@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/records",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Records that are encrypted on the device: sealing them, keeping them without a connection, and syncing them through a server that cannot read them.",
   "license": "MPL-2.0",
   "repository": {

@@ -78,6 +78,7 @@ describe('what npm create was asked', () => {
       dir: 'my-instance',
       remote: undefined,
       encryption: false,
+      directSignIn: false,
       packageManager: undefined,
     });
     expect(read(['instance', 'x', '--remote', 'git@sovereign.local:me/x.git']).remote).toBe(
@@ -114,6 +115,9 @@ describe('what npm create was asked', () => {
     expect(read(['app', 'a'], { npm_config_encryption: 'true' }).encryption).toBe(true);
     expect(read(['app', 'a'], { npm_config_encryption: 'false' }).encryption).toBe(false);
     expect(read(['app', 'a']).encryption).toBe(false);
+    expect(read(['app', 'a', '--direct-sign-in']).directSignIn).toBe(true);
+    expect(read(['app', 'a'], { npm_config_direct_sign_in: 'true' }).directSignIn).toBe(true);
+    expect(read(['app', 'a']).directSignIn).toBe(false);
   });
 
   it('may name the app’s package manager, from the arguments or from what npm kept for itself', () => {
@@ -131,6 +135,7 @@ describe('what npm create was asked', () => {
       dir: undefined,
       remote: undefined,
       encryption: false,
+      directSignIn: false,
       packageManager: undefined,
     });
     expect(() => read(['instance', 'a', 'b'])).toThrow('Too many arguments');

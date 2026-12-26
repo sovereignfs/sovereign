@@ -17,8 +17,15 @@ export type EmailRequest =
       /** When the invitation expires. Absent when it does not. */
       expiresAt?: Date | undefined;
     }
-  | { template: 'verifyEmail'; link: string }
-  | { template: 'passwordReset'; link: string }
+  | {
+      template: 'verifyEmail' | 'passwordReset';
+      link: string;
+      /**
+       * The page an operator registered for an app that signs people in on its own page (core-app §3.6.7). The link may lead to exactly
+       * it, with the token after `#`, in place of the instance's own address. Never a value from a request.
+       */
+      registeredPage?: string | undefined;
+    }
   | {
       template: 'accountCreated';
       /** The sign-in page. */
@@ -118,10 +125,16 @@ export function prepareBranding(branding: EmailBranding): EmailBranding {
 /**
  * The link must be on the instance's own address. A reset or verification link built from a
  * request's `Host` header would send the token to whoever chose that header (password-reset
- * poisoning); checking it here means no flow can send one by mistake.
+ * poisoning); checking it here means no flow can send one by mistake. The one other place is the page an operator
+ * registered for an app, and only that page: the same address up to the `#`.
  */
-function checkedLink(link: string, instanceUrl: string): string {
+function checkedLink(link: string, instanceUrl: string, registeredPage?: string): string {
   const url = httpUrl(link, 'invalid-link', 'The link');
+  if (registeredPage !== undefined) {
+    const page = httpUrl(registeredPage, 'invalid-link', 'The registered page');
+    page.hash = url.hash;
+    if (page.toString() === url.toString()) return url.toString();
+  }
   if (url.origin !== new URL(instanceUrl).origin) {
     throw new EmailRenderError(
       'link-outside-instance',
@@ -214,7 +227,11 @@ export async function renderEmail(
     };
   }
 
-  const link = checkedLink(request.link, branding.instanceUrl);
+  const link = checkedLink(
+    request.link,
+    branding.instanceUrl,
+    'registeredPage' in request ? request.registeredPage : undefined,
+  );
 
   switch (request.template) {
     case 'passwordReset': {

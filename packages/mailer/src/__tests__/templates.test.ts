@@ -280,6 +280,20 @@ describe('branding is checked, because it reaches HTML and CSS', () => {
 });
 
 describe('links must be on the instance, or the email is not made', () => {
+  it('may lead to the page registered for an app, and to nothing else there', async () => {
+    const registeredPage = 'https://ledger.sovereign.local/sign-in/link';
+    const make = (link: string) =>
+      renderEmail({ template: 'passwordReset', link, registeredPage }, branding());
+    expect((await make(`${registeredPage}#reset=token`)).text).toContain('#reset=token');
+    for (const link of [
+      'https://ledger.sovereign.local/other#reset=secret',
+      `${registeredPage}?to=evil#reset=secret`,
+      'https://evil.example/sign-in/link#reset=secret',
+    ]) {
+      expect((await refusal(make(link))).code).toBe('link-outside-instance');
+    }
+  });
+
   it.each([
     ['another host', 'https://evil.example/reset?token=secret'],
     ['a look-alike host', 'https://core.sovereign.local.evil.test/reset?token=secret'],

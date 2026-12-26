@@ -6,6 +6,7 @@ import {
   type Operations,
 } from '@sovereignfs/api-client';
 import { Auth } from './auth';
+import type { DirectCalls } from './direct';
 import { CoreApiError, ConfigurationError, SessionEndedError } from './errors';
 import { Instance } from './instance';
 import { readSettings, type SettingsSource } from './settings';
@@ -53,6 +54,20 @@ export interface KeysApi {
   me(): Promise<Answer<'getMyKeys'>>;
   /** Another person's public keys for this app; a 404 when they have not opened it. */
   person(sub: string): Promise<Answer<'getPersonKeys'>>;
+  /**
+   * The person's key vault, for the app's own sign-in page (sdk §9.10, core-app §5.7): wrapped records only, answered just after a direct
+   * sign-in and refused (`sign_in_again`) at any other time. `directVault` in the page is what reads them.
+   */
+  readonly vault: {
+    read(): Promise<Answer<'getMyVault'>>;
+    setUp(body: NonNullable<Request<'setUpMyVault'>>['body']): Promise<Answer<'setUpMyVault'>>;
+    keepKit(body: NonNullable<Request<'keepMyKit'>>['body']): Promise<Answer<'keepMyKit'>>;
+    putApp(body: NonNullable<Request<'putMyAppKeys'>>['body']): Promise<Answer<'putMyAppKeys'>>;
+    /** After a reset, once the page opened the keys with the recovery kit. */
+    replacePassword(
+      body: NonNullable<Request<'replaceMyPasswordWay'>>['body'],
+    ): Promise<Answer<'replaceMyPasswordWay'>>;
+  };
 }
 
 /**
@@ -81,6 +96,8 @@ export interface AppClient {
   };
   readonly email: EmailApi;
   readonly activity: ActivityApi;
+  /** Core's calls for an app that shows its own sign-in page (sdk §9.10). `auth.directSignIn` is made of them. */
+  readonly signIn: DirectCalls;
 }
 
 /** What an app can say to a person by email, as itself (sdk §8, core-app §4.2). */
@@ -165,6 +182,10 @@ const CAPABILITY: Partial<Record<Name, string>> = {
   findDirectoryUserByEmail: 'directory',
   getMyKeys: 'keys',
   getPersonKeys: 'keys',
+  getMyVault: 'keys',
+  setUpMyVault: 'keys',
+  keepMyKit: 'keys',
+  putMyAppKeys: 'keys',
   listMyApps: 'apps',
   sendNotification: 'notifications',
   sendEmail: 'email',
@@ -174,7 +195,39 @@ const CAPABILITY: Partial<Record<Name, string>> = {
   markAllNotificationsRead: 'notifications',
   dismissNotification: 'notifications',
   dismissAllNotifications: 'notifications',
+  startDirectSignIn: 'sign-in',
+  continueDirectSignIn: 'sign-in',
+  startDirectPasskey: 'sign-in',
+  answerDirectPasskey: 'sign-in',
+  checkDirectSession: 'sign-in',
+  endDirectSession: 'sign-in',
+  getDirectSignInOptions: 'sign-in',
+  signUpDirectly: 'sign-in',
+  sendDirectVerification: 'sign-in',
+  confirmDirectVerification: 'sign-in',
+  sendDirectReset: 'sign-in',
+  readDirectResetLink: 'sign-in',
+  confirmDirectReset: 'sign-in',
+  changeDirectPassword: 'sign-in',
 };
+
+/** Calls made with the app's own ID and secret, and no token (core-app §3.6.7). */
+const BY_SECRET = new Set<Name>([
+  'startDirectSignIn',
+  'continueDirectSignIn',
+  'startDirectPasskey',
+  'answerDirectPasskey',
+  'checkDirectSession',
+  'endDirectSession',
+  'getDirectSignInOptions',
+  'signUpDirectly',
+  'sendDirectVerification',
+  'confirmDirectVerification',
+  'sendDirectReset',
+  'readDirectResetLink',
+  'confirmDirectReset',
+  'changeDirectPassword',
+]);
 
 /**
  * Makes the SDK's client (sdk §2). It reads its settings and makes no network call, so an app starts while core is down.
@@ -197,6 +250,10 @@ export function createSovereign(options: SovereignOptions): Sovereign {
   });
   const instance = new Instance(transport, settings.coreUrl);
   let auth: Auth | undefined;
+  // HTTP Basic, each part form-encoded first (RFC 6749 §2.3.1).
+  const basic = `Basic ${btoa(
+    `${encodeURIComponent(settings.clientId)}:${encodeURIComponent(settings.clientSecret)}`,
+  )}`;
   const pageOf = (path: string) => new URL(path, settings.coreUrl).toString();
 
   /**
@@ -237,7 +294,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
         baseUrl: settings.coreUrl,
         ...(token ? { token } : {}),
         fetch: (input, init) =>
-          transport.send(input, init ?? {}, {
+          transport.send(input, BY_SECRET.has(name) ? withHeader(init, basic) : (init ?? {}), {
             operation: name,
             safeToRepeat: operation.safeToRepeat,
             deadline,
@@ -274,6 +331,13 @@ export function createSovereign(options: SovereignOptions): Sovereign {
   const keys = (actor: ActorKey): KeysApi => ({
     me: () => execute(actor, 'getMyKeys', undefined),
     person: (sub) => execute(actor, 'getPersonKeys', { params: { sub } }),
+    vault: {
+      read: () => execute(actor, 'getMyVault', undefined),
+      setUp: (body) => execute(actor, 'setUpMyVault', { body }),
+      keepKit: (body) => execute(actor, 'keepMyKit', { body }),
+      putApp: (body) => execute(actor, 'putMyAppKeys', { body }),
+      replacePassword: (body) => execute(actor, 'replaceMyPasswordWay', { body }),
+    },
   });
 
   const apps = (actor: ActorKey): AppsApi => ({
@@ -287,6 +351,23 @@ export function createSovereign(options: SovereignOptions): Sovereign {
     dismiss: (id) => execute(actor, 'dismissNotification', { params: { id } }),
     dismissAll: () => execute(actor, 'dismissAllNotifications', undefined),
   });
+
+  const signIn: DirectCalls = {
+    start: (body) => execute(undefined, 'startDirectSignIn', { body }),
+    secondStep: (body) => execute(undefined, 'continueDirectSignIn', { body }),
+    startPasskey: (body) => execute(undefined, 'startDirectPasskey', { body }),
+    answerPasskey: (body) => execute(undefined, 'answerDirectPasskey', { body }),
+    check: (sid) => execute(undefined, 'checkDirectSession', { body: { sid } }),
+    end: (sid) => execute(undefined, 'endDirectSession', { body: { sid } }),
+    options: () => execute(undefined, 'getDirectSignInOptions', undefined),
+    signUp: (body) => execute(undefined, 'signUpDirectly', { body }),
+    sendVerification: (body) => execute(undefined, 'sendDirectVerification', { body }),
+    verify: (body) => execute(undefined, 'confirmDirectVerification', { body }),
+    sendReset: (body) => execute(undefined, 'sendDirectReset', { body }),
+    resetLink: (body) => execute(undefined, 'readDirectResetLink', { body }),
+    reset: (body) => execute(undefined, 'confirmDirectReset', { body }),
+    changePassword: (body) => execute(undefined, 'changeDirectPassword', { body }),
+  };
 
   return {
     as(person) {
@@ -316,6 +397,7 @@ export function createSovereign(options: SovereignOptions): Sovereign {
       activity: {
         log: (entry) => execute({ kind: 'app' }, 'logActivity', { body: entry }),
       },
+      signIn,
     },
     get auth() {
       if (!options.sessionStore) {
@@ -335,6 +417,8 @@ export function createSovereign(options: SovereignOptions): Sovereign {
         clientId: settings.clientId,
         clientSecret: settings.clientSecret,
         transport,
+        direct: signIn,
+        forgetToken: (sub) => tokens.discard({ kind: 'person', sub }),
         sessionStore: options.sessionStore,
         tokenStore: options.tokenStore,
         scopes: options.scopes ?? ['openid', 'profile', 'email', 'offline_access'],
@@ -356,4 +440,10 @@ export function createSovereign(options: SovereignOptions): Sovereign {
       getBranding: () => instance.branding(transport.deadline()),
     },
   };
+}
+
+function withHeader(init: RequestInit | undefined, authorization: string): RequestInit {
+  const headers = new Headers(init?.headers);
+  headers.set('authorization', authorization);
+  return { ...init, headers };
 }

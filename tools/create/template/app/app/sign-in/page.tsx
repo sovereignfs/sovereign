@@ -2,7 +2,10 @@ import { redirect } from 'next/navigation';
 import { safeReturnTo } from '@sovereignfs/auth';
 import { sendOnIfSignedIn } from '@/lib/session';
 import { signIn, waysIn } from '@/lib/sign-in';
+import { required } from '@/lib/config';
+import { directOptions } from '@/lib/direct';
 import { AuthCard, BrandBadge } from '../ui';
+import { DirectPanel } from './direct-panel';
 import { SignInPanel } from './panel';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +17,8 @@ const PROBLEMS: Record<string, string> = {
   sovereign_refused: 'This account cannot sign in here.',
   account_not_linked:
     'An account of this app already has that email address. Sign in with its password instead.',
+  core_sign_out:
+    'You are signed out here. Sovereign could not be reached, so its session may still be open: sign out there too.',
 };
 
 export default async function SignInPage({
@@ -27,8 +32,36 @@ export default async function SignInPage({
   const ways = waysIn();
   const error = typeof query.error === 'string' ? PROBLEMS[query.error] : undefined;
   // With core the only way in, there is nothing to choose: the person goes on to core, and comes back here only with a problem to show.
-  if (!ways.local && ways.core && error === undefined && query.error === undefined) {
+  if (
+    !ways.local &&
+    !ways.direct &&
+    ways.core &&
+    error === undefined &&
+    query.error === undefined
+  ) {
     redirect(`/api/auth/sign-in/sovereign?returnTo=${encodeURIComponent(returnTo)}`);
+  }
+  // The accounts are the instance's, on this app's page: the page says whose they are, and that is asked of core (auth.md §8.3).
+  if (ways.direct) {
+    const found = await directOptions();
+    const instance = found?.instance ?? 'Sovereign';
+    return (
+      <main>
+        <AuthCard
+          brand={<BrandBadge name="__TITLE__" />}
+          title={`Sign in with your ${instance} account`}
+          legal={false}
+        >
+          <DirectPanel
+            returnTo={returnTo}
+            instance={instance}
+            clientId={required('__PREFIX___CORE_CLIENT_ID')}
+            rpId={found?.options.rpId}
+            problem={error}
+          />
+        </AuthCard>
+      </main>
+    );
   }
   const { database } = await signIn();
   // Sign-up is open, or closed to everyone but the first account (auth.md §5).

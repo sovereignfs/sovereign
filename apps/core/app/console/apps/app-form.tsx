@@ -46,6 +46,8 @@ export const NEW_APP: Pick<
   | 'keyReturnUri'
   | 'endSession'
   | 'signOutOfCore'
+  | 'directSignIn'
+  | 'directReturnUri'
   | 'scopes'
   | 'appScopes'
   | 'trusted'
@@ -64,6 +66,8 @@ export const NEW_APP: Pick<
   endSession: false,
   // A new app here starts off: signing out of it leaves the person's core session (core-app §3.6.5).
   signOutOfCore: false,
+  directSignIn: false,
+  directReturnUri: undefined,
   scopes: ['openid', 'profile', 'email'],
   appScopes: [],
   trusted: false,
@@ -94,6 +98,8 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
   const [keyReturn, setKeyReturn] = useState(initial.keyReturnUri ?? '');
   const [endSession, setEndSession] = useState(initial.endSession);
   const [signOutOfCore, setSignOutOfCore] = useState(initial.signOutOfCore);
+  const [directSignIn, setDirectSignIn] = useState(initial.directSignIn);
+  const [directReturn, setDirectReturn] = useState(initial.directReturnUri ?? '');
   const [scopes, setScopes] = useState(new Set(initial.scopes));
   const [appScopes, setAppScopes] = useState(new Set(initial.appScopes));
   const [trusted, setTrusted] = useState(initial.trusted);
@@ -117,6 +123,8 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
     setTrusted(on);
     // Without trust an app cannot be given the role scope.
     if (!on) toggleScope('roles', false);
+    // Nor may it sign people in on its own page.
+    if (!on) setDirectSignIn(false);
   };
 
   if (created) {
@@ -374,8 +382,10 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
           <Checkbox
             name="endSession"
             label="Let the app send people to core’s sign-out"
-            checked={endSession || postLogout.trim() !== '' || backchannel.trim() !== ''}
-            disabled={postLogout.trim() !== '' || backchannel.trim() !== ''}
+            checked={
+              endSession || directSignIn || postLogout.trim() !== '' || backchannel.trim() !== ''
+            }
+            disabled={directSignIn || postLogout.trim() !== '' || backchannel.trim() !== ''}
             onChange={setEndSession}
           />
           <Checkbox
@@ -471,6 +481,40 @@ export function AppForm({ id, initial }: { id?: string; initial: Initial }) {
               signs them in, and it may be given their role. Leave this off for anyone else’s app.
             </p>
           </div>
+          {type === 'confidential' ? (
+            <div className={styles.scope}>
+              <Checkbox
+                name="directSignIn"
+                label="Let the app use its own sign-in page"
+                checked={directSignIn}
+                disabled={!trusted}
+                onChange={setDirectSignIn}
+              />
+              <p className={styles.hint}>
+                People type their password on the app’s page instead of this instance’s, so the app
+                could reach everything in their account, in every app. Only for a trusted app you
+                run yourself.
+              </p>
+              {fields.directSignIn ? <p className={styles.error}>{fields.directSignIn}</p> : null}
+              {directSignIn ? (
+                <FormField
+                  label="Address for emailed links"
+                  hint="The app’s page that opens links to verify an address or choose a new password. Leave empty to use this instance’s own pages."
+                  error={fields.directReturnUri}
+                >
+                  {(field) => (
+                    <Input
+                      {...field}
+                      name="directReturnUri"
+                      inputMode="url"
+                      value={directReturn}
+                      onChange={(event) => setDirectReturn(event.target.value)}
+                    />
+                  )}
+                </FormField>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </Collapsible>
 

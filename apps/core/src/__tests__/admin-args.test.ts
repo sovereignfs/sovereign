@@ -55,6 +55,8 @@ describe('the command line of sovereign-admin', () => {
         isPublic: false,
         trusted: true,
         keepCoreSession: false,
+        directSignIn: false,
+        directReturn: undefined,
         launchUrl: 'https://a.test/',
         description: 'Writes things down',
         icon: 'https://a.test/i.png',
@@ -128,6 +130,8 @@ describe('the command line of sovereign-admin', () => {
       appScopes: [],
       trusted: false,
       signOutOfCore: true,
+      directSignIn: false,
+      directReturnUri: '',
       enabled: true,
       launcher: { description: '', icon: '', launchUrl: '', show: true },
     });
@@ -143,5 +147,30 @@ describe('the command line of sovereign-admin', () => {
     ).app;
     expect(external.keepCoreSession).toBe(true);
     expect(inputOf(external).signOutOfCore).toBe(false);
+  });
+});
+
+describe('direct sign-in', () => {
+  it('is asked for with a switch', () => {
+    const command = parse([
+      'apps',
+      'ensure',
+      'ledger',
+      '--name',
+      'Ledger',
+      '--redirect',
+      'https://ledger.sovereign.local/cb',
+      '--trusted',
+      '--direct-sign-in',
+      '--direct-return',
+      'https://ledger.sovereign.local/link',
+    ]);
+    expect(command).toMatchObject({
+      app: {
+        trusted: true,
+        directSignIn: true,
+        directReturn: 'https://ledger.sovereign.local/link',
+      },
+    });
   });
 });

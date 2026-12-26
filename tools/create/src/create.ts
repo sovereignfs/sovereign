@@ -44,6 +44,8 @@ export type Request = {
   port: number | undefined;
   /** An app whose notes are encrypted in the browser (`--encryption`, operator-cli §2.2). */
   encryption: boolean;
+  /** An app that asks to show its own sign-in page for core's accounts (`--direct-sign-in`, operator-cli §2.2). */
+  directSignIn: boolean;
   /** The package manager an app is made with (`--package-manager`, operator-cli §2.2). Absent means the default, or ask. */
   packageManager: PackageManager | undefined;
 };
@@ -76,6 +78,7 @@ export function readRequest(argv: readonly string[], env: NodeJS.ProcessEnv): Re
   let remote: string | undefined;
   let port: string | undefined;
   let encryption = false;
+  let directSignIn = false;
   let packageManager: string | undefined;
   const words: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
@@ -87,6 +90,7 @@ export function readRequest(argv: readonly string[], env: NodeJS.ProcessEnv): Re
     else if (word === '--port') port = argv[++i] ?? '';
     else if (word.startsWith('--port=')) port = word.slice('--port='.length);
     else if (word === '--encryption') encryption = true;
+    else if (word === '--direct-sign-in') directSignIn = true;
     else if (word === '--package-manager') packageManager = argv[++i] ?? '';
     else if (word.startsWith('--package-manager='))
       packageManager = word.slice('--package-manager='.length);
@@ -94,7 +98,7 @@ export function readRequest(argv: readonly string[], env: NodeJS.ProcessEnv): Re
       throw new CreateError(
         `There is no option ${word}.`,
         2,
-        'Use: npm create @sovereignfs instance <folder> [--remote URL], or app <folder> [--port N] [--encryption] [--package-manager pnpm|npm|yarn]',
+        'Use: npm create @sovereignfs instance <folder> [--remote URL], or app <folder> [--port N] [--encryption] [--direct-sign-in] [--package-manager pnpm|npm|yarn]',
       );
     else words.push(word);
   }
@@ -120,6 +124,8 @@ export function readRequest(argv: readonly string[], env: NodeJS.ProcessEnv): Re
   // npm keeps `--encryption` before `--` for itself too, and hands it over as npm_config_encryption.
   const flag = env.npm_config_encryption;
   if (flag !== undefined && flag !== '' && flag !== 'false') encryption = true;
+  const direct = env.npm_config_direct_sign_in;
+  if (direct !== undefined && direct !== '' && direct !== 'false') directSignIn = true;
   // And `--package-manager`, as npm_config_package_manager.
   packageManager ??=
     env.npm_config_package_manager === undefined || env.npm_config_package_manager === ''
@@ -131,6 +137,7 @@ export function readRequest(argv: readonly string[], env: NodeJS.ProcessEnv): Re
     remote,
     port: port === undefined ? undefined : parsePort(port),
     encryption,
+    directSignIn,
     packageManager: packageManager === undefined ? undefined : parsePackageManager(packageManager),
   };
 }

@@ -10,6 +10,8 @@
  * - `POST /sv/link-sovereign` links the signed-in person's own account to core, after their password (auth.md §8.2).
  * - `coreSignOutUrl` is core's sign-out for the session, `needsCoreCheck` says when to ask core again (sdk §9.7), and
  *   `coreSignedInAt` says when the person last signed in there, for what wants a recent sign-in (an export, a deletion).
+ * - `directSignIn(options)` is the other plugin: core's accounts on the app's own page, with `checkWithCore` and `endWithCore` for the
+ *   sessions it opens (auth.md §8.3).
  */
 import type { Database, Migration } from '@sovereignfs/database';
 import {
@@ -23,18 +25,32 @@ import { createAuthEndpoint, getSessionFromCtx } from 'better-auth/api';
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies';
 import { safeReturnTo, withReturnTo } from '../return-to.js';
 import { confirmPassword, type PasswordVerifier } from '../server/confirm-password.js';
-import { asCoreArrival } from '../server/preset.js';
 import { userOf, type SessionUser } from '../server/user.js';
+import { ASK_AGAIN_MS } from './direct.js';
+import { accountFor, claimsOf, CORE_PROVIDER, readSignIn, text } from './sign-ins.js';
 
-/** better-auth's name for the link between an account and core: the `providerId` of its row in `accounts`, whose `accountId` is `sub`. */
-export const CORE_PROVIDER = 'sovereign';
+export { CORE_PROVIDER } from './sign-ins.js';
+export {
+  checkWithCore,
+  directSignIn,
+  endWithCore,
+  type CoreCheck,
+  type DirectSignInPluginOptions,
+  type DirectSteps,
+} from './direct.js';
 
 /** The cookie that says this session asked to link its account to core, signed, for ten minutes, and read once (auth.md §8.2). */
 const LINK_COOKIE = 'sv_core_link';
 const LINK_SECONDS = 10 * 60;
 
-/** How long a session goes before it is checked against core again (sdk §9.7). */
-const CHECK_EVERY_MS = 60 * 60 * 1000;
+/** How long a session goes before it is checked against core again (sdk §9.7), unless the app says. */
+export const CORE_CHECK_SECONDS = 60 * 60;
+
+/**
+ * The longest an app may leave between checks: six days. Core ends a session after seven without use, and a check is a use of it, so an
+ * app that asked later would find the person signed out.
+ */
+export const LONGEST_CORE_CHECK_SECONDS = 6 * 24 * 60 * 60;
 
 /** What the plugin needs of the app's SDK instance (`createSovereign`). */
 export type SovereignSteps = {
@@ -54,42 +70,6 @@ export type SovereignSignInOptions = {
   /** The app's sign-in page, where a sign-in through core that did not work comes back with `error`. Default `/sign-in`. */
   signInPage?: string;
 };
-
-type Row = Record<string, unknown>;
-
-/** The core sign-in a session of the app came from: core's `sid`, the ID token for signing out, and when it was last checked. */
-type CoreSignIn = {
-  sessionId: string;
-  sub: string;
-  sid: string | null;
-  idToken: string | null;
-  checkedAt: number;
-};
-
-const text = (value: unknown): string | undefined =>
-  typeof value === 'string' && value !== '' ? value : undefined;
-
-async function readSignIn(database: Database, sessionId: string): Promise<CoreSignIn | undefined> {
-  const row = (
-    await database.run(
-      'select session_id, sub, sid, id_token, checked_at from sv_core_sign_ins where session_id = ?',
-      [sessionId],
-    )
-  ).rows[0] as Row | undefined;
-  if (!row) return undefined;
-  return {
-    sessionId: String(row.session_id),
-    sub: String(row.sub),
-    sid: text(row.sid) ?? null,
-    idToken: text(row.id_token) ?? null,
-    checkedAt: Number(row.checked_at),
-  };
-}
-
-/** A name to keep: core's, or the address's local part when core gave none (the account must have one). */
-function nameFrom(claims: Record<string, unknown>, email: string): string {
-  return text(claims.name)?.trim() || email.split('@')[0] || 'Sovereign user';
-}
 
 /**
  * The plugin (auth.md §8). Starting a sign-in is the SDK's (PKCE, state, nonce, `prompt`, a pending record in the SDK's store);
@@ -243,37 +223,9 @@ export function sovereignSignIn({
             throw ctx.redirect(back());
           }
 
-          // The account is the one linked to core's `sub`, never one that has the same address (auth.md §9).
-          const linked = (await ctx.context.adapter.findOne<{ userId: string }>({
-            model: 'account',
-            where: [
-              { field: 'providerId', value: CORE_PROVIDER },
-              { field: 'accountId', value: signedIn.sub },
-            ],
-          })) as { userId: string } | null;
-          let userId = linked?.userId;
-          if (!userId) {
-            if (await ctx.context.internalAdapter.findUserByEmail(email)) {
-              // An address that is a local account's is refused until the person links the two from a signed-in session.
-              throw ctx.redirect(failed('account_not_linked', signedIn.returnTo));
-            }
-            let created;
-            try {
-              created = await asCoreArrival(() =>
-                ctx.context.internalAdapter.createOAuthUser(
-                  {
-                    name: nameFrom(signedIn.claims, email),
-                    email,
-                    emailVerified: signedIn.claims.email_verified === true,
-                  },
-                  { providerId: CORE_PROVIDER, accountId: signedIn.sub },
-                ),
-              );
-            } catch {
-              throw ctx.redirect(failed('sovereign', signedIn.returnTo));
-            }
-            userId = created.user.id;
-          }
+          const account = await accountFor(ctx, signedIn, email);
+          if ('refused' in account) throw ctx.redirect(failed(account.refused, signedIn.returnTo));
+          const { userId } = account;
 
           const now = Date.now();
           // A check of this browser's session against core renews it in place (sdk §9.7).
@@ -310,18 +262,6 @@ export function sovereignSignIn({
   } satisfies BetterAuthPlugin;
 }
 
-/** The claims of an ID token this package checked and kept (`sv_core_sign_ins`), read without checking it again; nothing when unreadable. */
-function keptClaims(idToken: string | null): Record<string, unknown> {
-  const payload = idToken?.split('.')[1];
-  if (!payload) return {};
-  try {
-    const claims: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return claims && typeof claims === 'object' ? (claims as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 /**
  * Who is signed in on a session, typed (sdk §9.9): `userOf` with what core said of the person on this session, when they came through
  * core. Its roles are those of the ID token core signed for this session, kept when it was checked and renewed with each check.
@@ -331,10 +271,7 @@ export async function signedInUser(
   session: { session: { id: string }; user: SessionUser },
 ): Promise<User> {
   const signIn = await readSignIn(database, session.session.id);
-  return userOf(
-    session.user,
-    signIn ? { sub: signIn.sub, claims: keptClaims(signIn.idToken) } : undefined,
-  );
+  return userOf(session.user, signIn ? { sub: signIn.sub, claims: claimsOf(signIn) } : undefined);
 }
 
 /** The app's own user for a person core names by `sub`, or nothing when they never signed in here through core. */
@@ -358,14 +295,34 @@ export async function coreSubOf(database: Database, userId: string): Promise<str
   return rows[0] ? String(rows[0].account_id) : undefined;
 }
 
-/** Whether a session that came from core is due to be checked against it again (sdk §9.7); a local session never is. */
+/**
+ * Whether a session that came from core is due to be checked against it again (sdk §9.7); a local session never is. Every hour unless
+ * `everySeconds` says otherwise, up to `LONGEST_CORE_CHECK_SECONDS`: an app people use offline may ask less often. Core's logout notices
+ * still end a session at once; a longer time is how long a notice that never arrived, or a changed name or role, can go unseen.
+ */
 export async function needsCoreCheck(
   database: Database,
   sessionId: string,
-  now: number = Date.now(),
+  when: number | { now?: number; everySeconds?: number } = {},
 ): Promise<boolean> {
+  const { now = Date.now(), everySeconds = CORE_CHECK_SECONDS } =
+    typeof when === 'number' ? { now: when } : when;
+  if (
+    !Number.isInteger(everySeconds) ||
+    everySeconds < 1 ||
+    everySeconds > LONGEST_CORE_CHECK_SECONDS
+  ) {
+    throw new RangeError(
+      `everySeconds must be a whole number of seconds from 1 to ${LONGEST_CORE_CHECK_SECONDS}.`,
+    );
+  }
   const signIn = await readSignIn(database, sessionId);
-  return signIn !== undefined && now - signIn.checkedAt >= CHECK_EVERY_MS;
+  return (
+    signIn !== undefined &&
+    now - signIn.checkedAt >= everySeconds * 1000 &&
+    // A direct session is asked about by the server, and core may not have answered: not again on every page (auth.md §8.3).
+    (!signIn.direct || now - signIn.askedAt >= ASK_AGAIN_MS)
+  );
 }
 
 /**
@@ -379,7 +336,7 @@ export async function coreSignedInAt(
   sessionId: string,
 ): Promise<number | undefined> {
   const signIn = await readSignIn(database, sessionId);
-  const seconds = signIn ? keptClaims(signIn.idToken).auth_time : undefined;
+  const seconds = signIn ? claimsOf(signIn).auth_time : undefined;
   return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
     ? Math.floor(seconds) * 1000
     : undefined;
@@ -387,7 +344,7 @@ export async function coreSignedInAt(
 
 /**
  * Where signing out of a session sends the person: core's sign-out for a session that came from core (core decides what it ends,
- * core-app §3.6.5), or nowhere further for a local one.
+ * core-app §3.6.5), or nowhere further for a local one, or for one opened from the app's own page, which `endWithCore` ends.
  */
 export async function coreSignOutUrl(
   database: Database,
@@ -395,7 +352,7 @@ export async function coreSignOutUrl(
   sessionId: string,
 ): Promise<string | undefined> {
   const signIn = await readSignIn(database, sessionId);
-  if (!signIn) return undefined;
+  if (!signIn || signIn.direct) return undefined;
   return sovereign.auth.endSessionUrl(signIn.idToken ?? undefined);
 }
 
@@ -510,6 +467,15 @@ export function coreSignInMigrations(family: 'sqlite' | 'postgres'): Migration[]
         'CREATE INDEX sv_core_sign_ins_sid_idx ON sv_core_sign_ins (sid)',
         'CREATE INDEX sv_core_sign_ins_sub_idx ON sv_core_sign_ins (sub)',
         `CREATE TABLE sv_core_notices (\n\tjti text PRIMARY KEY NOT NULL,\n\texpires_at ${time} NOT NULL\n)`,
+      ].join(BREAK),
+    },
+    {
+      // Sessions opened from the app's own page (auth.md §8.3).
+      name: '0001_direct_sign_ins',
+      sql: [
+        'ALTER TABLE sv_core_sign_ins ADD COLUMN direct integer NOT NULL DEFAULT 0',
+        `ALTER TABLE sv_core_sign_ins ADD COLUMN asked_at ${time} NOT NULL DEFAULT 0`,
+        'ALTER TABLE sv_core_sign_ins ADD COLUMN claims text',
       ].join(BREAK),
     },
   ];

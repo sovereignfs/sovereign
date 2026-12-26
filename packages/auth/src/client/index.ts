@@ -6,7 +6,7 @@ import { passkeyClient } from '@better-auth/passkey/client';
 import { twoFactorClient } from 'better-auth/client/plugins';
 import { derivePassword, fromBase64Url, type WebKey } from '@sovereignfs/crypto/web';
 import { newPasswordProblem, PAGE_NOT_READY, type PasswordPolicy } from '../password-policy.js';
-import { DEACTIVATED, emailRequestProblem } from './messages.js';
+import { DEACTIVATED, emailRequestProblem, passkeyProblem } from './messages.js';
 
 export { DEACTIVATED, emailRequestProblem, passkeyProblem } from './messages.js';
 
@@ -170,6 +170,256 @@ export type PasswordSignIn =
   | { outcome: 'other'; error: Refusal };
 
 /**
+ * Core has something to ask that only its own page can, or the person is an operator who signs in there (auth.md §8.3): offer the
+ * ordinary way in, `/api/auth/sign-in/sovereign`. Only an app that shows core's accounts on its own page gets it.
+ */
+export type ContinueOnCore = { outcome: 'continue-on-core' };
+
+const goesOnAtCore = (data: unknown) =>
+  (data as { continueOnCore?: unknown } | null | undefined)?.continueOnCore === true;
+
+/**
+ * Core's accounts on the app's own sign-in page (auth.md §8.3): the client that `signInWithPassword` and `verifySecondStep` take in place
+ * of better-auth's, against the routes of `directSignIn` (`./core`), so the pages are the same in every way in. The sign-in value is made
+ * with core's salt, which `readSalt` gives (`signInDerivation(client.readSalt)`), and `instance` says whose account it is, for the page.
+ */
+export type DirectSignInClient = PasswordClient &
+  SecondStepClient &
+  PasskeyClient &
+  SignUpClient &
+  ResetRequestClient &
+  ResetClient & {
+    direct: true;
+    readSalt(): Promise<Uint8Array>;
+    instance(): Promise<{ name: string }>;
+    /** Who may sign up at core now, whether it can send email, its password rules, and where its terms are. */
+    options(): Promise<DirectAccountOptions>;
+    /** Asks for the link that verifies an address again. The answer is the same whether or not it has an account. */
+    sendVerificationEmail(input: { email: string }): Promise<{ error?: Refusal | null }>;
+    /** Verifies the address an emailed link was sent to (`emailedLink`); the person signs in next. */
+    verifyEmail(input: { token: string }): Promise<{ error?: Refusal | null }>;
+    /** Whose account a reset link is for: `resetPassword` makes the new sign-in value with that address. */
+    resetLink(input: {
+      token: string;
+    }): Promise<{ error?: Refusal | null; data?: { email: string; hasKeys: boolean } }>;
+    /** What `changeDirectPassword` sends. */
+    changeDirect(input: {
+      password: string;
+      newPassword: string;
+      wayIn?: { id: string; record: string };
+    }): Promise<{ error?: Refusal | null; data?: unknown }>;
+  };
+
+export type DirectAccountOptions = {
+  /** `on-core` while the instance has no account at all: its first is made on its own page. */
+  signUp: 'open' | 'invite-only' | 'on-core';
+  email: boolean;
+  passwordPolicy: PasswordPolicy;
+  /** The domain core's passkeys belong to, for `passkeysWork`. */
+  rpId: string;
+  termsUrl: string;
+  privacyUrl: string;
+};
+
+/**
+ * Whether this page may ask the browser for a passkey of core's: on core's own domain or under it, or where the browser reads core's list
+ * of sites (`/.well-known/webauthn`). Anywhere else, offer the way through core instead of a button that fails.
+ */
+export async function passkeysWork(rpId: string): Promise<boolean> {
+  const at = globalThis.PublicKeyCredential as
+    { getClientCapabilities?: () => Promise<Record<string, boolean>> } | undefined;
+  if (!at) return false;
+  const { hostname } = window.location;
+  if (hostname === rpId || hostname.endsWith(`.${rpId}`)) return true;
+  try {
+    return (await at.getClientCapabilities?.())?.relatedOrigins === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signs in with a passkey of core's on the app's own page (auth.md §8.3): `signInWithPasskey` with the direct client, and what it came to
+ * in words. `keys` is `directVault`'s `passkeys`, for an app that uses encryption: the same touch opens them.
+ */
+export async function signInWithDirectPasskey(
+  client: DirectSignInClient,
+  keys?: PasskeyKeys,
+): Promise<
+  | { outcome: 'signed-in' }
+  | { outcome: 'cancelled' }
+  | { outcome: 'refused'; message: string }
+  | ContinueOnCore
+> {
+  // The keys open only for a session: not for someone who goes on at core.
+  let after: (() => Promise<void>) | undefined;
+  const result = await signInWithPasskey(
+    client,
+    keys && {
+      ...keys,
+      accepted: (id, output) => {
+        after = () => keys.accepted(id, output);
+        return Promise.resolve();
+      },
+    },
+  );
+  if (result.error) {
+    if (result.error.code === CANCELLED) return { outcome: 'cancelled' };
+    return {
+      outcome: 'refused',
+      message:
+        result.error.code === 'CORE_UNAVAILABLE' ? CORE_UNAVAILABLE : passkeyProblem(result.error),
+    };
+  }
+  if (goesOnAtCore(result.data)) return { outcome: 'continue-on-core' };
+  await after?.();
+  return { outcome: 'signed-in' };
+}
+
+const CANCELLED = 'PASSKEY_CANCELLED';
+
+/** Asks the browser for any passkey of `rpId`, and gives its answer in WebAuthn's JSON form, with the extensions' results apart. */
+async function askForPasskey(
+  asked: { challenge: string; rpId: string },
+  extensions?: AuthenticationExtensionsClientInputs,
+) {
+  const credential = (await navigator.credentials.get({
+    publicKey: {
+      challenge: bytesOf(asked.challenge),
+      rpId: asked.rpId,
+      userVerification: 'required',
+      timeout: 5 * 60_000,
+      ...(extensions ? { extensions } : {}),
+    },
+  })) as PublicKeyCredential | null;
+  if (!credential) return undefined;
+  const { clientDataJSON, authenticatorData, signature, userHandle } =
+    credential.response as AuthenticatorAssertionResponse;
+  return {
+    response: {
+      id: credential.id,
+      rawId: credential.id,
+      type: credential.type,
+      response: {
+        clientDataJSON: textOf(clientDataJSON),
+        authenticatorData: textOf(authenticatorData),
+        signature: textOf(signature),
+        ...(userHandle ? { userHandle: textOf(userHandle) } : {}),
+      },
+    },
+    clientExtensionResults: credential.getClientExtensionResults() as unknown,
+  };
+}
+
+const bytesOf = (text: string) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
+const textOf = (bytes: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+/**
+ * What core's email led to, on the page an operator registered for the app's links (auth.md §8.3): the token follows `#`, so no server
+ * and no other site is sent it, and it is taken out of the address at once, so it stays in no history.
+ */
+export function emailedLink(): { kind: 'verify' | 'reset'; token: string } | undefined {
+  const given = new URLSearchParams(window.location.hash.slice(1));
+  for (const kind of ['verify', 'reset'] as const) {
+    const token = given.get(kind);
+    if (!token) continue;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search,
+    );
+    return { kind, token };
+  }
+  return undefined;
+}
+
+export function directSignInClient({
+  path = '/api/auth/sv/direct',
+}: { path?: string } = {}): DirectSignInClient {
+  const post = async (route: string, body: Record<string, unknown>) => {
+    const response = await fetch(`${path}/${route}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => undefined);
+    if (!response) return { error: { status: 503, code: 'CORE_UNAVAILABLE' } };
+    const data = (await response.json().catch(() => undefined)) as unknown;
+    if (response.ok) return { data };
+    const { code, message } = (data ?? {}) as { code?: string; message?: string };
+    return {
+      error: {
+        status: response.status,
+        ...(code === undefined ? {} : { code }),
+        ...(message === undefined ? {} : { message }),
+      },
+    };
+  };
+  const read = async (route: string) => {
+    const response = await fetch(`${path}/${route}`, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Sovereign could not be reached.');
+    return (await response.json()) as unknown;
+  };
+  return {
+    direct: true,
+    signUp: {
+      email: async ({ callbackURL: _callbackURL, ...input }) => {
+        const answer = await post('sign-up', input);
+        if (answer.error) return { error: answer.error };
+        // The app's own session is in its cookie; what is said here is only that there is one.
+        const data = answer.data as { user?: { emailVerified?: boolean } };
+        return {
+          data: goesOnAtCore(data) || data.user?.emailVerified === false ? data : { token: 'open' },
+        };
+      },
+    },
+    requestPasswordReset: ({ email }) => post('reset', { email }),
+    resetPassword: ({ newPassword, token }) =>
+      post('reset/confirm', { password: newPassword, token }),
+    sendVerificationEmail: ({ email }) => post('verification', { email }),
+    verifyEmail: ({ token }) => post('verification/confirm', { token }),
+    resetLink: async ({ token }) => {
+      const answer = await post('reset/link', { token });
+      return answer.error
+        ? { error: answer.error }
+        : { data: answer.data as { email: string; hasKeys: boolean } };
+    },
+    changeDirect: (input) => post('password', input),
+    options: async () => (await read('options')) as DirectAccountOptions,
+    signIn: {
+      email: ({ email, password }) => post('sign-in', { email, password }),
+      passkey: async ({ extensions }) => {
+        const asked = await post('passkey', {});
+        if (asked.error) return { error: asked.error };
+        if (goesOnAtCore(asked.data)) return { data: asked.data };
+        const answer = await askForPasskey(
+          asked.data as { challenge: string; rpId: string },
+          extensions,
+        ).catch(() => undefined);
+        // The browser says no more than that: cancelled, no passkey here, or a site it does not let ask.
+        if (!answer) return { error: { status: 400, code: CANCELLED } };
+        const sent = await post('passkey/answer', { response: answer.response });
+        return sent.error ? { error: sent.error } : { data: sent.data, webauthn: answer };
+      },
+    },
+    twoFactor: {
+      verifyTotp: ({ code }) => post('second-step', { method: 'totp', code }),
+      verifyBackupCode: ({ code }) => post('second-step', { method: 'backup-code', code }),
+    },
+    readSalt: saltReader(`${path}/instance`, 'instanceId'),
+    instance: async () => (await read('instance')) as { name: string },
+  };
+}
+
+/** What the page says when core did not answer. */
+const CORE_UNAVAILABLE = 'Sovereign could not be reached. Try again in a moment.';
+
+/**
  * Moving a password an app stored before the package (RFC 0007 amendment 1 A1, auth.md §8.1), for `signInWithPassword`: whether the
  * app's salt document says any can still move (`moving`), what the page used to send in the password's place (the password itself unless
  * the app derived a value of its own), and the request to the move route.
@@ -223,12 +473,25 @@ export function passwordMove({
  * app take a refusal of its own first (core: an app's sign-in request that ran out), before anything about the account is said.
  */
 export async function signInWithPassword(
+  client: DirectSignInClient,
+  derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
+  input: { email: string; password: string },
+  isOther?: (error: Refusal) => boolean,
+): Promise<PasswordSignIn | ContinueOnCore>;
+export async function signInWithPassword(
+  client: PasswordClient,
+  derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
+  input: { email: string; password: string },
+  isOther?: (error: Refusal) => boolean,
+  move?: PasswordMove,
+): Promise<PasswordSignIn>;
+export async function signInWithPassword(
   client: PasswordClient,
   derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
   { email, password }: { email: string; password: string },
   isOther: (error: Refusal) => boolean = () => false,
   move?: PasswordMove,
-): Promise<PasswordSignIn> {
+): Promise<PasswordSignIn | ContinueOnCore> {
   let value: string;
   let secret: WebKey;
   try {
@@ -260,15 +523,22 @@ export async function signInWithPassword(
     if (result.error.code === 'ACCOUNT_DEACTIVATED')
       return { outcome: 'refused', message: DEACTIVATED };
     if (result.error.code === 'EMAIL_NOT_VERIFIED') return { outcome: 'unverified' };
+    if (result.error.code === 'CORE_UNAVAILABLE')
+      return { outcome: 'refused', message: CORE_UNAVAILABLE };
+    if (result.error.code === 'CORE_LIMITED')
+      return { outcome: 'refused', message: 'Too many attempts. Wait a while, then try again.' };
     // The same sentence whether the address has an account or not.
     return {
       outcome: 'refused',
       message:
-        result.error.status === 429
-          ? 'Too many attempts. Wait a minute, then try again.'
-          : 'The email or password is incorrect.',
+        result.error.code === 'TOO_MANY_PASSWORDS'
+          ? 'Too many wrong passwords for this address. Wait an hour, use a passkey, or reset your password.'
+          : result.error.status === 429
+            ? 'Too many attempts. Wait a minute, then try again.'
+            : 'The email or password is incorrect.',
     };
   }
+  if (goesOnAtCore(result.data)) return { outcome: 'continue-on-core' };
   // The password was right but a second step is asked for: no session exists yet.
   const data = result.data as { twoFactorRedirect?: unknown } | undefined;
   if (data && 'twoFactorRedirect' in data && data.twoFactorRedirect)
@@ -435,6 +705,7 @@ export function signUpRefusal(error: Refusal): string {
   if (error.code === 'USER_ALREADY_EXISTS' || error.code?.startsWith('USER_ALREADY_EXISTS'))
     return 'An account with this email address already exists. Try signing in instead.';
   if (error.code === 'INVALID_EMAIL') return 'Enter a valid email address.';
+  if (error.code === 'CORE_UNAVAILABLE') return CORE_UNAVAILABLE;
   return 'The account could not be created. Check what you entered and try again.';
 }
 
@@ -444,11 +715,23 @@ export function signUpRefusal(error: Refusal): string {
  * is signed in with the value just made; otherwise the person is signed in at once.
  */
 export async function signUp(
+  client: DirectSignInClient,
+  derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
+  input: { name: string; email: string; password: string; callbackURL?: string },
+  extra: Record<string, unknown>,
+): Promise<SignUpOutcome | { outcome: 'not-ready' } | ContinueOnCore>;
+export async function signUp(
   client: SignUpClient,
   derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
   input: { name: string; email: string; password: string; callbackURL: string },
+  extra?: Record<string, unknown>,
+): Promise<SignUpOutcome | { outcome: 'not-ready' }>;
+export async function signUp(
+  client: SignUpClient,
+  derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
+  input: { name: string; email: string; password: string; callbackURL?: string },
   extra: Record<string, unknown> = {},
-): Promise<SignUpOutcome | { outcome: 'not-ready' }> {
+): Promise<SignUpOutcome | { outcome: 'not-ready' } | ContinueOnCore> {
   let value: string;
   let secret: WebKey;
   try {
@@ -463,9 +746,10 @@ export async function signUp(
     password: value,
     ...extra,
     ...(timezone ? { timezone } : {}),
-    callbackURL: input.callbackURL,
+    ...(input.callbackURL === undefined ? {} : { callbackURL: input.callbackURL }),
   });
   if (result.error) return { outcome: 'refused', message: signUpRefusal(result.error) };
+  if (goesOnAtCore(result.data)) return { outcome: 'continue-on-core' };
   // No session and an address not yet verified: the next step is the inbox.
   if (!result.data?.token && !result.data?.user?.emailVerified) return { outcome: 'waiting' };
   // Verified already while verification is required: better-auth opens no session at sign-up then, so the person is signed in with the
@@ -498,17 +782,31 @@ export type SecondStepOutcome =
  * no longer be finished. `isOther` lets the app take a refusal of its own first (core: an app's request that ran out).
  */
 export async function verifySecondStep(
+  client: DirectSignInClient,
+  input: { code: string; backup: boolean },
+  isOther?: (error: Refusal) => boolean,
+): Promise<SecondStepOutcome | ContinueOnCore>;
+export async function verifySecondStep(
+  client: SecondStepClient,
+  input: { code: string; backup: boolean },
+  isOther?: (error: Refusal) => boolean,
+): Promise<SecondStepOutcome>;
+export async function verifySecondStep(
   client: SecondStepClient,
   { code, backup }: { code: string; backup: boolean },
   isOther: (error: Refusal) => boolean = () => false,
-): Promise<SecondStepOutcome> {
+): Promise<SecondStepOutcome | ContinueOnCore> {
   const result = backup
     ? await client.twoFactor.verifyBackupCode({ code })
     : await client.twoFactor.verifyTotp({ code });
-  if (!result.error) return { outcome: 'signed-in', data: result.data };
+  if (!result.error)
+    return goesOnAtCore(result.data)
+      ? { outcome: 'continue-on-core' }
+      : { outcome: 'signed-in', data: result.data };
   const error = result.error;
   if (isOther(error)) return { outcome: 'other', error };
   if (error.code === 'INVALID_TWO_FACTOR_COOKIE') return { outcome: 'over' };
+  if (error.code === 'CORE_UNAVAILABLE') return { outcome: 'refused', message: CORE_UNAVAILABLE };
   if (error.code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE') return { outcome: 'over' };
   if (error.code === 'ACCOUNT_TEMPORARILY_LOCKED') {
     return {
@@ -527,6 +825,58 @@ export async function verifySecondStep(
     };
   }
   return { outcome: 'refused', message: 'The code could not be checked. Try again.' };
+}
+
+/**
+ * Changing the password of a core account on the app's own page (auth.md §8.3). `wayInFor` is `directVault`'s, for an app that uses
+ * encryption: it makes the new password's way into the person's keys, which core stores as it changes the password. `sign-in-again` when
+ * they cannot be opened now, five minutes after signing in; `continue-on-core` when only core's page can do it. Changed, every other
+ * session of the person ends and this page has a new one: open the keys for it with `secret`, as after a sign-in.
+ */
+export async function changeDirectPassword(
+  client: DirectSignInClient,
+  derive: ReturnType<typeof signInDerivation>['deriveForSignIn'],
+  input: { current: string; next: string; address: string },
+  wayInFor?: (
+    current: WebKey,
+    next: WebKey,
+  ) => Promise<{ id: string; record: string } | 'none' | undefined>,
+): Promise<
+  | { outcome: 'changed'; secret: WebKey }
+  | { outcome: 'sign-in-again' }
+  | { outcome: 'refused'; message: string }
+  | ContinueOnCore
+> {
+  let current: { signIn: string; secret: WebKey };
+  let next: { signIn: string; secret: WebKey };
+  try {
+    current = await derive(input.current, input.address);
+    next = await derive(input.next, input.address);
+  } catch {
+    return { outcome: 'refused', message: PAGE_NOT_READY };
+  }
+  // Without a way in, core changes nothing for someone with keys. Asked all the same: it is what says a wrong password is wrong.
+  const wayIn = await wayInFor?.(current.secret, next.secret);
+  const result = await client.changeDirect({
+    password: current.signIn,
+    newPassword: next.signIn,
+    ...(wayIn && wayIn !== 'none' ? { wayIn } : {}),
+  });
+  if (!result.error) {
+    if (!goesOnAtCore(result.data)) return { outcome: 'changed', secret: next.secret };
+    return wayInFor && !wayIn ? { outcome: 'sign-in-again' } : { outcome: 'continue-on-core' };
+  }
+  const { code, status } = result.error;
+  if (code === 'SIGN_IN_AGAIN') return { outcome: 'sign-in-again' };
+  if (code === 'CORE_UNAVAILABLE') return { outcome: 'refused', message: CORE_UNAVAILABLE };
+  if (code === 'INVALID_PASSWORD')
+    return { outcome: 'refused', message: 'Your current password is not right.' };
+  if (status === 429)
+    return { outcome: 'refused', message: 'Too many attempts. Wait a while, then try again.' };
+  return {
+    outcome: 'refused',
+    message: 'Your password could not be changed. Check what you entered and try again.',
+  };
 }
 
 /** What changing the password needs of the client. */

@@ -1,9 +1,10 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { needsCoreCheck, signedInUser } from '@sovereignfs/auth/core';
+import { checkWithCore, needsCoreCheck, signedInUser } from '@sovereignfs/auth/core';
 import { sessionGuards } from '@sovereignfs/auth/next';
 import { readSession, userOf, type User } from '@sovereignfs/auth/server';
 import { signIn } from './sign-in';
+import { sovereign } from './sovereign';
 
 /** The signed-in person's session for this request, or nothing (auth.md §6). Every page, action and route reads it here. */
 export async function getSession() {
@@ -15,10 +16,15 @@ const guards = sessionGuards({
   getSession,
   // A session that came from core is checked against it at most an hour after the last check (sdk §9.7).
   onPage: async (session) => {
-    const { database, ways } = await signIn();
-    if (ways.core && (await needsCoreCheck(database, session.session.id))) {
-      redirect('/api/auth/sign-in/sovereign?prompt=none');
-    }
+    const { auth, database, ways } = await signIn();
+    if (!ways.core || !(await needsCoreCheck(database, session.session.id))) return;
+    // One opened on this app's own page is asked about by the server; one that came through core's page goes there and back.
+    const answer = await checkWithCore(
+      { database, sovereign: sovereign(), auth },
+      session.session.id,
+    );
+    if (answer === 'ended') redirect('/sign-in');
+    if (answer === 'not-direct') redirect('/api/auth/sign-in/sovereign?prompt=none');
   },
 });
 

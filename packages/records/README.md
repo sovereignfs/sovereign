@@ -21,6 +21,18 @@ A **book** is a set of records with one keyring. An app has a short name, such a
 
 What an app gives: its name, its rules (`check`, whether a change makes sense, and if it likes `join`, what becomes of two), its tables, whether a person has one book or several, and for a book of several people who signs and whose keys are whose.
 
+## Changes that wait to be sent
+
+An app may save as often as it likes, such as each second while somebody types. **A change takes the place of the newest batch waiting** (0.7.0) if that batch has
+exactly the same records, was certainly never sent, the book is not signed, and `check` also allows both changes as one step. The records keep the versions the batch
+had, so the server sees one version more than it holds. In every other case the change waits as a batch of its own.
+
+- **A batch counts as sent once `sync` has taken it up,** also when nothing arrived, because a lost answer looks the same as no network. It is then sent again as it was.
+  So each `sync` that fails can leave one more batch: an app that knows there is no network does best not to call it.
+- **What is new to send** is told by the id of the newest batch, `queued().at(-1)?.id`. `waiting`, the number of batches, stays the same when a change is joined.
+- **A new record that is deleted before it was sent** is sent as a deleted record, version 1.
+- **In a signed book nothing is joined,** since every version is part of its history.
+
 ## A server that was put back from a backup
 
 A device remembers the newest batch the server told it of: its number, and a **mark** that names that one act of storing it. It shows both whenever it reads or sends. A server

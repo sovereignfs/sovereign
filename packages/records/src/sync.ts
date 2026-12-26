@@ -8,6 +8,7 @@ import {
 } from './api.js';
 import type { BookKeys } from './keyring.js';
 import { settleQueue } from './conflict.js';
+import type { WaitingBatch } from './device.js';
 import { newId } from './ids.js';
 import type { OpenBook } from './open.js';
 import type { Signed } from './sign.js';
@@ -102,13 +103,9 @@ export async function sync(
   }
 }
 
-/** Sends the queue, as much of it as one request takes. */
-async function send(
-  book: OpenBook,
-  server: BookServer,
-): Promise<'some' | 'conflict' | 'full' | { epochs: Epochs }> {
-  const { waiting, seen } = await book.device.read([]);
-  const some: typeof waiting = [];
+/** The first of the queue, as many as one request holds. */
+function oneRequest(waiting: readonly WaitingBatch[]): WaitingBatch[] {
+  const some: WaitingBatch[] = [];
   let size = 0;
   for (const batch of waiting) {
     size += batch.records.reduce((sum, { body }) => sum + (body.length * 4) / 3 + AROUND, AROUND);
@@ -116,6 +113,15 @@ async function send(
       break;
     some.push(batch);
   }
+  return some;
+}
+
+/** Sends the queue, as much of it as one request takes. */
+async function send(
+  book: OpenBook,
+  server: BookServer,
+): Promise<'some' | 'conflict' | 'full' | { epochs: Epochs }> {
+  const { batches: some, seen } = await book.device.toSend(oneRequest);
   if (some.length === 0) return 'some';
   const results = await server.send(book.keys.book, some, seen);
   const ids = new Set<string>();

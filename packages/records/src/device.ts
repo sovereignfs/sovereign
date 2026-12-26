@@ -32,6 +32,19 @@ export interface WaitingBatch {
   readonly n: number;
   readonly id: string;
   readonly records: readonly StoredRecord[];
+  /**
+   * **Certainly never sent,** so another may still take its place. It goes, on the disk, before a request with the batch leaves (`toSend`). Whatever has no such
+   * mark was perhaps sent, and stays as it is: also every batch from before 0.7.0, and one that was put right (`requeue`).
+   */
+  readonly unsent?: true;
+}
+
+/** What a change was made on, for `append` to see whether that still stands. */
+export interface MadeOn {
+  /** The stamp (`stampOf`) of the newest version of each record that was there. A record that was not there has none. */
+  readonly stamps: ReadonlyMap<string, string>;
+  /** The batch whose place this one takes, with the versions it had. */
+  readonly instead?: number | undefined;
 }
 
 const RECORDS = 'records';
@@ -49,6 +62,9 @@ const done = <T>(request: IDBRequest<T>) =>
 
 const sameBytes = (a: Uint8Array, b: Uint8Array) =>
   a.length === b.length && a.every((byte, i) => b[i] === byte);
+
+/** What tells one sealed record from another without opening it: the end of it, which nobody can make the same. */
+export const stampOf = ({ version, body }: StoredRecord) => `${version}:${body.slice(-16).join()}`;
 
 export class Device {
   private constructor(private readonly db: IDBDatabase) {}
@@ -141,20 +157,48 @@ export class Device {
   }
 
   /**
-   * Puts a change in the queue. `false`, and nothing is written, if a record is no longer at the version the change was made on: another tab was first, and
-   * the change has to be made again on what is there now.
+   * Puts a change in the queue. `false`, and nothing is written, if a record is no longer as it was when the change was made: another tab was first, and the
+   * change has to be made again on what is there now. **The version alone does not say that,** since a batch that takes another's place has the same ones: `on`
+   * says what the change was made on.
+   *
+   * With `on.instead` it takes the place of that batch, if it is still the newest and was never sent. It gets a number of its own, so that nobody who read the
+   * queue before takes the one for the other.
    */
-  append(batch: Omit<WaitingBatch, 'n'>): Promise<boolean> {
+  append(batch: Omit<WaitingBatch, 'n'>, on?: MadeOn): Promise<boolean> {
     return this.run('readwrite', [RECORDS, WAITING], async (store) => {
       const waiting = (await done(store(WAITING).getAll())) as WaitingBatch[];
+      if (on?.instead !== undefined) {
+        const newest = waiting.at(-1);
+        if (newest?.n !== on.instead || !newest.unsent) return false;
+        await done(store(WAITING).delete(newest.n));
+        await done(store(WAITING).add(batch));
+        return true;
+      }
       for (const { id, version } of batch.records) {
         const held = (await done(store(RECORDS).get(id))) as StoredRecord | undefined;
-        const last = waiting.flatMap(({ records }) => records).filter((each) => each.id === id);
-        if (version !== Math.max(held?.version ?? 0, ...last.map((each) => each.version)) + 1)
+        const mine = waiting.flatMap(({ records }) => records).filter((each) => each.id === id);
+        if (version !== Math.max(held?.version ?? 0, ...mine.map((each) => each.version)) + 1)
           return false;
+        const head = mine.at(-1) ?? held;
+        if (on && on.stamps.get(id) !== (head && stampOf(head))) return false;
       }
       await done(store(WAITING).add(batch));
       return true;
+    });
+  }
+
+  /**
+   * The first of the queue, as many as `pick` takes, to be sent now, and what was seen of the server. **When this resolves they are marked on the disk as perhaps
+   * sent,** so nothing takes their place any more, in no tab and not after a restart: a request can arrive and its answer be lost.
+   */
+  toSend(
+    pick: (waiting: readonly WaitingBatch[]) => readonly WaitingBatch[],
+  ): Promise<{ batches: readonly WaitingBatch[]; seen?: Seen }> {
+    return this.run('readwrite', [WAITING, KEPT], async (store) => {
+      const batches = pick(await done(store(WAITING).getAll()));
+      for (const { unsent, ...batch } of batches) if (unsent) await done(store(WAITING).put(batch));
+      const kept = (await done(store(KEPT).get(KEPT))) as Kept | undefined;
+      return { batches, ...(kept?.seen ? { seen: kept.seen } : {}) };
     });
   }
 
@@ -200,17 +244,24 @@ export class Device {
     });
   }
 
-  /** Puts another queue in the place of the one that was read. `false`, and nothing is written, if the queue is no longer that one. */
+  /**
+   * Puts another queue in the place of the one that was read. `false`, and nothing is written, if the queue is no longer that one. A batch that stays as it was,
+   * by its id, stays unsent if it was. One that was made anew counts as sent, since what it was made from may have been.
+   */
   requeue(
     read: readonly number[],
     queue: readonly Omit<WaitingBatch, 'n'>[],
     unsaved: readonly Omit<WaitingBatch, 'n'>[],
   ): Promise<boolean> {
     return this.run('readwrite', [WAITING, UNSAVED], async (store) => {
-      const now = await done(store(WAITING).getAllKeys());
-      if (now.length !== read.length || now.some((n, i) => n !== read[i])) return false;
+      const now = (await done(store(WAITING).getAll())) as WaitingBatch[];
+      if (now.length !== read.length || now.some(({ n }, i) => n !== read[i])) return false;
+      const unsent = new Set(now.filter((batch) => batch.unsent).map(({ id }) => id));
       for (const n of read) await done(store(WAITING).delete(n));
-      for (const { id, records } of queue) await done(store(WAITING).add({ id, records }));
+      for (const { id, records } of queue)
+        await done(
+          store(WAITING).add({ id, records, ...(unsent.has(id) ? { unsent: true } : {}) }),
+        );
       for (const { id, records } of unsaved) await done(store(UNSAVED).add({ id, records }));
       return true;
     });

@@ -255,6 +255,37 @@ describe('a change while the queue is being sent', () => {
     expect([...seen]).toEqual(['second, new']);
   });
 
+  it(
+    'is kept when the others are versions ahead of what is waiting here',
+    { timeout: 5000 },
+    async () => {
+      const [phone, laptop] = [await device(), await device()];
+      const [ahead, opened] = [await phone.open(), await laptop.open()];
+      const id = newId();
+      await write(ahead, id, 'first');
+      await phone.sync(ahead);
+      await laptop.sync(opened);
+      await write(opened, id, 'waiting');
+      for (const text of ['second', 'third', 'fourth']) await write(ahead, id, text);
+      await phone.sync(ahead);
+
+      // The person writes once theirs is in the store, and before the queue was put right.
+      const merge = opened.device.merge.bind(opened.device);
+      let writing: Promise<void> | undefined;
+      opened.device.merge = async (...given) => {
+        const wrong = await merge(...given);
+        writing ??= write(opened, id, 'meanwhile');
+        return wrong;
+      };
+      expect(await laptop.sync(opened)).toEqual({ state: 'same' });
+      await writing;
+      expect(await laptop.sync(opened)).toEqual({ state: 'same' });
+      await phone.sync(ahead);
+      expect(texts(opened)).toEqual(['meanwhile']);
+      expect(shown(ahead)).toBe(shown(opened));
+    },
+  );
+
   it('nor in another tab, which has not been told yet', async () => {
     const phone = await device();
     const [first, second] = [await phone.open(), await phone.open()];

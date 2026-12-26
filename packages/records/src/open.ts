@@ -474,7 +474,8 @@ export class OpenBook {
           const at = Math.max(this.now(), head?.content ? Date.parse(head.content.at) + 1 : 0);
           return {
             id,
-            version: (head?.version ?? 0) + 1,
+            // Above the server's too: what is waiting may be behind it until the queue is put right.
+            version: Math.max(head?.version ?? 0, this.base.get(id)?.version ?? 0) + 1,
             content: { ...content, at: new Date(at).toISOString() } as Content,
           };
         });

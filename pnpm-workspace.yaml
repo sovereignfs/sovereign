@@ -84,7 +84,7 @@ catalog:
 catalogs:
   storybook:
     storybook: ^10.6.7
-    '@storybook/react-vite': ^10.6.7
+    '@storybook/react-vite': ^11.0.6
     '@storybook/addon-a11y': ^10.6.7
     '@storybook/addon-themes': ^10.6.7
 

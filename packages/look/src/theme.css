@@ -1,6 +1,6 @@
 /*
- * The Minimal theme: black, white and grey, and one warm colour that only ever means "over" or "below zero". Every colour there is stands in this file, each by
- * what it is for, once for light and once for dark. `theme.test.ts` holds the contrast between them.
+ * The Minimal theme: black, white and grey, and one warm colour that only ever means "over", "below zero" or "out", and never without
+ * the word. Every colour there is stands in this file, each by what it is for, once for light and once for dark. `theme.test.ts` holds the contrast between them.
  *
  * `data-mode` and `data-corners` on <html> say what the person chose. With no choice, the device's own setting decides.
  */

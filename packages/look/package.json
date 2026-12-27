@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/look",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The look the apps share: the Minimal theme, light and dark, square and rounded, and the parts drawn with it. Every word comes from the app.",
   "license": "MPL-2.0",
   "repository": {
@@ -42,6 +42,18 @@
     "./cash-line": {
       "types": "./dist/CashLine.d.ts",
       "default": "./dist/CashLine.js"
+    },
+    "./marks": {
+      "types": "./dist/marks.d.ts",
+      "default": "./dist/marks.js"
+    },
+    "./tick": {
+      "types": "./dist/tick.d.ts",
+      "default": "./dist/tick.js"
+    },
+    "./places": {
+      "types": "./dist/places.d.ts",
+      "default": "./dist/places.js"
     }
   },
   "files": [
@@ -66,9 +78,14 @@
   },
   "devDependencies": {
     "@sovereignfs/tsconfig": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:"
   }
 }

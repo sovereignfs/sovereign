@@ -465,6 +465,22 @@ describe('a book of several people', () => {
     expect(versions.map(({ by }) => by)).toEqual([amara.member, sama.member, sama.member]);
   });
 
+  it('keeps every version that waits, since each is part of the history', async () => {
+    const { one, other } = await two();
+    const id = newId();
+    for (const text of ['m', 'mi', 'mil']) await one.opened.change(() => [note(id, text)]);
+    expect(one.opened.waiting).toBe(3);
+    expect(await one.sync()).toEqual(same);
+    expect(await other.sync()).toEqual(same);
+    const { versions, whole } = await other.opened.history(id);
+    expect(whole).toBe(true);
+    expect(versions.map(({ version, content }) => [version, content.text])).toEqual([
+      [3, 'mil'],
+      [2, 'mi'],
+      [1, 'm'],
+    ]);
+  });
+
   it('takes as much in one change as the server can store after settling', async () => {
     const { one } = await two();
     const some = (count: number) => Array.from({ length: count }, () => note(newId(), 'x'));

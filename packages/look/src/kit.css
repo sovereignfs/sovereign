@@ -798,3 +798,350 @@ html:has(.k-sheet[open]) {
     font-size: 12px;
   }
 }
+
+/* One mark for each thing. A wider gap is a new aisle. */
+.k-marks {
+  display: flex;
+  gap: 9px;
+  height: 12px;
+}
+.k-marks[data-size='small'] {
+  height: 8px;
+}
+.k-marks[data-size='large'] {
+  height: 16px;
+}
+.k-marks > span {
+  display: flex;
+  flex: 1 1 0;
+  gap: 3px;
+}
+.k-marks[data-many] {
+  gap: 4px;
+}
+.k-marks[data-many] > span {
+  gap: 1px;
+}
+.k-marks i {
+  flex: 1 1 0;
+  background: var(--k-bar-light);
+}
+.k-marks [data-done] {
+  background: var(--k-ink);
+}
+
+/* How much is left, in four steps. */
+.k-level {
+  display: block;
+  text-align: left;
+}
+.k-level > :first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.k-level-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.k-level small {
+  color: var(--k-quiet);
+  font-size: 14px;
+  font-weight: 400;
+}
+.k-level strong {
+  font-weight: 600;
+}
+.k-level[data-level='out'] strong {
+  color: var(--k-over);
+}
+.k-level-bar {
+  display: block;
+  height: 8px;
+  background: var(--k-bar-light);
+}
+.k-level-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--k-ink);
+}
+.k-level[data-level='plenty'] .k-level-bar > span {
+  width: 100%;
+}
+.k-level[data-level='some'] .k-level-bar > span {
+  width: 58%;
+}
+.k-level[data-level='low'] .k-level-bar > span {
+  width: 22%;
+}
+.k-level[data-level='out'] .k-level-bar {
+  border: 1px dashed var(--k-over);
+  background: none;
+}
+.k-level[data-level='out'] .k-level-bar > span {
+  width: 0;
+}
+.k-level[data-size='large'] > :first-child {
+  margin-bottom: 10px;
+}
+.k-level[data-size='large'] .k-level-name {
+  font-size: 20px;
+  font-weight: 600;
+}
+.k-level[data-size='large'] small {
+  font-size: 15px;
+}
+.k-level[data-size='large'] .k-level-bar {
+  height: 12px;
+}
+
+/* Round ticks. The checkbox lies over all there is to press, and the picture shows its state. */
+.k-tick,
+.k-tick-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.k-tick {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.k-tick > input,
+.k-tick-row > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.k-round {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--k-edge);
+  border-radius: 50%;
+  color: var(--k-on-strong);
+}
+.k-round svg {
+  display: none;
+  width: 55%;
+  height: 55%;
+}
+:checked + .k-round {
+  border-color: var(--k-strong);
+  background: var(--k-strong);
+}
+:checked + .k-round svg {
+  display: block;
+}
+.k-tick:has(:focus-visible),
+.k-tick-row:has(:focus-visible) {
+  outline: 2px solid var(--k-ink);
+  outline-offset: -2px;
+}
+.k-tick-row {
+  gap: 14px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--k-line);
+  font-size: 16px;
+}
+.k-tick-row > .k-round {
+  width: 28px;
+  height: 28px;
+}
+.k-tick-row > .k-round + span {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.k-tick-name {
+  font-size: 18px;
+  font-weight: 500;
+}
+.k-tick-row small {
+  color: var(--k-quiet);
+  font-size: 15px;
+}
+.k-tick-amount {
+  color: var(--k-quiet);
+}
+.k-tick-row[data-size='large'] {
+  gap: 18px;
+  min-height: 84px;
+}
+.k-tick-row[data-size='large'] > .k-round {
+  width: 42px;
+  height: 42px;
+  border-width: 2px;
+}
+.k-tick-row[data-size='large'] .k-tick-name {
+  display: block;
+  font-size: 27px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.k-tick-row[data-size='large'] small {
+  display: block;
+  font-size: 16px;
+}
+.k-tick-row[data-size='large'] .k-tick-amount {
+  color: var(--k-ink);
+  font-size: 21px;
+  font-weight: 600;
+}
+/* What is ticked steps back. */
+.k-tick-row:has(:checked) :is(.k-tick-name, .k-tick-amount) {
+  color: var(--k-quiet);
+  font-weight: 400;
+}
+.k-tick-row:has(:checked) .k-tick-name {
+  text-decoration: line-through;
+}
+.k-tick-row[data-size='large']:has(:checked) {
+  min-height: 64px;
+}
+.k-tick-row[data-size='large']:has(:checked) .k-tick-name {
+  font-size: 20px;
+  letter-spacing: 0;
+}
+.k-tick-row[data-size='large']:has(:checked) .k-tick-amount {
+  font-size: 17px;
+}
+/* Without colours of its own the page would show both states alike. */
+@media (forced-colors: active) {
+  :checked + .k-round {
+    border-width: 4px;
+    color: CanvasText;
+  }
+  .k-marks [data-done],
+  .k-level-bar > span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* The places of an app, and Add. */
+.k-places > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.k-places nav {
+  display: flex;
+  padding: 4px;
+  border-radius: var(--k-corner);
+  background: var(--k-soft);
+}
+.k-places a:not(.k-button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: calc(var(--k-corner) * 0.75);
+  color: var(--k-quiet);
+  font-weight: 500;
+  text-decoration: none;
+}
+.k-places nav [aria-current] {
+  background: var(--k-chosen);
+  color: var(--k-ink);
+  font-weight: 600;
+}
+.k-places nav svg {
+  display: none;
+}
+.k-places svg {
+  flex: none;
+}
+@media (max-width: 719px) {
+  .k-places {
+    position: fixed;
+    z-index: 1;
+    inset: auto 0 0;
+    padding: 28px 16px calc(20px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, transparent, var(--k-page) 45%);
+    /* What shines through beside it can be pressed. */
+    pointer-events: none;
+  }
+  .k-places > div {
+    gap: 4px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 7px;
+    border: 1px solid var(--k-line);
+    border-radius: calc(var(--k-corner) * 1.75);
+    background: var(--k-raised);
+    box-shadow: 0 6px 20px var(--k-shadow);
+    pointer-events: auto;
+  }
+  .k-places nav {
+    flex: 3;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+  }
+  .k-places a:not(.k-button) {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 2px;
+    border-radius: var(--k-corner);
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .k-places nav [aria-current] {
+    background: var(--k-soft);
+  }
+  .k-places nav svg {
+    display: block;
+  }
+  .k-places .k-button {
+    flex: 1.35 1 0;
+    gap: 6px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 4px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .k-above-places {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+}
+/* The longest words have to fit on the smallest phones too. */
+@media (max-width: 359px) {
+  .k-places > div {
+    padding: 5px;
+  }
+  .k-places a:not(.k-button) {
+    /* As wide as its word, not all alike. */
+    flex-basis: auto;
+    font-size: 12px;
+  }
+  .k-places .k-button {
+    font-size: 15px;
+  }
+  .k-places .k-button svg {
+    display: none;
+  }
+}

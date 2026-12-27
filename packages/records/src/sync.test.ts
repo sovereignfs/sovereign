@@ -6,7 +6,7 @@ import type { Check } from './conflict.js';
 import { Device } from './device.js';
 import { newId } from './ids.js';
 import { type BookKeys, bookKeys, newKeyring } from './keyring.js';
-import { type Change, DELETED, OpenBook } from './open.js';
+import { type Change, DELETED, MakesNoSense, OpenBook } from './open.js';
 import { sealRecord } from './record.js';
 import { booksRoutes } from './server/http.js';
 import type { RecordsDatabase } from './server/store.js';
@@ -218,6 +218,281 @@ describe('the queue', () => {
     await write(opened, newId(), 'two');
     expect(await opened.device.requeue(read, [], [])).toBe(false);
     expect((await opened.device.read([])).waiting).toHaveLength(2);
+  });
+});
+
+describe('changes that wait to be sent', () => {
+  const stored = async (id: string) => {
+    const { records } = tables();
+    const [row] = await database.all<{ version: number }>(
+      sql`SELECT version FROM ${records} WHERE record_id = ${id}`,
+    );
+    return row?.version;
+  };
+  const batchesStored = async () => {
+    const { batches } = tables();
+    return (await database.all(sql`SELECT batch_id FROM ${batches}`)).length;
+  };
+  const type = async (opened: OpenBook, id: string, ...some: string[]) => {
+    for (const text of some) await write(opened, id, text);
+  };
+  const queueOf = async (opened: OpenBook) =>
+    (await opened.device.read([])).waiting.map(({ records }) =>
+      records.map(({ id, version }) => ({ id, version })),
+    );
+
+  it('are one batch and one version if they are to one record, also over a restart', async () => {
+    const phone = await device();
+    let opened = await phone.open();
+    const id = newId();
+    await type(opened, id, 'm', 'mi', 'mil');
+    const [first] = opened.queued();
+    opened.device.close();
+    opened = await phone.open();
+    await type(opened, id, 'milk');
+    expect(opened.waiting).toBe(1);
+    expect(opened.queued()[0]?.id).not.toBe(first?.id);
+    expect(texts(opened)).toEqual(['milk']);
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect([await stored(id), await batchesStored()]).toEqual([1, 1]);
+
+    // The same for a record the server has: one more than it holds.
+    await type(opened, id, 'milk a', 'milk and', 'milk and tea');
+    expect(await queueOf(opened)).toEqual([[{ id, version: 2 }]]);
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect([await stored(id), await batchesStored()]).toEqual([2, 2]);
+    const laptop = await device();
+    const read = await laptop.open();
+    await laptop.sync(read);
+    expect(shown(read)).toBe(shown(opened));
+  });
+
+  it('are later than what they replace, whatever the clock says', async () => {
+    let clock = Date.parse('2026-12-24T09:00:00.000Z');
+    const phone = await device(() => (clock -= 1000));
+    const opened = await phone.open();
+    const id = newId();
+    await type(opened, id, 'one');
+    const before = String(opened.records.get(id)?.at);
+    await type(opened, id, 'two');
+    expect(opened.waiting).toBe(1);
+    expect(String(opened.records.get(id)?.at) > before).toBe(true);
+  });
+
+  it('are joined to nothing whose answer was lost, so nobody is in conflict with themselves', async () => {
+    const phone = await device();
+    let opened = await phone.open();
+    const id = newId();
+    await type(opened, id, 'm', 'mi');
+    phone.way.weather = 'answer lost';
+    expect(await phone.sync(opened)).toEqual({ state: 'unreachable' });
+    const [sent] = (await opened.device.read([])).waiting;
+    // The app is closed and opened, and the person goes on.
+    opened.device.close();
+    opened = await phone.open();
+    await type(opened, id, 'mil', 'milk');
+    const { waiting } = await opened.device.read([]);
+    expect(waiting).toHaveLength(2);
+    expect(waiting[0]).toEqual(sent);
+    phone.way.weather = 'fine';
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect(texts(opened)).toEqual(['milk']);
+    expect(asides(opened)).toEqual([]);
+    expect([await stored(id), await batchesStored()]).toEqual([2, 2]);
+  });
+
+  it('are not joined to what another tab is sending at that moment', async () => {
+    const phone = await device();
+    const [first, second] = [await phone.open(), await phone.open()];
+    const id = newId();
+    await type(first, id, 'mi');
+    await second.refresh();
+    const { ask } = phone.way;
+    let typed = 0;
+    phone.way.ask = (async (input, init) => {
+      if (String(input).includes('/batches') && typed === 0) {
+        typed += 1;
+        // The request is on its way. The other tab was told nothing.
+        await type(second, id, 'mil', 'milk');
+      }
+      return ask(input, init);
+    }) as typeof fetch;
+    expect(await phone.sync(first)).toEqual({ state: 'same' });
+    await second.refresh();
+    for (const each of [first, second]) {
+      expect(texts(each)).toEqual(['milk']);
+      expect(asides(each)).toEqual([]);
+    }
+    expect([await stored(id), await batchesStored()]).toEqual([2, 2]);
+  });
+
+  it('leave a batch from before 0.7.0 as it is, since nobody knows whether it was sent', async () => {
+    const phone = await device();
+    const id = newId();
+    const { device: disk } = await phone.open();
+    const content = { k: 'note', f: 1, at: '2026-12-24T09:00:00.000Z', text: 'mi' };
+    const old = { id: newId(), records: [await sealRecord(keys, { id, version: 1 }, content)] };
+    expect(await disk.append(old)).toBe(true);
+    const opened = await phone.open();
+    await type(opened, id, 'mil', 'milk');
+    const { waiting } = await disk.read([]);
+    expect(waiting).toHaveLength(2);
+    expect(waiting[0]).toMatchObject(old);
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect([texts(opened), asides(opened), await stored(id)]).toEqual([['milk'], [], 2]);
+  });
+
+  it('are seen in another tab, which never writes over them', async () => {
+    const phone = await device();
+    const [first, second] = [await phone.open(), await phone.open()];
+    const [id, other] = [newId(), newId()];
+    const more = (opened: OpenBook, ...also: Change[]) =>
+      opened.change((records) => [note(id, `${records.get(id)?.text ?? ''}x`), ...also]);
+    await more(first);
+    await second.refresh();
+    await more(first);
+    // The same version, and another text.
+    await second.refresh([id]);
+    expect(texts(second)).toEqual(['xx']);
+    await more(first);
+    // Not told of the third. It would be joined, but to a batch that is gone.
+    await more(second);
+    expect(texts(second)).toEqual(['xxxx']);
+    expect(second.waiting).toBe(1);
+    // Nor of the fourth and fifth, and with another record beside it, so that it is a batch of its own.
+    await first.refresh();
+    await more(first);
+    await more(second, note(other, 'other'));
+    expect(texts(second)).toEqual(['other', 'xxxxxx']);
+    // Nor of what was joined and sent meanwhile: the version is the one it knows, and the text is not.
+    await first.refresh();
+    await more(first);
+    await second.refresh();
+    await more(first);
+    expect(await phone.sync(first)).toEqual({ state: 'same' });
+    await more(second);
+    expect(texts(second)).toEqual(['other', 'xxxxxxxxx']);
+    expect(await phone.sync(second)).toEqual({ state: 'same' });
+    await first.refresh();
+    expect(shown(first)).toBe(shown(second));
+    expect(asides(first)).toEqual([]);
+  });
+
+  it('keep their order when others came in between, and only the newest is joined', async () => {
+    const phone = await device();
+    const opened = await phone.open();
+    const [a, b] = [newId(), newId()];
+    await type(opened, a, 'a1', 'a2');
+    await type(opened, b, 'b1', 'b2');
+    await type(opened, a, 'a3', 'a4');
+    await opened.change(() => [note(a, 'a5'), note(b, 'b3')]);
+    await opened.change(() => [note(b, 'b4'), note(a, 'a6')]);
+    await type(opened, b, 'b5');
+    const [one, two, three, four, ...rest] = await queueOf(opened);
+    expect([one, two, three]).toEqual([
+      [{ id: a, version: 1 }],
+      [{ id: b, version: 1 }],
+      [{ id: a, version: 2 }],
+    ]);
+    expect(new Map(four?.map(({ id, version }) => [id, version]))).toEqual(
+      new Map([
+        [a, 3],
+        [b, 2],
+      ]),
+    );
+    expect(rest).toEqual([[{ id: b, version: 3 }]]);
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect(texts(opened)).toEqual(['a6', 'b5']);
+    expect([await stored(a), await stored(b)]).toEqual([3, 3]);
+  });
+
+  it('are checked as the one step they become, and stay two if that makes no sense', async () => {
+    const steps: string[] = [];
+    // One letter more at a time, and nothing may be deleted that is not there.
+    const check: Check = (now, changes) =>
+      changes.every(({ id, version, content }) => {
+        const before = String(now(id)?.text ?? '');
+        steps.push(`${version}: ${before} > ${String(content.text)}`);
+        return content.k === 'deleted'
+          ? now(id) !== undefined
+          : String(content.text).length <= before.length + 1;
+      });
+    const phone = await device();
+    const opened = await phone.open(undefined, check);
+    const id = newId();
+    await type(opened, id, 'a', 'b');
+    // On what is there, and then on what was there before, as the first version it still is.
+    expect(steps).toEqual(['1:  > a', '2: a > b', '1:  > b']);
+    expect(opened.waiting).toBe(1);
+    await type(opened, id, 'bc');
+    expect(opened.waiting).toBe(2);
+    await expect(type(opened, id, 'bcdef')).rejects.toThrow(MakesNoSense);
+    await opened.change(() => [{ id, content: DELETED }]);
+    expect(await queueOf(opened)).toEqual([[{ id, version: 1 }], [{ id, version: 2 }]]);
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect([opened.unsaved, opened.records.size, await stored(id)]).toEqual([0, 0, 2]);
+  });
+
+  it('are one deleted record if a new one was deleted before it was sent', async () => {
+    const [phone, laptop] = [await device(), await device()];
+    const [opened, read] = [await phone.open(), await laptop.open()];
+    const id = newId();
+    await type(opened, id, 'nothing');
+    await opened.change(() => [{ id, content: DELETED }]);
+    expect(await queueOf(opened)).toEqual([[{ id, version: 1 }]]);
+    expect(await phone.sync(opened)).toEqual({ state: 'same' });
+    expect(await laptop.sync(read)).toEqual({ state: 'same' });
+    expect([opened.records.size, read.records.size, await stored(id)]).toEqual([0, 0, 1]);
+    await type(read, id, 'back');
+    await laptop.sync(read);
+    await phone.sync(opened);
+    expect(texts(opened)).toEqual(['back']);
+  });
+
+  it('are in conflict with another device as one, and both texts are kept', async () => {
+    let clock = Date.parse('2026-12-24T09:00:00.000Z');
+    const now = () => (clock += 1000);
+    const [phone, laptop] = [await device(now), await device(now)];
+    const [a, b] = [await phone.open(), await laptop.open()];
+    const id = newId();
+    await type(a, id, 'first');
+    await phone.sync(a);
+    await laptop.sync(b);
+    await type(a, id, 'their', 'theirs');
+    await type(b, id, 'm', 'mi', 'mine');
+    await phone.sync(a);
+    expect(await laptop.sync(b)).toEqual({ state: 'same' });
+    await phone.sync(a);
+    for (const each of [a, b]) {
+      expect(texts(each)).toEqual(['mine']);
+      expect(asides(each)).toMatchObject([{ of: id, was: { text: 'theirs' } }]);
+    }
+    expect(shown(a)).toBe(shown(b));
+  });
+
+  it('are joined after the queue was put right only to what is as it was', async () => {
+    const opened = await (await device()).open();
+    const [a, b] = [newId(), newId()];
+    await type(opened, a, 'a');
+    await type(opened, b, 'b');
+    const { waiting } = await opened.device.read([]);
+    const [one, two] = waiting;
+    if (!one || !two) throw new Error('none');
+    const numbers = async () => (await opened.device.read([])).waiting.map(({ n }) => n);
+    // The second stays, and the first is another one now.
+    const anew = { id: newId(), records: one.records };
+    expect(await opened.device.requeue(await numbers(), [anew, two], [])).toBe(true);
+    await opened.refresh();
+    await type(opened, b, 'bb');
+    expect(opened.waiting).toBe(2);
+    const again = {
+      id: newId(),
+      records: (await opened.device.read([])).waiting[1]?.records ?? [],
+    };
+    expect(await opened.device.requeue(await numbers(), [anew, again], [])).toBe(true);
+    await opened.refresh();
+    await type(opened, b, 'bbb');
+    expect(opened.waiting).toBe(3);
   });
 });
 

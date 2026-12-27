@@ -36,6 +36,8 @@ describe('the theme', () => {
     // The edge of what can be pressed is no text, and has to be seen.
     for (const ground of ['page', 'raised'])
       expect(contrast(of('edge'), of(ground)), `edge on ${ground}`).toBeGreaterThanOrEqual(3);
+    // What is solid, in the marks and the bars of what is left, beside what is not.
+    expect(contrast(of('ink'), of('bar-light')), 'ink on bar-light').toBeGreaterThanOrEqual(3);
   });
 
   it('is the only place with a colour, and everything it is asked for is in it', () => {

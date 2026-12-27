@@ -1,5 +1,5 @@
 import type { Change as Queued, Check, Held, Join } from './conflict.js';
-import type { Device, WaitingBatch } from './device.js';
+import { type Device, stampOf, type WaitingBatch } from './device.js';
 import { newId } from './ids.js';
 import type { BookKeys } from './keyring.js';
 import { type Content, isContent, openRecord, sealRecord, type StoredRecord } from './record.js';
@@ -84,7 +84,13 @@ const SLICE = 1000;
 export class OpenBook {
   /** What the server has, as far as this device knows. */
   private readonly base = new Map<string, Based>();
-  private queue: { n: number; id: string; records: (Known & { id: string })[] }[] = [];
+  private queue: {
+    n: number;
+    id: string;
+    /** Whether a change may still take its place. */
+    unsent: boolean;
+    records: (Known & { id: string })[];
+  }[] = [];
   private readonly shown = new Map<string, Content>();
   private readonly listeners = new Set<() => void>();
   private revision = 0;
@@ -247,6 +253,7 @@ export class OpenBook {
       waiting.map(async (batch: WaitingBatch) => ({
         n: batch.n,
         id: batch.id,
+        unsent: batch.unsent === true,
         records: await Promise.all(
           batch.records.map(async (record) => {
             touched.add(record.id);
@@ -353,12 +360,39 @@ export class OpenBook {
     for (const listener of this.listeners) listener();
   }
 
-  private headOf(id: string): Held | undefined {
-    for (const { records } of this.queue.toReversed()) {
+  /** The newest there is of a record, in `queue` or else from the server. */
+  private headOf(id: string, queue = this.queue): Held | undefined {
+    for (const { records } of queue.toReversed()) {
       const found = records.find((each) => each.id === id);
       if (found) return found;
     }
     return this.held(id);
+  }
+
+  private stampOfHead(id: string): string | undefined {
+    const mine = this.queue.flatMap(({ records }) => records).findLast((each) => each.id === id);
+    return (mine ?? this.base.get(id))?.stamp;
+  }
+
+  /**
+   * **A change that takes the place of the newest batch waiting,** if that was never sent and has exactly the same records: with the versions that batch had, so
+   * that the server sees one more than it holds. `undefined` if there is no such batch, or in a signed book, where every version is part of the history.
+   *
+   * What is sent then is one step, from what was there before the batch, and the app's rules must allow that one too: each of two may make sense and both in
+   * one not. If they do not, the change waits as a batch of its own.
+   */
+  private joined(made: readonly Queued[]): { n: number; made: readonly Queued[] } | undefined {
+    const newest = this.queue.at(-1);
+    if (this.signing || !newest?.unsent || newest.records.length !== made.length) return undefined;
+    const joined: Queued[] = [];
+    for (const change of made) {
+      const before = newest.records.find(({ id }) => id === change.id);
+      if (!before) return undefined;
+      joined.push({ ...change, version: before.version });
+    }
+    const rest = this.queue.slice(0, -1);
+    if (!this.check((id) => this.headOf(id, rest)?.content, joined)) return undefined;
+    return { n: newest.n, made: joined };
   }
 
   /** The newest version there is of a record with its signature, good or not: what a change of it replaces. */
@@ -463,6 +497,8 @@ export class OpenBook {
    * is somebody else's work.
    *
    * `make` is given the book as it is, and **may be asked again** if another tab changed one of the same records in between.
+   *
+   * A change of the same records as the newest one waiting takes its place, if that was never sent (`joined`). `waiting` then stays as it was.
    */
   change(make: (records: ReadonlyMap<string, Content>) => readonly Change[]): Promise<void> {
     return this.inTurn(async () => {
@@ -496,10 +532,19 @@ export class OpenBook {
           const head = this.signedHead(id);
           if (head) before.set(id, head);
         }
-        const records = await this.seal(made, before);
+        const stamps = new Map<string, string>();
+        for (const { id } of made) {
+          const stamp = this.stampOfHead(id);
+          if (stamp !== undefined) stamps.set(id, stamp);
+        }
+        const joined = this.joined(made);
+        const records = await this.seal(joined?.made ?? made, before);
         if (records.reduce((sum, { body }) => sum + body.length, 0) > MOST.bytes)
           throw new RangeError('too much in one change');
-        const kept = await this.device.append({ id: newId(), records });
+        const kept = await this.device.append(
+          { id: newId(), records, ...(this.signing ? {} : { unsent: true }) },
+          { stamps, instead: joined?.n },
+        );
         const ids = changes.map(({ id }) => id);
         await this.look(ids);
         if (!kept) continue;
@@ -540,6 +585,3 @@ export class OpenBook {
     this.told(ids);
   }
 }
-
-/** What tells one sealed record from another without opening it: the end of it, which nobody can make the same. */
-const stampOf = ({ version, body }: StoredRecord) => `${version}:${body.slice(-16).join()}`;

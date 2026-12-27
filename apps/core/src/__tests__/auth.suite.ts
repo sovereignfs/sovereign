@@ -455,7 +455,8 @@ export function authSuite(createDatabase: () => Promise<TestDatabase>): void {
         [61 * 60 * 1000],
       );
       expect((await right(a, email)).status).toBe(200);
-    });
+      // Over forty passwords are hashed here, one after another, which takes about as long as the usual five seconds.
+    }, 30_000);
 
     it('keeps no address in the counter', async () => {
       const a = auth();

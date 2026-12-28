@@ -23,13 +23,13 @@ test fails when a published thing's version has none. Each publish workflow read
 
 Several things here have a version, each counted on its own; two of them being close in number means nothing.
 
-| What                                                                                                                      | Version in                                  | Tag             | Released as                                           | How it moves                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The platform**: what an instance runs                                                                                   | root `package.json`                         | `vX.Y.Z`        | the image, `ghcr.io/sovereignfs/sovereign:X.Y.Z`      | a minor per completed roadmap task, a patch for a fix between tasks; `1.0.0` marks the public release (AGENTS.md)                                                |
-| **Core's app**                                                                                                            | `apps/core/package.json`                    | none            | nothing on its own: it is inside the image            | semver by what changed in core; its `core-vX.Y.Z` commits record it. Which core an operator runs is the platform version.                                        |
-| **The toolkit**: `sv`, its image, `npm create @sovereignfs`                                                               | `tools/cli` and `tools/create`, one version | `cli-vX.Y.Z`    | `@sovereignfs/cli`, `@sovereignfs/create`, two images | semver by what changed for operators and for the apps the template makes                                                                                         |
-| **A published package**: `ui`, `sdk`, `manifest`, `config`, `storage`, `export`, `push`, `pwa`, `auth`, `records`, `look` | its own `package.json`                      | `<name>-vX.Y.Z` | `@sovereignfs/<name>` on npm                          | semver as a contract (AGENTS.md). `sdk` started at `2.0.0` after the legacy repository's `1.x`; `ui` has taken a minor for every feature since its first release |
-| **A private package**: `database`, `crypto`, `mailer`, …                                                                  | its own `package.json`                      | none            | nothing: bundled or used inside this repository       | semver by what changed, never published                                                                                                                          |
+| What                                                                                                                                | Version in                                  | Tag             | Released as                                           | How it moves                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The platform**: what an instance runs                                                                                             | root `package.json`                         | `vX.Y.Z`        | the image, `ghcr.io/sovereignfs/sovereign:X.Y.Z`      | a minor per completed roadmap task, a patch for a fix between tasks; `1.0.0` marks the public release (AGENTS.md)                                                |
+| **Core's app**                                                                                                                      | `apps/core/package.json`                    | none            | nothing on its own: it is inside the image            | semver by what changed in core; its `core-vX.Y.Z` commits record it. Which core an operator runs is the platform version.                                        |
+| **The toolkit**: `sv`, its image, `npm create @sovereignfs`                                                                         | `tools/cli` and `tools/create`, one version | `cli-vX.Y.Z`    | `@sovereignfs/cli`, `@sovereignfs/create`, two images | semver by what changed for operators and for the apps the template makes                                                                                         |
+| **A published package**: `ui`, `sdk`, `manifest`, `config`, `storage`, `export`, `push`, `pwa`, `auth`, `records`, `look`, `crypto` | its own `package.json`                      | `<name>-vX.Y.Z` | `@sovereignfs/<name>` on npm                          | semver as a contract (AGENTS.md). `sdk` started at `2.0.0` after the legacy repository's `1.x`; `ui` has taken a minor for every feature since its first release |
+| **A private package**: `database`, `mailer`, …                                                                                      | its own `package.json`                      | none            | nothing: bundled or used inside this repository       | semver by what changed, never published                                                                                                                          |
 
 A version is set on `develop` in the change that makes it, with its changelog section when it is published (below); it is
 released when a promotion titled with it under `Release` is merged, or its tag is pushed. Not every version is released: one can be
@@ -40,7 +40,7 @@ Three things are released from this repository: a package to npm, core's image t
 
 ## Packages
 
-Eleven packages are published to npm:
+Twelve packages are published to npm:
 
 | Package                 | What it is                                                                                                                       | Licence                                             |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -55,6 +55,7 @@ Eleven packages are published to npm:
 | `@sovereignfs/auth`     | The sign-in core and every app share: the better-auth preset, the session helpers, the pages' flows, core as a way in (RFC 0007) | MPL-2.0                                             |
 | `@sovereignfs/records`  | Records encrypted on the device, kept without a connection, synced through a server that cannot read them                        | MPL-2.0                                             |
 | `@sovereignfs/look`     | The look the encrypted apps share: a theme and the parts drawn with it                                                           | MPL-2.0 (icons from Lucide: ISC; the font: OFL-1.1) |
+| `@sovereignfs/crypto`   | End-to-end encryption: keys from a password, passkey or kit, handing an app its key, the vault that stores them locked           | MPL-2.0                                             |
 
 Every other package is `private` for now and is not published, **`@sovereignfs/bridge`
 included**: it is release-ready (licence, files, README) but marked `private`, so nothing can
@@ -132,8 +133,9 @@ package's `bin`, and `packages:check` holds it to a tool's rules (in `dist/`, in
 
 ### The sign-in package
 
-`@sovereignfs/auth` is published with the private packages it is built from (`@sovereignfs/crypto` and `@sovereignfs/database`)
-**bundled into it**, code and types, as the SDK is; they are its `devDependencies`. `@sovereignfs/config` and `@sovereignfs/sdk` are
+`@sovereignfs/auth` is published with two packages it is built from (`@sovereignfs/crypto` and `@sovereignfs/database`)
+**bundled into it**, code and types, as the SDK is; they are its `devDependencies`. `@sovereignfs/crypto` is published too, for
+a server that holds accounts; the two go on carrying their copy, so an app installs nothing more. `@sovereignfs/config` and `@sovereignfs/sdk` are
 published, and are its dependencies. better-auth and its passkey plugin are pinned to one exact version (auth.md §11), and the browser
 entries reach nothing of the server's (a test, and the built files' imports).
 
@@ -146,7 +148,7 @@ entries reach nothing of the server's (a test, and the built files' imports).
 
 Merging a promotion titled with the package's version under `Release` releases it, or pushing its tag does: `ui-vX.Y.Z` releases `@sovereignfs/ui`, `sdk-vX.Y.Z` releases
 `@sovereignfs/sdk`, `manifest-vX.Y.Z` releases `@sovereignfs/manifest`, `config-vX.Y.Z` releases `@sovereignfs/config`, and
-`storage-vX.Y.Z` releases `@sovereignfs/storage`, `export-vX.Y.Z` releases `@sovereignfs/export`, `push-vX.Y.Z` releases `@sovereignfs/push`, `pwa-vX.Y.Z` releases `@sovereignfs/pwa`, `auth-vX.Y.Z` releases `@sovereignfs/auth`, `records-vX.Y.Z` releases `@sovereignfs/records`, and `look-vX.Y.Z` releases `@sovereignfs/look`.
+`storage-vX.Y.Z` releases `@sovereignfs/storage`, `export-vX.Y.Z` releases `@sovereignfs/export`, `push-vX.Y.Z` releases `@sovereignfs/push`, `pwa-vX.Y.Z` releases `@sovereignfs/pwa`, `auth-vX.Y.Z` releases `@sovereignfs/auth`, `records-vX.Y.Z` releases `@sovereignfs/records`, `look-vX.Y.Z` releases `@sovereignfs/look`, and `crypto-vX.Y.Z` releases `@sovereignfs/crypto`.
 `.github/workflows/publish.yml` does the rest, and **publishes
 nothing unless every one of these holds**:
 

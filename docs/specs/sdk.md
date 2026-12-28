@@ -429,7 +429,9 @@ vault (core-app §5.3), made by the same routine in the browser, so a person's k
   apart from the app's own migrations (`migrate(db, vaultMigrations(db.family), { table: VAULT_MIGRATIONS_TABLE })`, or the app's
   own tool). It keeps a person's account keys, the account key wrapped for the password (or passphrase) and the kit, and their keys
   for the app, under the app's own `sub` for the person and its manifest `prefix` as the client id. It opens nothing. Passkeys that
-  unlock and escrow need core and are refused.
+  unlock are refused unless the app says which ones a person has now (`new AppVault(database, { passkeys })`); escrow needs core.
+  `vaultMigrations` has a second step, `0001_app_signer`, one empty column: an app that applies the SQL with a tool of its own adds
+  it before it runs the SDK release that has it.
 - **The vault id** (`await vault.vaultId()`) stands where core's instance id stands in the password derivation: 32 random bytes,
   made the first time and never again. It is refused, not remade, when accounts exist and it does not.
 - **`vaultRoute(vault, { origin })`** is the one route the page calls (`/auth/vault` unless moved): `GET` reads the person's
@@ -660,3 +662,4 @@ of its own; an app catalogue.
 | 2026-11-26 | §9.3: `unlock()` keeps the request's private key wrapped by a browser key, not as an X25519 WebCrypto key, which Safari and every iOS browser silently do not keep in IndexedDB.                                                                          |
 | 2026-12-18 | §11: the fake core releases an app key (`release`) and makes a person's keys anew (`resetKeys`).                                                                                                                                                          |
 | 2026-12-23 | §8, §9.10: direct sign-in (RFC 0014): specified, then built with the account's other forms and passkeys.                                                                                                                                                  |
+| 2026-12-28 | §9.5: an app's own vault takes passkeys where the app says which ones a person has, and has a second migration.                                                                                                                                           |

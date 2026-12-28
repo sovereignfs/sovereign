@@ -1,13 +1,24 @@
 # @sovereignfs/crypto
 
-Field encryption for Sovereign core and the apps beside it: the secrets an app stores in its
-database (an SMTP password, a TOTP secret) are encrypted with a key from the environment, with
-**AES-256-GCM** and a **key ring** that makes rotation a routine change. A second entry point,
-`@sovereignfs/crypto/web`, holds the keys of [RFC 0005](../../docs/rfcs/0005-end-to-end-encryption.md)
-for a browser (below, "In a browser"). Later releases add
-end-to-end encryption and the recovery kit to this package.
+Encryption for Sovereign's accounts and the apps that use them, by
+[RFC 0005](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0005-end-to-end-encryption.md).
 
-> Not yet published to npm. It is `private` until the first app outside this repository needs it.
+> **Nobody outside has reviewed or audited this yet.** Until that is done a stored format may still change, and a minor
+> version may break ([changelog](CHANGELOG.md)). Do not trust it with what must not be read.
+
+| Import   | Runs on | What                                                                                                 |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `/web`   | Browser | Keys from a password, a passkey or a recovery kit; opening them; an app's key handed over; documents |
+| `/vault` | Server  | The database side: the locked keys of an account, checked and stored, never opened                   |
+| `.`      | Server  | Field encryption: a server's own secrets, such as an SMTP password, under a key from the environment |
+
+**An app that signs people in through a server that holds accounts does not need this package:**
+[`@sovereignfs/sdk`](https://www.npmjs.com/package/@sovereignfs/sdk) has the app's side. This one is for the server that holds them, and its pages.
+
+## Field encryption: `@sovereignfs/crypto`
+
+The secrets an app stores in its database (an SMTP password, a TOTP secret) are encrypted with a key from the
+environment, with **AES-256-GCM** and a **key ring** that makes rotation a routine change.
 
 ```ts
 import { defineConfig } from '@sovereignfs/config';
@@ -79,8 +90,8 @@ and read beside this one. The key id and the context are both part of the authen
 ## In a browser: `@sovereignfs/crypto/web`
 
 What runs in a browser, and unchanged in Node, for encryption the server cannot read
-([core-app §5](../../docs/specs/core-app.md)). It imports nothing of Node, and a test holds it to
-that. So far it has the password derivation of RFC 0005 §1.1:
+([core-app §5](https://github.com/sovereignfs/sovereign/blob/main/docs/specs/core-app.md)). It imports nothing of Node, and a test holds it to
+that. It begins with the password derivation of RFC 0005 §1.1:
 
 ```ts
 import { derivePassword, deriveUnlockKey } from '@sovereignfs/crypto/web';
@@ -166,8 +177,8 @@ file's name and type.
 
 ### The vault and remembered keys
 
-`Vault` describes, as types, the records a vault holds; core's vault (task 16.6) and an app's own
-(`@sovereignfs/crypto/vault`, task 16.13) each store exactly those, in the same columns, so the
+`Vault` describes, as types, the records a vault holds; core's vault and an app's own
+(`@sovereignfs/crypto/vault`) each store exactly those, in the same columns, so the
 same records live in either (a test moves one's rows into the other and opens them). `rememberKey` is how an app's page notices a changed
 signing key: it remembers the first key it sees for a person, and calls a different one `changed`,
 storing nothing, until the person using the page accepts it.
@@ -177,6 +188,28 @@ password (or a passphrase, `derivePassphrase`, kept as the password's way in), a
 keep the key for the session, and open an app's key (`openAppKey`). Each host passes in the calls to
 its own server; core's pages and `localVault` in `@sovereignfs/sdk/keys` both use it.
 
+### The pages of whatever holds the account
+
+What core's pages do with keys is here, so that another server that holds accounts does the same with
+the same code. Core's own files pass in core's server actions and its instance id, and nothing more.
+
+- **`accountPages({ actions, store, instanceId })`** is what the forms call: after a password, a second
+  step or a passkey was accepted, around a change of password, for the recovery kit, for release, and at
+  signing out. None of it ever stops the form that called it.
+- **Key release** (RFC 0005 §4, steps 2 to 4): `readReleaseRequest` says what an address asks for,
+  `mayRelease` whether the app may be answered there, given the host's own record of the app, and
+  `releaseToApp` makes or opens the app key, seals it to the asking page and signs it. The app's half is
+  `openRelease`, which `@sovereignfs/sdk/keys` calls.
+- **Passkeys that unlock**: `prfExtension`, `prfOutput`, `prfEnabled` and `localPasskeyCeremony`.
+
+**Another id for a person in each app.** A host may know a person to each app by another id (OpenID
+Connect's pairwise subjects), so that two apps cannot tell that they know the same person. An account's
+one signing key would tell them. So `openApp`, and a release request's `knownAs`, take the person's id in
+that app: the app's records are bound to it, and signed with a signing key the account has for that app
+alone, made with the app key and kept beside it (`signer`). `knownAs` comes from the host's own server,
+never from an address. A host decides once: keys made one way are refused the other way, since falling
+back would show an app what it is not to know. Core gives every app the account's own id, and passes none.
+
 ## An app's own vault: `@sovereignfs/crypto/vault`
 
 Server-only. `AppVault` keeps the same records as core's vault on an app's own database, for an app
@@ -185,6 +218,15 @@ apart from the app's migrations (`VAULT_MIGRATIONS_TABLE`). It needs only `run` 
 which `@sovereignfs/database` has, so the SDK bundles it with no database driver. Its vault id is
 made once and refused, never remade, when accounts exist without it (`VaultIdLost`). The checks a
 vault makes before it stores anything (`checkRecord`, `checkWayIn`, …) are shared with core's.
+
+- **Passkeys**, for a host that has them: `new AppVault(db, { passkeys })`, where `passkeys(sub, on)`
+  answers the credential ids the account has now. A passkey's way in is kept only for one of those and
+  given back only while it is one, so a passkey removed by any route opens nothing. Without the option it
+  is refused, as before.
+- **Public keys**: `myKeys` and `personKeys` give a person's keys for an app as core's API does, by the same
+  `publicKeysOf`, with `knownAs` where the app knows the person by another id.
+- **Its second migration**, `0001_app_signer`, adds one empty column to `sv_key_apps`. A host that applies
+  the SQL with a tool of its own applies it before running this version.
 
 ### What "cannot be exported" means
 

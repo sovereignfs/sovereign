@@ -13,6 +13,7 @@ name: Publish
 #   auth-vX.Y.Z    -> @sovereignfs/auth
 #   records-vX.Y.Z -> @sovereignfs/records
 #   look-vX.Y.Z    -> @sovereignfs/look
+#   crypto-vX.Y.Z  -> @sovereignfs/crypto
 # Every other package is private and never published (@sovereignfs/bridge is private for now;
 # publishing it later means removing "private" and adding its tag and case here).
 # docs/releasing.md has the whole process.
@@ -38,6 +39,7 @@ on:
       - 'auth-v*.*.*'
       - 'records-v*.*.*'
       - 'look-v*.*.*'
+      - 'crypto-v*.*.*'
   workflow_call:
     inputs:
       tag:
@@ -127,6 +129,7 @@ jobs:
             auth-v*) dir=auth; prefix=auth-v ;;
             records-v*) dir=records; prefix=records-v ;;
             look-v*) dir=look; prefix=look-v ;;
+            crypto-v*) dir=crypto; prefix=crypto-v ;;
             *) echo "The tag $TAG is not a package release tag." >&2; exit 1 ;;
           esac
           expected="${TAG#"$prefix"}"

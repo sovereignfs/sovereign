@@ -30,6 +30,7 @@ describe('the publish workflow', () => {
     expect(published).toEqual([
       'auth',
       'config',
+      'crypto',
       'export',
       'look',
       'manifest',

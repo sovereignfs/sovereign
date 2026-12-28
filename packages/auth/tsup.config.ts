@@ -2,8 +2,8 @@ import { defineConfig } from 'tsup';
 
 /**
  * The entries the specification names (auth.md §2): the root, `/server`, `/next`, `/client`, `/core`, `/postgres`, `/database`, and the browser guard the server
- * entries resolve to in a page. `@sovereignfs/crypto` and `@sovereignfs/database` are private today, so they are bundled in, code and
- * types, and a published package needs neither; `@sovereignfs/config` and `@sovereignfs/sdk` are published, and are dependencies.
+ * entries resolve to in a page. `@sovereignfs/crypto` and `@sovereignfs/database` are bundled in, code and
+ * types, so an app needs neither; `@sovereignfs/config` and `@sovereignfs/sdk` are published, and are dependencies.
  */
 export default defineConfig({
   entry: {

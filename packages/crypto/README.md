@@ -1,13 +1,24 @@
 # @sovereignfs/crypto
 
-Field encryption for Sovereign core and the apps beside it: the secrets an app stores in its
-database (an SMTP password, a TOTP secret) are encrypted with a key from the environment, with
-**AES-256-GCM** and a **key ring** that makes rotation a routine change. A second entry point,
-`@sovereignfs/crypto/web`, holds the keys of [RFC 0005](../../docs/rfcs/0005-end-to-end-encryption.md)
-for a browser (below, "In a browser"). Later releases add
-end-to-end encryption and the recovery kit to this package.
+Encryption for Sovereign's accounts and the apps that use them, by
+[RFC 0005](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0005-end-to-end-encryption.md).
 
-> Not yet published to npm. It is `private` until the first app outside this repository needs it.
+> **Nobody outside has reviewed or audited this yet.** Until that is done a stored format may still change, and a minor
+> version may break ([changelog](CHANGELOG.md)). Do not trust it with what must not be read.
+
+| Import   | Runs on | What                                                                                                 |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `/web`   | Browser | Keys from a password, a passkey or a recovery kit; opening them; an app's key handed over; documents |
+| `/vault` | Server  | The database side: the locked keys of an account, checked and stored, never opened                   |
+| `.`      | Server  | Field encryption: a server's own secrets, such as an SMTP password, under a key from the environment |
+
+**An app that signs people in through a server that holds accounts does not need this package:**
+[`@sovereignfs/sdk`](https://www.npmjs.com/package/@sovereignfs/sdk) has the app's side. This one is for the server that holds them, and its pages.
+
+## Field encryption: `@sovereignfs/crypto`
+
+The secrets an app stores in its database (an SMTP password, a TOTP secret) are encrypted with a key from the
+environment, with **AES-256-GCM** and a **key ring** that makes rotation a routine change.
 
 ```ts
 import { defineConfig } from '@sovereignfs/config';
@@ -79,8 +90,8 @@ and read beside this one. The key id and the context are both part of the authen
 ## In a browser: `@sovereignfs/crypto/web`
 
 What runs in a browser, and unchanged in Node, for encryption the server cannot read
-([core-app §5](../../docs/specs/core-app.md)). It imports nothing of Node, and a test holds it to
-that. So far it has the password derivation of RFC 0005 §1.1:
+([core-app §5](https://github.com/sovereignfs/sovereign/blob/main/docs/specs/core-app.md)). It imports nothing of Node, and a test holds it to
+that. It begins with the password derivation of RFC 0005 §1.1:
 
 ```ts
 import { derivePassword, deriveUnlockKey } from '@sovereignfs/crypto/web';
@@ -166,8 +177,8 @@ file's name and type.
 
 ### The vault and remembered keys
 
-`Vault` describes, as types, the records a vault holds; core's vault (task 16.6) and an app's own
-(`@sovereignfs/crypto/vault`, task 16.13) each store exactly those, in the same columns, so the
+`Vault` describes, as types, the records a vault holds; core's vault and an app's own
+(`@sovereignfs/crypto/vault`) each store exactly those, in the same columns, so the
 same records live in either (a test moves one's rows into the other and opens them). `rememberKey` is how an app's page notices a changed
 signing key: it remembers the first key it sees for a person, and calls a different one `changed`,
 storing nothing, until the person using the page accepts it.

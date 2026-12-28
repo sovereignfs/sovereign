@@ -1,10 +1,18 @@
 {
   "name": "@sovereignfs/crypto",
   "version": "0.7.0",
-  "private": true,
-  "type": "module",
-  "description": "Encryption for Sovereign: field encryption on the server, the keys of RFC 0005 in a browser (`/web`), and the vault of an app with no core (`/vault`).",
+  "description": "Encryption that keeps what people write from the server: keys from a password, passkey or recovery kit, an app's key handed over, the vault that stores them locked, and field encryption for a server's own secrets.",
   "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sovereignfs/sovereign.git",
+    "directory": "packages/crypto"
+  },
+  "homepage": "https://github.com/sovereignfs/sovereign/tree/main/packages/crypto#readme",
+  "bugs": {
+    "url": "https://github.com/sovereignfs/sovereign/issues"
+  },
+  "type": "module",
   "sideEffects": false,
   "engines": {
     "node": ">=22.3"
@@ -26,8 +34,12 @@
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit && tsc --noEmit -p timing",

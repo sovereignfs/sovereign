@@ -1,6 +1,6 @@
 /**
  * Byte helpers for the device vault: no `Buffer`, no `node:` import, and nothing read from a browser global when the module is
- * imported. They mirror `@sovereignfs/crypto`'s (a private package a published one cannot depend on), so what is written here is
+ * imported. They mirror `@sovereignfs/crypto`'s (which would bring libsodium into an app that needs none of it), so what is written here is
  * what RFC 0005 §1.2 writes: one encoding for everything that is authenticated without being encrypted.
  */
 

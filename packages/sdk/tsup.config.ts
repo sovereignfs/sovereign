@@ -3,8 +3,8 @@ import { defineConfig, type Options } from 'tsup';
 /**
  * The entry points the specification names (sdk §12): the root, `/next`, `/testing`, `/keys` and `/local-vault` (the browser
  * entries) and `/vault` (an app's own vault, on its server). The browser guard is the root's `browser` condition.
- * `@sovereignfs/api-client`, `@sovereignfs/config` and `@sovereignfs/crypto` are private today, so they are bundled in and a
- * published package needs none of them; publishing them is a later decision.
+ * `@sovereignfs/api-client`, `@sovereignfs/config` and `@sovereignfs/crypto` are bundled in, so an app that
+ * installs the SDK needs none of them.
  *
  * `/local-vault` is built on its own: it alone loads the password derivation (Argon2id, libsodium's WebAssembly), and built with
  * the others it would share a chunk with `/keys` that names libsodium, since the crypto package is one barrel. Built apart, `/keys`

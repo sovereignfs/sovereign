@@ -138,7 +138,7 @@ recorded as an ADR in `docs/adrs/`. A documented "not now" is a valid outcome.
     minor; patches are hotfixes between tasks; a single jump to `1.0.0` marks
     public release.
   - **Internal packages and `apps/core`** follow normal semver independently.
-  - **The published packages, `@sovereignfs/ui`, `@sovereignfs/sdk`, `@sovereignfs/manifest`, `@sovereignfs/config`, `@sovereignfs/storage`, `@sovereignfs/export`, `@sovereignfs/push`, `@sovereignfs/pwa`, `@sovereignfs/auth`, `@sovereignfs/records` and `@sovereignfs/look`**,
+  - **The published packages, `@sovereignfs/ui`, `@sovereignfs/sdk`, `@sovereignfs/manifest`, `@sovereignfs/config`, `@sovereignfs/storage`, `@sovereignfs/export`, `@sovereignfs/push`, `@sovereignfs/pwa`, `@sovereignfs/auth`, `@sovereignfs/records`, `@sovereignfs/look` and `@sovereignfs/crypto`**,
     and the release-ready `@sovereignfs/bridge`, are contracts (`docs/releasing.md`; the rest
     are `private`): a patch never contains a breaking change; breaking
     needs at least a minor bump plus a migration note (`docs/upgrade.md`), and
@@ -443,7 +443,7 @@ packages/
   records/          records encrypted on the device, kept offline and synced — published
   look/             the look the encrypted apps share, instead of ui — published
   database/         sqld / PostgreSQL / SQLite file
-  crypto/           field encryption (later: end-to-end, recovery kit)
+  crypto/           end-to-end encryption, the vault of locked keys, field encryption
   mailer/           mail delivery
   api-client/       typed Core API client
   sdk/              how an app's server calls core — tokens, failure, version support

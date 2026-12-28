@@ -1,4 +1,4 @@
-import { isReleaseState, publicKeyFrom } from '@sovereignfs/crypto/web';
+import { mayRelease, readReleaseRequest } from '@sovereignfs/crypto/web';
 import type { Auth } from '../auth/auth';
 import { clientView, type ClientRow } from '../clients/registry';
 
@@ -15,34 +15,19 @@ export interface ReleaseTargetView {
   readonly state: string;
 }
 
-const one = (value: string | string[] | undefined): string | undefined =>
-  typeof value === 'string' && value.length > 0 && value.length <= 2048 ? value : undefined;
-
 export async function readReleaseTarget(
   auth: Pick<Auth, '$context'>,
   query: Record<string, string | string[] | undefined>,
 ): Promise<ReleaseTargetView | undefined> {
-  const clientId = one(query.client_id);
-  const returnTo = one(query.return_to);
-  const request = one(query.request);
-  const state = one(query.state);
-  if (!clientId || !returnTo || !request || !isReleaseState(state)) return undefined;
-  try {
-    publicKeyFrom(request);
-  } catch {
-    return undefined;
-  }
+  const asked = readReleaseRequest(query);
+  if (!asked) return undefined;
   const row = await (
     await auth.$context
   ).adapter.findOne<ClientRow>({
     model: 'oauthClient',
-    where: [{ field: 'clientId', value: clientId }],
+    where: [{ field: 'clientId', value: asked.clientId }],
   });
   if (!row) return undefined;
   const view = clientView(row);
-  // Exactly the registered address: the answer goes nowhere else, so an app gets its own key and no other.
-  if (!view.enabled || view.keyReturnUri === undefined || view.keyReturnUri !== returnTo) {
-    return undefined;
-  }
-  return { clientId, appName: view.name, returnTo, request, state };
+  return mayRelease(asked, view) ? { ...asked, appName: view.name } : undefined;
 }

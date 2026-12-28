@@ -5,6 +5,7 @@ import {
   openAccountSigningKey,
   publicKeyFrom,
   signAppKeys,
+  type WrappedPair,
 } from './identity.js';
 import { kitKey, readKit } from './kit.js';
 import type { KeyStore } from './keystore.js';
@@ -15,6 +16,7 @@ import {
   appKeyData,
   importWrappingKey,
   newKey,
+  RecordError,
   unwrapSecret,
   wrapSecret,
 } from './records.js';
@@ -393,24 +395,118 @@ export async function coverEscrowNow(actions: VaultActions, store: KeyStore): Pr
   }
 }
 
+/** A person's keys for one app, as a vault stores them: each record as JSON. */
+export interface StoredAppKeys {
+  clientId: string;
+  appKey: string;
+  identity: string;
+  signature: string;
+  /** The signing key the account has for this app alone, where the host gives each app its own. */
+  signer?: string | undefined;
+}
+
 /** The calls opening an app key needs besides unlocking's: the account's record for one app, read, and written once. */
 export interface AppKeyActions extends VaultActions {
-  readApp(
-    clientId: string,
-  ): Promise<
-    Result<{ clientId: string; appKey: string; identity: string; signature: string } | undefined>
-  >;
-  putApp(app: {
-    clientId: string;
-    appKey: string;
-    identity: string;
-    signature: string;
-  }): Promise<Result>;
+  readApp(clientId: string): Promise<Result<StoredAppKeys | undefined>>;
+  putApp(app: StoredAppKeys): Promise<Result>;
 }
 
 /** The call keeping the kit needs besides unlocking's: store the kit's way in and mark it kept, together. */
 export interface KitActions extends VaultActions {
   confirmKit(record: string): Promise<Result>;
+}
+
+/** An app's key, opened, and what the account signs with towards that app. The caller overwrites `appKey`. */
+export interface OpenedApp {
+  readonly appKey: Uint8Array;
+  /** Who the person is in this app. */
+  readonly sub: string;
+  readonly signingKey: WebKey;
+  readonly signingPublic: string;
+}
+
+/**
+ * Opens a person's keys for one app, or makes them the first time: the app key, its two key pairs, and the account's signature over their
+ * public halves.
+ *
+ * `knownAs` is the person's id in that app, for a host that gives each app another one (OpenID Connect's pairwise subjects). The app's
+ * records are then bound to that id, and signed with a signing key the account has for that app alone: the account's one signing key
+ * would be the same in every app, and two apps could tell by it that they know the same person. Without it, the app knows the person by
+ * the account's own `sub` and signing key. A host decides once: keys made one way are refused the other way.
+ */
+export async function openApp(
+  accountKey: Uint8Array,
+  account: {
+    readonly sub: string;
+    readonly signingPublic: string;
+    readonly signingPrivate: string;
+  },
+  clientId: string,
+  actions: Pick<AppKeyActions, 'readApp' | 'putApp'>,
+  knownAs?: string,
+): Promise<OpenedApp | undefined> {
+  const wrapping = await importWrappingKey(accountKey);
+  const sub = knownAs ?? account.sub;
+
+  const signerOf = async (
+    signer: WrappedPair | undefined,
+  ): Promise<{ signingKey: WebKey; signingPublic: string }> =>
+    signer
+      ? {
+          signingKey: await openAccountSigningKey(wrapping, signer.privateKey, sub, clientId),
+          signingPublic: signer.publicKey,
+        }
+      : {
+          signingKey: await openAccountSigningKey(
+            wrapping,
+            JSON.parse(account.signingPrivate),
+            account.sub,
+          ),
+          signingPublic: account.signingPublic,
+        };
+
+  const openStored = async (stored: StoredAppKeys): Promise<OpenedApp> => {
+    // Never the account's own key in place of the app's, nor the other way round: that would tell the app what it is not to know.
+    if ((stored.signer !== undefined) !== (knownAs !== undefined))
+      throw new RecordError('malformed');
+    const signer = await signerOf(
+      stored.signer === undefined ? undefined : (JSON.parse(stored.signer) as WrappedPair),
+    );
+    const appKey = await unwrapSecret(
+      wrapping,
+      JSON.parse(stored.appKey),
+      appKeyData(sub, clientId),
+    );
+    return { appKey, sub, ...signer };
+  };
+
+  const found = await actions.readApp(clientId);
+  if (!found.ok) return undefined;
+  if (found.value) return openStored(found.value);
+
+  // The person's first time in this app.
+  const appKey = newKey();
+  const record = await wrapSecret(wrapping, appKey, appKeyData(sub, clientId));
+  const identity = await createAppIdentity(await importWrappingKey(appKey), sub, clientId);
+  const own =
+    knownAs === undefined ? undefined : await createAccountSigningKey(wrapping, sub, clientId);
+  const signer = await signerOf(own);
+  const signature = await signAppKeys(signer.signingKey, sub, clientId, {
+    receive: publicKeyFrom(identity.receive.publicKey),
+    sign: publicKeyFrom(identity.sign.publicKey),
+  });
+  const put = await actions.putApp({
+    clientId,
+    appKey: JSON.stringify(record),
+    identity: JSON.stringify(identity),
+    signature,
+    ...(own ? { signer: JSON.stringify(own) } : {}),
+  });
+  if (put.ok) return { appKey, sub, ...signer };
+  appKey.fill(0);
+  // Made by another tab in the meantime: use that one.
+  const again = await actions.readApp(clientId);
+  return again.ok && again.value ? openStored(again.value) : undefined;
 }
 
 /** The app key's bytes, opened with the account key; made with the app's key pairs the first time. The caller overwrites them. */
@@ -421,34 +517,18 @@ export async function openAppKey(
   clientId: string,
   actions: AppKeyActions,
 ): Promise<Uint8Array | undefined> {
-  const wrapping = await importWrappingKey(accountKey);
+  // A key that is there opens by itself: it does not depend on the signing key, which is only needed to make one.
   const found = await actions.readApp(clientId);
   if (!found.ok) return undefined;
-  if (found.value) {
-    return unwrapSecret(wrapping, JSON.parse(found.value.appKey), appKeyData(sub, clientId));
+  if (found.value && found.value.signer === undefined) {
+    return unwrapSecret(
+      await importWrappingKey(accountKey),
+      JSON.parse(found.value.appKey),
+      appKeyData(sub, clientId),
+    );
   }
-  // The person's first time in this app: its key, its two key pairs, and the account's signature over their public halves.
-  const appKey = newKey();
-  const record = await wrapSecret(wrapping, appKey, appKeyData(sub, clientId));
-  const identity = await createAppIdentity(await importWrappingKey(appKey), sub, clientId);
-  const signing = await openAccountSigningKey(wrapping, JSON.parse(signingRecord), sub);
-  const signature = await signAppKeys(signing, sub, clientId, {
-    receive: publicKeyFrom(identity.receive.publicKey),
-    sign: publicKeyFrom(identity.sign.publicKey),
-  });
-  const put = await actions.putApp({
-    clientId,
-    appKey: JSON.stringify(record),
-    identity: JSON.stringify(identity),
-    signature,
-  });
-  if (put.ok) return appKey;
-  appKey.fill(0);
-  // Made by another tab in the meantime: use that one.
-  const again = await actions.readApp(clientId);
-  return again.ok && again.value
-    ? unwrapSecret(wrapping, JSON.parse(again.value.appKey), appKeyData(sub, clientId))
-    : undefined;
+  const account = { sub, signingPublic: '', signingPrivate: signingRecord };
+  return (await openApp(accountKey, account, clientId, actions))?.appKey;
 }
 
 /** Whether the person has still to keep their recovery kit: keys set up, kit not yet confirmed. */

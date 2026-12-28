@@ -279,6 +279,11 @@ Why it holds:
 - **A server that puts a key of its own in the answer** fails the signature, once the app's page has seen the person's signing key.
   On the very first release a lying server is not caught: that is within the promise made, and is where fingerprints would come in.
 
+**Another id in each app** (added 2026-12-28). A server that holds accounts may know a person to each app by another id. The account's
+one signing key would undo that, being the same in every app. There, the app's records and the release carry the person's id in that
+app, and both are signed with an Ed25519 key the account has for that app alone, wrapped by the account key with the client id in its
+associated data. What the app's page does is the same. Core gives every app one id, and nothing it stores or sends has changed.
+
 `@sovereignfs/sdk` does steps 1 and 5 and gives the app a route for `return_to`. An app with no core has no release: its page
 unlocks its own vault at its own sign-in.
 

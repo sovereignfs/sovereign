@@ -14,8 +14,12 @@ import {
   checkSignature,
   checkWayIn,
   VaultError,
+  type StoredWayIn,
 } from './checks.js';
+import { publicKeysOf, type MyKeys, type PersonKeys } from './public-keys.js';
 
+export { publicKeysOf } from './public-keys.js';
+export type { MyKeys, PersonKeys } from './public-keys.js';
 export {
   checkBase64Url32,
   checkClientId,
@@ -68,12 +72,27 @@ function tables(timestamp: 'integer' | 'bigint'): string {
  * so it goes when the session goes.
  */
 export function vaultMigrations(family: VaultDatabase['family']): VaultMigration[] {
-  return [{ name: '0000_vault', sql: tables(family === 'postgres' ? 'bigint' : 'integer') }];
+  return [
+    { name: '0000_vault', sql: tables(family === 'postgres' ? 'bigint' : 'integer') },
+    // The signing key an account has for one app alone (`openApp`'s `knownAs`). Empty where an app knows the account's own.
+    { name: '0001_app_signer', sql: 'ALTER TABLE sv_key_apps ADD COLUMN signer text' },
+  ];
 }
 
-/** The ways in an app's vault keeps: the password (or the passphrase, which is kept as one) and the kit. */
-export type AppVaultWay = 'password' | 'kit';
-const WAYS: ReadonlySet<AppVaultWay> = new Set<AppVaultWay>(['password', 'kit']);
+/**
+ * The ways in an app's vault keeps: the password (or the passphrase, which is kept as one) and the kit; and passkeys, for a host that says
+ * which ones an account has (`AppVaultOptions.passkeys`).
+ */
+export type AppVaultWay = 'password' | 'kit' | 'passkey';
+
+export interface AppVaultOptions {
+  /**
+   * The credential ids of the passkeys the account has now. With it, passkeys are kept as ways in, each only while the account has it:
+   * one removed by any route opens nothing afterwards. Without it a passkey's way in is refused.
+   */
+  readonly passkeys?: (sub: string, on: VaultExecutor) => Promise<readonly string[]>;
+  readonly now?: () => number;
+}
 
 /** An account's keys, in the shape the unlock routine reads (`VaultActions.read`). */
 export interface VaultAccountRow {
@@ -90,6 +109,8 @@ export interface VaultWayInRow {
   readonly id: string;
   /** The record, as JSON. */
   readonly record: string;
+  /** A passkey's salt. */
+  readonly prfSalt?: string | undefined;
 }
 
 export interface VaultAppRow {
@@ -97,6 +118,8 @@ export interface VaultAppRow {
   readonly appKey: string;
   readonly identity: string;
   readonly signature: string;
+  /** The signing key the account has for this app alone, as JSON, where each app is given its own. */
+  readonly signer?: string | undefined;
 }
 
 /** The vault id was made once and is gone, while accounts that were made with it are still there. */
@@ -131,10 +154,20 @@ export const newSessionSecret = (): string => randomBase64Url(32);
 export class AppVault {
   readonly #database: VaultDatabase;
   readonly #now: () => number;
+  readonly #passkeys: AppVaultOptions['passkeys'];
+  readonly #ways: ReadonlySet<AppVaultWay>;
 
-  constructor(database: VaultDatabase, now: () => number = Date.now) {
+  /** `options` may be the clock alone. */
+  constructor(database: VaultDatabase, options: AppVaultOptions | (() => number) = {}) {
+    const { passkeys, now = Date.now } = typeof options === 'function' ? { now: options } : options;
     this.#database = database;
     this.#now = now;
+    this.#passkeys = passkeys;
+    this.#ways = new Set<AppVaultWay>([
+      'password',
+      'kit',
+      ...(passkeys ? ['passkey' as const] : []),
+    ]);
   }
 
   /**
@@ -170,16 +203,20 @@ export class AppVault {
         [sub],
       )
     ).rows[0];
+    const passkeys = new Set(await this.#passkeys?.(sub, this.#database));
     const waysIn = (
       await this.#database.run(
-        'select way, wrap_id, record from sv_key_wraps where user_id = ? order by created_at, wrap_id',
+        'select way, wrap_id, record, prf_salt from sv_key_wraps where user_id = ? order by created_at, wrap_id',
         [sub],
       )
-    ).rows.map((wrap) => ({
-      way: String(wrap.way) as AppVaultWay,
-      id: String(wrap.wrap_id),
-      record: String(wrap.record),
-    }));
+    ).rows
+      .map((wrap) => ({
+        way: String(wrap.way) as AppVaultWay,
+        id: String(wrap.wrap_id),
+        record: String(wrap.record),
+        ...(wrap.prf_salt ? { prfSalt: String(wrap.prf_salt) } : {}),
+      }))
+      .filter((wayIn) => wayIn.way !== 'passkey' || passkeys.has(wayIn.id));
     if (!row) return { sub, waysIn };
     return {
       sub,
@@ -198,15 +235,15 @@ export class AppVault {
   async setUp(
     sub: string,
     account: Omit<VaultAccountRow, 'kitConfirmed'>,
-    waysIn: readonly { way: string; id: string; record: string }[],
+    waysIn: readonly StoredWayIn[],
   ): Promise<void> {
     if (account.suite !== 1)
       throw new VaultError('invalid', 'That suite is not one this vault keeps.');
     checkBase64Url32(account.unlockSalt, 'The unlock salt');
     checkBase64Url32(account.signingPublic, 'The signing key');
     checkRecord(account.signingPrivate, 'The signing key');
-    const checked = waysIn.map((wayIn) => checkWayIn(wayIn, WAYS));
-    if (!checked.some((wayIn) => wayIn.way === 'password')) {
+    const checked = waysIn.map((wayIn) => checkWayIn(wayIn, this.#ways));
+    if (!checked.some((wayIn) => wayIn.way === 'password' || wayIn.way === 'passkey')) {
       throw new VaultError('invalid', 'An account is set up with a way in.');
     }
     const now = this.#now();
@@ -224,15 +261,19 @@ export class AppVault {
           now,
         ],
       );
-      for (const wayIn of checked) await this.#insertWay(tx, sub, wayIn, now);
+      for (const wayIn of checked) {
+        await this.#requirePasskey(tx, sub, wayIn);
+        await this.#insertWay(tx, sub, wayIn, now);
+      }
     });
   }
 
   /** Adds or replaces one way in. The person must be set up. */
-  async putWayIn(sub: string, wayIn: { way: string; id: string; record: string }): Promise<void> {
-    const checked = checkWayIn(wayIn, WAYS);
+  async putWayIn(sub: string, wayIn: StoredWayIn): Promise<void> {
+    const checked = checkWayIn(wayIn, this.#ways);
     await this.#database.transaction(async (tx) => {
       await this.#requireAccount(tx, sub);
+      await this.#requirePasskey(tx, sub, checked);
       await tx.run('delete from sv_key_wraps where user_id = ? and way = ? and wrap_id = ?', [
         sub,
         checked.way,
@@ -253,7 +294,7 @@ export class AppVault {
 
   /** Stores the kit's way in and marks the kit kept, together. A kit kept again replaces the one before. */
   async confirmKit(sub: string, record: string): Promise<void> {
-    const wayIn = checkWayIn({ way: 'kit', id: '', record }, WAYS);
+    const wayIn = checkWayIn({ way: 'kit', id: '', record }, this.#ways);
     await this.#database.transaction(async (tx) => {
       await this.#requireAccount(tx, sub);
       await tx.run("delete from sv_key_wraps where user_id = ? and way = 'kit'", [sub]);
@@ -266,7 +307,7 @@ export class AppVault {
   async app(sub: string, clientId: string): Promise<VaultAppRow | undefined> {
     const row = (
       await this.#database.run(
-        'select client_id, app_key, identity, signature from sv_key_apps where user_id = ? and client_id = ?',
+        'select client_id, app_key, identity, signature, signer from sv_key_apps where user_id = ? and client_id = ?',
         [sub, clientId],
       )
     ).rows[0];
@@ -276,8 +317,32 @@ export class AppVault {
           appKey: String(row.app_key),
           identity: String(row.identity),
           signature: String(row.signature),
+          ...(row.signer ? { signer: String(row.signer) } : {}),
         }
       : undefined;
+  }
+
+  /**
+   * The person's own keys for an app, with the private halves wrapped by the app key, or `undefined` before they are made. `knownAs` is
+   * their id in that app where it is another one (`openApp`). The app key itself is not among them: it is the app's page's alone.
+   */
+  async myKeys(sub: string, clientId: string, knownAs = sub): Promise<MyKeys | undefined> {
+    const app = await this.app(sub, clientId);
+    if (!app) return undefined;
+    const row = (
+      await this.#database.run('select signing_public from sv_key_accounts where user_id = ?', [
+        sub,
+      ])
+    ).rows[0];
+    return row ? publicKeysOf(knownAs, app, String(row.signing_public)) : undefined;
+  }
+
+  /** What another person in the app may have of them: their public keys for it, and nothing wrapped. */
+  async personKeys(sub: string, clientId: string, knownAs = sub): Promise<PersonKeys | undefined> {
+    const mine = await this.myKeys(sub, clientId, knownAs);
+    if (!mine) return undefined;
+    const { wrapped: _wrapped, ...person } = mine;
+    return person;
   }
 
   /** Stores the person's keys for an app, the first time. Refused when they exist. */
@@ -286,6 +351,7 @@ export class AppVault {
     checkRecord(app.appKey, 'The app key');
     checkRecord(app.identity, 'The app keys');
     checkSignature(app.signature);
+    if (app.signer !== undefined) checkRecord(app.signer, 'The signing key');
     await this.#database.transaction(async (tx) => {
       await this.#requireAccount(tx, sub);
       const found = await tx.run('select 1 from sv_key_apps where user_id = ? and client_id = ?', [
@@ -295,8 +361,16 @@ export class AppVault {
       if (found.rows.length > 0)
         throw new VaultError('exists', 'The keys for this app exist already.');
       await tx.run(
-        'insert into sv_key_apps (user_id, client_id, app_key, identity, signature, created_at) values (?, ?, ?, ?, ?, ?)',
-        [sub, app.clientId, app.appKey, app.identity, app.signature, this.#now()],
+        'insert into sv_key_apps (user_id, client_id, app_key, identity, signature, signer, created_at) values (?, ?, ?, ?, ?, ?, ?)',
+        [
+          sub,
+          app.clientId,
+          app.appKey,
+          app.identity,
+          app.signature,
+          app.signer ?? null,
+          this.#now(),
+        ],
       );
     });
   }
@@ -321,20 +395,22 @@ export class AppVault {
     return row ? String(row.value) : undefined;
   }
 
+  /** A passkey's way in names one of the account's passkeys. */
+  async #requirePasskey(tx: VaultExecutor, sub: string, wayIn: StoredWayIn): Promise<void> {
+    if (wayIn.way !== 'passkey') return;
+    if (!(await this.#passkeys?.(sub, tx))?.includes(wayIn.id))
+      throw new VaultError('invalid', 'That is not one of your passkeys.');
+  }
+
   async #requireAccount(tx: VaultExecutor, sub: string): Promise<void> {
     const found = await tx.run('select 1 from sv_key_accounts where user_id = ?', [sub]);
     if (found.rows.length === 0) throw new VaultError('not-set-up', 'These keys are not set up.');
   }
 
-  async #insertWay(
-    tx: VaultExecutor,
-    sub: string,
-    wayIn: { way: string; id: string; record: string },
-    now: number,
-  ): Promise<void> {
+  async #insertWay(tx: VaultExecutor, sub: string, wayIn: StoredWayIn, now: number): Promise<void> {
     await tx.run(
       'insert into sv_key_wraps (user_id, way, wrap_id, record, prf_salt, created_at) values (?, ?, ?, ?, ?, ?)',
-      [sub, wayIn.way, wayIn.id, wayIn.record, null, now],
+      [sub, wayIn.way, wayIn.id, wayIn.record, wayIn.prfSalt ?? null, now],
     );
   }
 }

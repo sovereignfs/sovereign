@@ -91,7 +91,7 @@ export function appVaultSuite(createDatabase: () => Promise<TestDatabase>): void
       const again = await migrate(db, vaultMigrations(db.family), {
         table: VAULT_MIGRATIONS_TABLE,
       });
-      expect(again).toEqual({ applied: [], alreadyApplied: ['0000_vault'] });
+      expect(again).toEqual({ applied: [], alreadyApplied: ['0000_vault', '0001_app_signer'] });
       const app = await migrate(db, [
         { name: '0000_notes', sql: 'create table notes (id text primary key)' },
       ]);
@@ -194,6 +194,82 @@ export function appVaultSuite(createDatabase: () => Promise<TestDatabase>): void
       await expect(vault.putApp('p', app)).rejects.toMatchObject({ code: 'exists' });
       expect(await vault.app('p', 'notes')).toEqual(app);
       expect(await vault.app('q', 'notes')).toBeUndefined();
+    });
+
+    it('takes what an earlier version stored, and keeps a signing key of the app’s own beside it', async () => {
+      const vault = new AppVault(db);
+      await vault.setUp('p', ACCOUNT, [{ way: 'password', id: 'a', record: wrap('pw') }]);
+      const app = { appKey: wrap('ak'), identity: wrap('id'), signature: SIGNATURE };
+      await db.run(
+        'insert into sv_key_apps (user_id, client_id, app_key, identity, signature, created_at) values (?, ?, ?, ?, ?, 1)',
+        ['p', 'old', app.appKey, app.identity, app.signature],
+      );
+      expect(await vault.app('p', 'old')).toEqual({ clientId: 'old', ...app });
+      const own = { clientId: 'new', ...app, signer: wrap('signer') };
+      await vault.putApp('p', own);
+      expect(await vault.app('p', 'new')).toEqual(own);
+      await expect(
+        vault.putApp('p', { ...own, clientId: 'bad', signer: 'no record' }),
+      ).rejects.toMatchObject({ code: 'invalid' });
+    });
+
+    it('gives a person’s public keys for an app, by the id and the signing key that app knows', async () => {
+      const vault = new AppVault(db);
+      await vault.setUp('p', ACCOUNT, [{ way: 'password', id: 'a', record: wrap('pw') }]);
+      const pair = (byte: number, tag: string) => ({
+        publicKey: B64(byte),
+        privateKey: { suite: 1, nonce: tag, ciphertext: tag },
+      });
+      const app = {
+        appKey: wrap('APP-KEY'),
+        identity: JSON.stringify({ receive: pair(3, 'r'), sign: pair(4, 's') }),
+        signature: SIGNATURE,
+      };
+      await vault.putApp('p', { clientId: 'notes', ...app });
+      await vault.putApp('p', {
+        clientId: 'mail',
+        ...app,
+        signer: JSON.stringify(pair(5, 'SIGNER')),
+      });
+      expect(await vault.personKeys('p', 'notes')).toEqual({
+        sub: 'p',
+        receivingKey: B64(3),
+        signingKey: B64(4),
+        signature: SIGNATURE,
+        accountSigningKey: B64(2),
+      });
+      const mail = defined(await vault.myKeys('p', 'mail', 'm-12'));
+      expect(mail).toMatchObject({ sub: 'm-12', accountSigningKey: B64(5) });
+      expect(mail.wrapped).toEqual({
+        receive: pair(3, 'r').privateKey,
+        sign: pair(4, 's').privateKey,
+      });
+      expect(JSON.stringify(mail)).not.toMatch(/APP-KEY|SIGNER/);
+      expect(await vault.personKeys('p', 'files')).toBeUndefined();
+      expect(await vault.personKeys('q', 'notes')).toBeUndefined();
+    });
+
+    it('keeps a passkey’s way in only where the host knows passkeys, and only while the account has it', async () => {
+      const passkey = { way: 'passkey', id: 'cred-1', record: wrap('pk'), prfSalt: B64(6) };
+      const plain = new AppVault(db);
+      await plain.setUp('p', ACCOUNT, [{ way: 'password', id: 'a', record: wrap('pw') }]);
+      await expect(plain.putWayIn('p', passkey)).rejects.toMatchObject({ code: 'invalid' });
+
+      const has = new Map([['p', ['cred-1']]]);
+      const vault = new AppVault(db, { passkeys: async (sub) => has.get(sub) ?? [] });
+      await vault.putWayIn('p', passkey);
+      expect((await vault.read('p')).waysIn).toContainEqual(passkey);
+      await expect(vault.putWayIn('p', { ...passkey, id: 'cred-2' })).rejects.toMatchObject({
+        code: 'invalid',
+      });
+      await expect(
+        vault.putWayIn('p', { way: 'passkey', id: 'cred-1', record: wrap('pk') }),
+      ).rejects.toMatchObject({ code: 'invalid' });
+      await expect(vault.setUp('q', ACCOUNT, [passkey])).rejects.toMatchObject({ code: 'invalid' });
+      expect(await vault.read('q')).toEqual({ sub: 'q', waysIn: [] });
+      has.set('p', []);
+      expect((await vault.read('p')).waysIn.map((each) => each.way)).toEqual(['password']);
+      expect((await plain.read('p')).waysIn.map((each) => each.way)).toEqual(['password']);
     });
 
     it('goes whole, on the caller’s transaction, and a rolled-back one keeps everything', async () => {

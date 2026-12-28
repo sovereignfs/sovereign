@@ -84,6 +84,11 @@ export {
   STATE_BYTES,
 } from './release.js';
 export type { ReleaseAnswer, ReleaseRefusal, ReleaseTarget } from './release.js';
+export { accountPages } from './account-pages.js';
+export type { AccountPagesOptions } from './account-pages.js';
+export { mayRelease, readReleaseRequest, releaseToApp } from './hand-over.js';
+export type { ReleaseActions, Released, ReleaseRequest } from './hand-over.js';
+export { localPasskeyCeremony, prfEnabled, prfExtension, prfOutput } from './passkey-page.js';
 export { escrowKeyId, formatEscrowKey, looksLikeEscrowKey, parseEscrowKey } from './escrow.js';
 export type { EscrowKey } from './escrow.js';
 export {
@@ -95,6 +100,7 @@ export {
   keepKit,
   keptAccountKey,
   kitPending,
+  openApp,
   openAppKey,
   prepareNewPassword,
   unlockWithKit,
@@ -105,7 +111,9 @@ export type {
   AppKeyActions,
   DerivePassphraseInput,
   KitActions,
+  OpenedApp,
   PreparedChange,
+  StoredAppKeys,
   Unlocked,
   VaultActions,
 } from './unlock.js';

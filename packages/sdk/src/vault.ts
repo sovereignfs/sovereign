@@ -37,9 +37,12 @@ export type VaultChange =
         signingPublic: string;
         signingPrivate: string;
       };
-      readonly waysIn: readonly { way: string; id: string; record: string }[];
+      readonly waysIn: readonly { way: string; id: string; record: string; prfSalt?: string }[];
     }
-  | { readonly op: 'put-way-in'; readonly wayIn: { way: string; id: string; record: string } }
+  | {
+      readonly op: 'put-way-in';
+      readonly wayIn: { way: string; id: string; record: string; prfSalt?: string };
+    }
   | { readonly op: 'remove-way-in'; readonly way: 'password'; readonly id: string }
   | { readonly op: 'confirm-kit'; readonly record: string }
   | { readonly op: 'put-app'; readonly app: VaultAppRow };

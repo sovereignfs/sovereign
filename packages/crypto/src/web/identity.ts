@@ -85,18 +85,30 @@ const importPublic = (algorithm: Algorithm, bytes: Uint8Array) =>
 
 // The account's signing key.
 
-const accountSigningData = (sub: string) => encodeFields(LABEL.accountSigning, sub);
+/** One field more for a signing key that is one app's alone: `encodeFields` carries lengths, so neither reads as the other. */
+const accountSigningData = (sub: string, clientId?: string) =>
+  clientId === undefined
+    ? encodeFields(LABEL.accountSigning, sub)
+    : encodeFields(LABEL.accountSigning, sub, clientId);
 
-/** A new signing key for the account, its private half wrapped by the account key. */
-export const createAccountSigningKey = (accountKey: WebKey, sub: string): Promise<WrappedPair> =>
-  makeWrappedPair('Ed25519', accountKey, accountSigningData(sub));
+/**
+ * A new signing key for the account, its private half wrapped by the account key. With `clientId` it is the one the account has for that
+ * app alone, and `sub` is the person's id in that app.
+ */
+export const createAccountSigningKey = (
+  accountKey: WebKey,
+  sub: string,
+  clientId?: string,
+): Promise<WrappedPair> =>
+  makeWrappedPair('Ed25519', accountKey, accountSigningData(sub, clientId));
 
-/** The account's signing key, opened for signing. */
+/** The account's signing key, opened for signing: with `clientId`, the one it has for that app alone. */
 export const openAccountSigningKey = (
   accountKey: WebKey,
   record: unknown,
   sub: string,
-): Promise<WebKey> => openPrivate('Ed25519', accountKey, record, accountSigningData(sub));
+  clientId?: string,
+): Promise<WebKey> => openPrivate('Ed25519', accountKey, record, accountSigningData(sub, clientId));
 
 // An app's key pairs.
 

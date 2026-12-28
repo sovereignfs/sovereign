@@ -177,6 +177,28 @@ password (or a passphrase, `derivePassphrase`, kept as the password's way in), a
 keep the key for the session, and open an app's key (`openAppKey`). Each host passes in the calls to
 its own server; core's pages and `localVault` in `@sovereignfs/sdk/keys` both use it.
 
+### The pages of whatever holds the account
+
+What core's pages do with keys is here, so that another server that holds accounts does the same with
+the same code. Core's own files pass in core's server actions and its instance id, and nothing more.
+
+- **`accountPages({ actions, store, instanceId })`** is what the forms call: after a password, a second
+  step or a passkey was accepted, around a change of password, for the recovery kit, for release, and at
+  signing out. None of it ever stops the form that called it.
+- **Key release** (RFC 0005 §4, steps 2 to 4): `readReleaseRequest` says what an address asks for,
+  `mayRelease` whether the app may be answered there, given the host's own record of the app, and
+  `releaseToApp` makes or opens the app key, seals it to the asking page and signs it. The app's half is
+  `openRelease`, which `@sovereignfs/sdk/keys` calls.
+- **Passkeys that unlock**: `prfExtension`, `prfOutput`, `prfEnabled` and `localPasskeyCeremony`.
+
+**Another id for a person in each app.** A host may know a person to each app by another id (OpenID
+Connect's pairwise subjects), so that two apps cannot tell that they know the same person. An account's
+one signing key would tell them. So `openApp`, and a release request's `knownAs`, take the person's id in
+that app: the app's records are bound to it, and signed with a signing key the account has for that app
+alone, made with the app key and kept beside it (`signer`). `knownAs` comes from the host's own server,
+never from an address. A host decides once: keys made one way are refused the other way, since falling
+back would show an app what it is not to know. Core gives every app the account's own id, and passes none.
+
 ## An app's own vault: `@sovereignfs/crypto/vault`
 
 Server-only. `AppVault` keeps the same records as core's vault on an app's own database, for an app
@@ -185,6 +207,15 @@ apart from the app's migrations (`VAULT_MIGRATIONS_TABLE`). It needs only `run` 
 which `@sovereignfs/database` has, so the SDK bundles it with no database driver. Its vault id is
 made once and refused, never remade, when accounts exist without it (`VaultIdLost`). The checks a
 vault makes before it stores anything (`checkRecord`, `checkWayIn`, …) are shared with core's.
+
+- **Passkeys**, for a host that has them: `new AppVault(db, { passkeys })`, where `passkeys(sub, on)`
+  answers the credential ids the account has now. A passkey's way in is kept only for one of those and
+  given back only while it is one, so a passkey removed by any route opens nothing. Without the option it
+  is refused, as before.
+- **Public keys**: `myKeys` and `personKeys` give a person's keys for an app as core's API does, by the same
+  `publicKeysOf`, with `knownAs` where the app knows the person by another id.
+- **Its second migration**, `0001_app_signer`, adds one empty column to `sv_key_apps`. A host that applies
+  the SQL with a tool of its own applies it before running this version.
 
 ### What "cannot be exported" means
 

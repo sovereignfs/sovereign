@@ -1,3 +1,4 @@
+import { publicKeysOf, type MyKeys, type PersonKeys } from '@sovereignfs/crypto/vault';
 import type { Database } from '@sovereignfs/database';
 import { ApiError } from '../api/errors';
 import { countCall } from '../api/rate-limit';
@@ -33,21 +34,7 @@ export async function keysGuard(request: Request): Promise<Principal> {
   return principal;
 }
 
-type WrapRecord = { suite: 1; nonce: string; ciphertext: string };
-type Identity = {
-  receive: { publicKey: string; privateKey: WrapRecord };
-  sign: { publicKey: string; privateKey: WrapRecord };
-};
-
-export interface PersonKeys {
-  sub: string;
-  receivingKey: string;
-  signingKey: string;
-  signature: string;
-  accountSigningKey: string;
-}
-
-export type MyKeys = PersonKeys & { wrapped: { receive: WrapRecord; sign: WrapRecord } };
+export type { MyKeys, PersonKeys };
 
 const notOpened = () =>
   new ApiError(
@@ -56,18 +43,11 @@ const notOpened = () =>
     'That person has not opened this app, so they have no keys for it.',
   );
 
-/** A wrap record as the contract has it, and nothing else of what was stored. */
-const record = (value: WrapRecord): WrapRecord => ({
-  suite: 1,
-  nonce: String(value.nonce),
-  ciphertext: String(value.ciphertext),
-});
-
 async function keysOf(
   database: Database,
   sub: string,
   clientId: string,
-): Promise<{ person: PersonKeys; identity: Identity } | undefined> {
+): Promise<MyKeys | undefined> {
   const row = (
     await database.run(
       `select a.identity, a.signature, k.signing_public from key_apps a
@@ -77,18 +57,13 @@ async function keysOf(
       [sub, clientId],
     )
   ).rows[0];
-  if (!row) return undefined;
-  const identity = JSON.parse(String(row.identity)) as Identity;
-  return {
-    identity,
-    person: {
-      sub,
-      receivingKey: identity.receive.publicKey,
-      signingKey: identity.sign.publicKey,
-      signature: String(row.signature),
-      accountSigningKey: String(row.signing_public),
-    },
-  };
+  return row
+    ? publicKeysOf(
+        sub,
+        { identity: String(row.identity), signature: String(row.signature) },
+        String(row.signing_public),
+      )
+    : undefined;
 }
 
 /** Another person's public keys for the caller's app, or `404`: no such person, deactivated, or not opened the app. */
@@ -99,18 +74,13 @@ export async function personKeys(
 ): Promise<PersonKeys> {
   const found = await keysOf(database, sub, clientId);
   if (!found) throw notOpened();
-  return found.person;
+  const { wrapped: _wrapped, ...person } = found;
+  return person;
 }
 
 /** The caller's own keys for their app, with the private halves wrapped by the app key, or `404` before they have opened it. */
 export async function myKeys(database: Database, sub: string, clientId: string): Promise<MyKeys> {
   const found = await keysOf(database, sub, clientId);
   if (!found) throw notOpened();
-  return {
-    ...found.person,
-    wrapped: {
-      receive: record(found.identity.receive.privateKey),
-      sign: record(found.identity.sign.privateKey),
-    },
-  };
+  return found;
 }

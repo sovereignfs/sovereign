@@ -4,6 +4,30 @@ What changed in each version of what makes an app installable, newest first, in 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is written in
 the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.5.0] - 2026-12-31
+
+For an app that has no design system, or a worker of its own
+([RFC 0009](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0009-web-push.md) amendment 1).
+
+### Added
+
+- `@sovereignfs/pwa/push`, a new entry with the page's side of Web Push alone: `usePush`, `turnOnPush`, `turnOffPush`, `pushState`,
+  `pushAvailability`, `PUSH_ROUTE` and `PushError`. It needs React and nothing else. `@sovereignfs/pwa/client` has them as before.
+- `renewPush`, there and in `./client`: gives the app this device's subscription again when it starts, for an app whose devices belong to
+  a session. It asks the person nothing and turns nothing on that was off.
+- `pushWorkerSource(push)`: the worker's `push` and `notificationclick` handlers alone, as text to add to a worker of the app's own.
+  `serviceWorkerSource({ push })` ends with the same text, and is as it was.
+
+### Changed
+
+- The `@sovereignfs/ui` peer is optional: only `@sovereignfs/pwa/client` needs it.
+- `turnOffPush` no longer waits up to four seconds where the page has no worker.
+
+### Fixed
+
+- `pushState` and `turnOffPush` ask the browser's push service nothing before the person has allowed notifications. A browser without
+  one, such as Playwright's WebKit, lost the page. What they answer is the same, since there is no subscription without that permission.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added

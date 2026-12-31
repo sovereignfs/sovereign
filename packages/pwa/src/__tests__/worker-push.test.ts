@@ -1,18 +1,22 @@
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { serviceWorkerSource, type WorkerPushOptions } from '../worker';
+import { pushWorkerSource, serviceWorkerSource, type WorkerPushOptions } from '../worker';
 
 /** The worker's push handlers, tested as the text a browser is sent, with a stand-in for a worker's events, notifications and windows. */
 const ORIGIN = 'https://tasks.example.org';
 type Handler = (event: unknown) => void;
 type Page = { url: string; focus: () => Promise<Page>; navigate: (url: string) => Promise<Page> };
 
-function boot(push: WorkerPushOptions | undefined, pages: Page[] = []) {
+function boot(
+  push: WorkerPushOptions | undefined,
+  pages: Page[] = [],
+  source = serviceWorkerSource({ version: 'build-1', ...(push && { push }) }),
+) {
   const handlers = new Map<string, Handler>();
   const shown: { title: string; options: Record<string, unknown> }[] = [];
   const opened: string[] = [];
   const storage = { put: vi.fn(), open: vi.fn() };
-  vm.runInNewContext(serviceWorkerSource({ version: 'build-1', ...(push && { push }) }), {
+  vm.runInNewContext(source, {
     self: {
       location: { origin: ORIGIN },
       addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
@@ -208,5 +212,36 @@ describe('the worker with push', () => {
     expect(() => serviceWorkerSource({ version: 'b', push: { ...PUSH, name: ' ' } })).toThrow(
       TypeError,
     );
+  });
+});
+
+describe("the push part alone, for an app's own worker", () => {
+  const own = `'use strict';
+self.addEventListener('install', function () {});
+`;
+
+  it('adds the two handlers to a worker the package did not write, and no other', async () => {
+    const worker = boot(PUSH, [], own + pushWorkerSource(PUSH));
+    expect([...worker.handlers.keys()].sort()).toEqual(['install', 'notificationclick', 'push']);
+    expect(await deliver(worker, { title: 'A card is due', path: '/cards/7' })).toMatchObject({
+      title: 'A card is due',
+      options: { icon: PUSH.icon, data: { path: '/cards/7' } },
+    });
+    await click(worker, { path: '/cards/7' });
+    expect(worker.opened).toEqual([`${ORIGIN}/cards/7`]);
+  });
+
+  it("is what the package's own worker has, letter for letter", () => {
+    const without = serviceWorkerSource({ version: 'b' });
+    expect(serviceWorkerSource({ version: 'b', push: PUSH })).toBe(
+      without + pushWorkerSource(PUSH),
+    );
+  });
+
+  it('refuses what the whole worker refuses', () => {
+    expect(() => pushWorkerSource({ ...PUSH, icon: 'https://cdn.example/i.png' })).toThrow(
+      TypeError,
+    );
+    expect(() => pushWorkerSource({ ...PUSH, name: ' ' })).toThrow(TypeError);
   });
 });

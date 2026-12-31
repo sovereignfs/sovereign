@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { checkMessage, type PushMessage } from './message.js';
-import { sendPush, type SendOutcome } from './send.js';
+import { sendPush, type SendOutcome, type SendPushOptions } from './send.js';
 import type { PushSettings } from './settings.js';
 import type { ClaimedPush, PushStore, QueuedPush } from './store.js';
 
@@ -54,10 +54,11 @@ export interface RunPushOutboxOptions {
   readonly now: number;
   readonly batch?: number;
   readonly leaseMs?: number;
-  /** As for {@link sendPush}. */
+  /** As for {@link sendPush}. One for the whole outbox: a push service sees it, and could tell an app's kinds of push apart by it. */
+  readonly urgency?: SendPushOptions['urgency'];
   readonly hosts?: readonly string[];
   readonly timeoutMs?: number;
-  readonly fetch?: typeof fetch;
+  readonly fetch?: typeof fetch | undefined;
 }
 
 /** What a pass did, in counts only. */
@@ -91,6 +92,7 @@ export async function runPushOutbox(options: RunPushOutboxOptions): Promise<Outb
         settings,
         now,
         ttlSeconds: Math.max(1, Math.floor((row.expiresAt - now) / 1000)),
+        ...(options.urgency && { urgency: options.urgency }),
         ...(options.hosts && { hosts: options.hosts }),
         ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
         ...(options.fetch && { fetch: options.fetch }),

@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/push",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Web Push for a Sovereign app's server: its key, encryption and signing with no dependency, a store the app gives, an outbox and the subscription route.",
   "license": "MPL-2.0",
   "repository": {
@@ -28,6 +28,11 @@
       "browser": "./dist/browser.js",
       "default": "./dist/index.js"
     },
+    "./sql-store": {
+      "types": "./dist/sql-store.d.ts",
+      "browser": "./dist/browser.js",
+      "default": "./dist/sql-store.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "default": "./dist/testing/index.js"
@@ -46,9 +51,19 @@
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
   },
+  "peerDependencies": {
+    "drizzle-orm": "^0.45.4"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-orm": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@sovereignfs/database": "workspace:*",
     "@sovereignfs/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
     "typescript": "catalog:"
   }
 }

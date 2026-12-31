@@ -5,6 +5,13 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.12.0; earlier versions are in the repository's
 history and tags.
 
+## [0.33.1] - 2026-12-31
+
+### Changed
+
+- An app made by `npm create @sovereignfs app` starts on `@sovereignfs/pwa` 0.5 and `@sovereignfs/push` 0.3. What the app does is the
+  same. **Publish both before this version.**
+
 ## [0.33.0] - 2026-12-23
 
 ### Added

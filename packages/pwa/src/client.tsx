@@ -89,6 +89,7 @@ export {
   PushError,
   pushAvailability,
   pushState,
+  renewPush,
   turnOffPush,
   turnOnPush,
   usePush,

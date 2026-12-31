@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { pushState, turnOffPush, turnOnPush, usePush, PushError } from '../push';
+import { pushState, renewPush, turnOffPush, turnOnPush, usePush, PushError } from '../push';
 
 const KEY =
   'BEpmaLsHkWySX6IMIYecLSDjMgVeFCQp_3Yxsp1b30QPvlDK8kliS3RbbIC7biFIzPqy85bJ_UtZjRSYpcrZ5nU';
@@ -28,6 +28,8 @@ const subscriptionWith = (
 let current: Sub | null;
 let permission: NotificationPermission;
 const subscribe = vi.fn();
+/** How often the browser was asked for its subscription, which means asking its push service. */
+const getSubscription = vi.fn();
 const requests: { method: string; body?: unknown }[] = [];
 let answers: Record<string, number>;
 
@@ -52,12 +54,10 @@ beforeEach(() => {
       return current;
     });
   Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+  getSubscription.mockReset().mockImplementation(() => Promise.resolve(current));
+  const worker = { pushManager: { getSubscription, subscribe } };
   Object.defineProperty(navigator, 'serviceWorker', {
-    value: {
-      ready: Promise.resolve({
-        pushManager: { getSubscription: () => Promise.resolve(current), subscribe },
-      }),
-    },
+    value: { ready: Promise.resolve(worker), getRegistration: () => Promise.resolve(worker) },
     configurable: true,
   });
   Object.defineProperty(window, 'PushManager', {
@@ -123,6 +123,21 @@ describe('pushState', () => {
   });
 });
 
+describe('the push service', () => {
+  // A browser with none (Playwright's WebKit) loses the page when it is asked.
+  it('is not asked for anything before the person has allowed notifications', async () => {
+    current = subscriptionWith(KEY);
+    for (const not of ['default', 'denied'] as const) {
+      permission = not;
+      expect(await pushState(KEY)).toBe(not === 'denied' ? 'blocked' : 'off');
+      expect(await turnOffPush()).toBe(true);
+      expect(await renewPush()).toBe(false);
+    }
+    expect(getSubscription).not.toHaveBeenCalled();
+    expect(requests).toEqual([]);
+  });
+});
+
 describe('turnOnPush and turnOffPush', () => {
   it("asks permission first, subscribes with the app's key and gives the app the subscription", async () => {
     await turnOnPush();
@@ -157,6 +172,7 @@ describe('turnOnPush and turnOffPush', () => {
   });
 
   it('tells the app, then unsubscribes, and never throws', async () => {
+    permission = 'granted';
     current = subscriptionWith(KEY);
     const sub = current;
     expect(await turnOffPush()).toBe(true);
@@ -166,6 +182,69 @@ describe('turnOnPush and turnOffPush', () => {
     current = subscriptionWith(KEY);
     expect(await turnOffPush()).toBe(false);
     expect(current.unsubscribe).toHaveBeenCalled();
+  });
+});
+
+describe('turnOffPush with no worker', () => {
+  it('has nothing to turn off, and does not wait for one', async () => {
+    permission = 'granted';
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: new Promise(() => {}), getRegistration: () => Promise.resolve(undefined) },
+      configurable: true,
+    });
+    const long = new Promise((resolve) => setTimeout(() => resolve('waited'), 1000));
+    expect(await Promise.race([turnOffPush(), long])).toBe(true);
+  });
+});
+
+describe('renewPush', () => {
+  it('gives the app the subscription this device has, and asks the person nothing', async () => {
+    permission = 'granted';
+    current = subscriptionWith(KEY);
+    expect(await renewPush()).toBe(true);
+    expect(requests.map((r) => r.method)).toEqual(['GET', 'POST']);
+    expect(requests[1]?.body).toEqual(current.toJSON());
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(Notification.requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('turns nothing on where push is off, or where the app has none', async () => {
+    permission = 'granted';
+    expect(await renewPush()).toBe(false);
+    expect(requests).toEqual([]);
+    current = subscriptionWith(KEY);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ available: false })),
+    );
+    expect(await renewPush()).toBe(false);
+    expect(current.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("replaces a subscription made with the app's old key", async () => {
+    permission = 'granted';
+    const old = subscriptionWith(OTHER, 'https://fcm.googleapis.com/fcm/send/old');
+    current = old;
+    expect(await renewPush()).toBe(true);
+    expect(old.unsubscribe).toHaveBeenCalled();
+    expect(requests.map((r) => r.method)).toEqual(['GET', 'POST']);
+    expect(await pushState(KEY)).toBe('on');
+  });
+
+  it('changes nothing when the app cannot be reached, and never throws', async () => {
+    permission = 'granted';
+    current = subscriptionWith(KEY);
+    answers.POST = 500;
+    expect(await renewPush()).toBe(false);
+    answers.GET = 500;
+    expect(await renewPush()).toBe(false);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('no network'))),
+    );
+    expect(await renewPush()).toBe(false);
+    expect(current.unsubscribe).not.toHaveBeenCalled();
+    expect(await pushState(KEY)).toBe('on');
   });
 });
 

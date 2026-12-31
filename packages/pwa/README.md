@@ -39,7 +39,9 @@ export const viewport = pwaViewport();
   that opens only a path on the app's own origin. `handlers` is the app's own JavaScript defining
   `async function onPushKind(kind, data, message)`, which may return what to show instead. From `@sovereignfs/pwa/client`, `usePush()`
   gives the state of this device and `turnOn` and `turnOff`, for `@sovereignfs/ui`'s `PushControl`; `turnOffPush()` is called before
-  signing out. The server's side is [`@sovereignfs/push`](https://www.npmjs.com/package/@sovereignfs/push)
+  signing out, and `renewPush()` gives the app the device's subscription again when it starts, where devices belong to a session.
+  **Without `@sovereignfs/ui`**, the same functions are in `@sovereignfs/pwa/push`; **with a worker of your own**, add
+  `pushWorkerSource({ name, icon, badge?, handlers? })` to the end of its text. The server's side is [`@sovereignfs/push`](https://www.npmjs.com/package/@sovereignfs/push)
   ([RFC 0009](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0009-web-push.md)).
 - **Background Sync**, when the app asks: `sync: { tags, message?, handlers? }` answers a sync with one of the app's tags by posting
   `{ type: message, tag }` (default `SYNC_MESSAGE`) to every open window, which syncs through its own code; or, with `handlers` defining
@@ -85,4 +87,5 @@ export const viewport = pwaViewport();
   delete a site's storage, so an app that cannot lose data keeps a copy on its server. **Not yet seen on an installed iPhone or Android
   app: no app should turn it on before that** (RFC 0012 §9).
 
-The main entry has no React and no Node built-in, so a `proxy.ts` can import it. Licence MPL-2.0.
+The main entry has no React and no Node built-in, so a `proxy.ts` can import it. Only `@sovereignfs/pwa/client` needs `@sovereignfs/ui`,
+an optional peer. Licence MPL-2.0.

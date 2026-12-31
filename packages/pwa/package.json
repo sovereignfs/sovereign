@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/pwa",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "What makes a Sovereign app installable: its manifest, a service worker that keeps nothing of a person, and an announced update.",
   "license": "MPL-2.0",
   "repository": {
@@ -26,6 +26,10 @@
       "types": "./dist/client.d.ts",
       "default": "./dist/client.js"
     },
+    "./push": {
+      "types": "./dist/push.d.ts",
+      "default": "./dist/push.js"
+    },
     "./device-vault": {
       "types": "./dist/device-vault/index.d.ts",
       "default": "./dist/device-vault/index.js"
@@ -47,6 +51,11 @@
   "peerDependencies": {
     "@sovereignfs/ui": ">=0.111.0 <1.0.0",
     "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@sovereignfs/ui": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@sovereignfs/tsconfig": "workspace:*",

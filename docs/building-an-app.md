@@ -374,6 +374,10 @@ soon as its key exists:
 - **The route** `app/api/push/subscription` is `pushSubscriptionHandlers`, for the signed-in account and from the app's own origin;
   the page uses it through `usePush`, and `PushControl` says what the device can do (on an iPhone, add the app to the Home Screen
   first). **Signing out turns the device off first** (`turnOffPush`), and deleting an account forgets its devices.
+- **An app that is not made from the template** writes as little. With its database through Drizzle, the store is
+  `@sovereignfs/push/sql-store` (its [README](../packages/push/README.md) has the tables), sealed with `sealWith` and sent by
+  `pushSender`; there a device belongs to the session that turned it on, so the page calls `renewPush()` when it starts. Without
+  `@sovereignfs/ui`, the page's side is `@sovereignfs/pwa/push`; with a worker of its own, the worker's is `pushWorkerSource`.
 - The template's "Send me a test notification" shows the whole path; replace it with the notifications your app sends.
 
 ### Keeping data on the device, encrypted

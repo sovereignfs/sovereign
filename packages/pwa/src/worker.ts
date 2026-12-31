@@ -145,8 +145,12 @@ self.addEventListener('sync', function (event) {
 `;
 }
 
-/** The worker's push and notificationclick handlers, appended to its text only when the app asks for push. */
-function pushSource(push: WorkerPushOptions): string {
+/**
+ * The worker's `push` and `notificationclick` handlers alone, as text (RFC 0009 §2.1). `serviceWorkerSource({ push })` ends with it; an
+ * app with a worker of its own adds it to the end of that. It stores nothing and listens to nothing else. Its names begin with `push` or
+ * `PUSH_`, besides `ownPath` and `readPush`, and the worker it is added to declares none of them. Throws on a name or a path that is not one.
+ */
+export function pushWorkerSource(push: WorkerPushOptions): string {
   if (typeof push.name !== 'string' || push.name.trim() === '')
     throw new TypeError("push.name must be the app's name");
   const icon = check(push.icon, 'push.icon');
@@ -371,7 +375,7 @@ self.addEventListener('fetch', function (event) {
   if (own) event.respondWith(own);`
   }
 });
-${options.push ? pushSource(options.push) : ''}${options.sync ? syncSource(options.sync) : ''}${
+${options.push ? pushWorkerSource(options.push) : ''}${options.sync ? syncSource(options.sync) : ''}${
     options.fetchHandlers === undefined
       ? ''
       : `

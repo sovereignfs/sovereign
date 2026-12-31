@@ -50,6 +50,12 @@ function isInstalled(): boolean {
   );
 }
 
+/**
+ * Whether the person allows notifications now. Without that there is no subscription (the Push API ends them with the permission), so
+ * the browser's push service is not asked: a browser that has none, such as Playwright's WebKit, loses the page when it is.
+ */
+const isAllowed = () => 'Notification' in window && Notification.permission === 'granted';
+
 const hasPush = () =>
   'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
@@ -87,12 +93,12 @@ export async function pushState(publicKey?: string): Promise<DevicePushState> {
   if (isAppleMobile() && !isInstalled()) return 'install-first';
   if (!hasPush()) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
+  if (!isAllowed()) return 'off';
   try {
     const found = await registration();
     const subscription = await found?.pushManager.getSubscription();
     if (!subscription) return 'off';
-    if (publicKey && !sameKey(subscription, publicKey)) return 'off';
-    return Notification.permission === 'granted' ? 'on' : 'off';
+    return publicKey && !sameKey(subscription, publicKey) ? 'off' : 'on';
   } catch {
     return 'off';
   }
@@ -144,26 +150,54 @@ export async function turnOnPush(
   } catch {
     throw new PushError('failed', "Notifications couldn't be turned on. Try again.");
   }
-  const reply = await fetch(route, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(subscription.toJSON()),
-  }).catch(() => undefined);
-  if (!reply?.ok) {
+  if (!(await giveToApp(route, subscription))) {
     // A subscription the app did not take would only fill the push service's list.
     await subscription.unsubscribe().catch(() => undefined);
     throw new PushError('failed', "Notifications couldn't be turned on. Try again.");
   }
 }
 
+/** Gives the app this device's subscription: whether it took it. */
+async function giveToApp(route: string, subscription: PushSubscription): Promise<boolean> {
+  const reply = await fetch(route, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(subscription.toJSON()),
+  }).catch(() => undefined);
+  return reply?.ok === true;
+}
+
+/**
+ * Gives the app this device's subscription again, if push is on here; whether the app has it now. For each start of an app whose devices
+ * belong to a session (`@sovereignfs/push/sql-store`), which may be another one than when push was turned on. A subscription made with
+ * the app's old key is replaced. **It asks the person nothing, turns nothing on that was off, and never throws:** when the app cannot be
+ * reached, the next start does it.
+ */
+export async function renewPush(route = PUSH_ROUTE): Promise<boolean> {
+  try {
+    if ((await pushState()) !== 'on') return false;
+    const availability = await pushAvailability(route);
+    if (!availability.available) return false;
+    const found = await registration();
+    const subscription = await found?.pushManager.getSubscription();
+    if (!subscription) return false;
+    if (sameKey(subscription, availability.publicKey)) return await giveToApp(route, subscription);
+    await turnOnPush(route, availability);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Turns push off for this device: the app forgets it, then the browser gives it up. Never throws, so an app can call it before its
- * sign-out form is sent; it says whether the app was told.
+ * sign-out form is sent; it says whether the app was told, or had nothing to be told.
  */
 export async function turnOffPush(route = PUSH_ROUTE): Promise<boolean> {
   try {
-    if (!('serviceWorker' in navigator)) return true;
-    const found = await registration();
+    if (!('serviceWorker' in navigator) || !isAllowed()) return true;
+    // Not `ready`: a subscription has a worker already, and where there is none nobody waits for one.
+    const found = await navigator.serviceWorker.getRegistration();
     const subscription = await found?.pushManager.getSubscription();
     if (!subscription) return true;
     const reply = await fetch(route, {

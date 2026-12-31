@@ -6,7 +6,12 @@ export type {
   ManifestShortcut,
   WebAppManifest,
 } from './manifest.js';
-export { DEFAULT_KEEP, serviceWorkerResponse, serviceWorkerSource } from './worker.js';
+export {
+  DEFAULT_KEEP,
+  pushWorkerSource,
+  serviceWorkerResponse,
+  serviceWorkerSource,
+} from './worker.js';
 export type { WorkerOptions, WorkerPushOptions, WorkerSyncOptions } from './worker.js';
 export { PWA_CSP_DIRECTIVES, pwaMetadata, pwaViewport } from './metadata.js';
 export type { PwaMetadata, PwaViewport } from './metadata.js';

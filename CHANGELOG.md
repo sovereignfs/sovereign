@@ -5,6 +5,20 @@ versions follow [semver](https://semver.org/). A version's section is written in
 and becomes the release notes when the version is published. This file starts at 0.97.0; earlier versions are in the repository's
 history and tags.
 
+## [0.152.1] - 2026-12-31
+
+### Security
+
+- `ws`, a WebSocket library that comes with the client of the sqld database, is 8.23.4. Older ones have two denial-of-service weaknesses
+  ([GHSA-8862-65x6-997w](https://github.com/advisories/GHSA-8862-65x6-997w),
+  [GHSA-25qv-j4h4-x525](https://github.com/advisories/GHSA-25qv-j4h4-x525)). Core speaks to sqld over HTTP alone and opens no WebSocket, so an
+  instance on an earlier version is not known to be exposed.
+
+### Changed
+
+- The code of core's pages that opens a person's keys and hands them to an app is now in `@sovereignfs/crypto`, for other servers that hold
+  accounts. What core stores and sends is the same, and there is nothing to do when upgrading.
+
 ## [0.152.0] - 2026-12-23
 
 ### Added

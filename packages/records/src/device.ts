@@ -1,3 +1,4 @@
+import type { Bytes } from './bytes.js';
 import type { StoredRecord } from './record.js';
 import type { Seen } from './shape.js';
 
@@ -39,6 +40,13 @@ export interface WaitingBatch {
   readonly unsent?: true;
 }
 
+/** What this device noted for itself of the records it has (`past.ts`), sealed. */
+export interface SealedNote {
+  readonly id: string;
+  readonly epoch: number;
+  readonly body: Bytes;
+}
+
 /** What a change was made on, for `append` to see whether that still stands. */
 export interface MadeOn {
   /** The stamp (`stampOf`) of the newest version of each record that was there. A record that was not there has none. */
@@ -51,6 +59,8 @@ const RECORDS = 'records';
 const WAITING = 'waiting';
 const UNSAVED = 'unsaved';
 const KEPT = 'kept';
+/** Notes are beside `KEPT`, under names that start with this: a store of their own would need a new version of the database, which older apps could not open. */
+const NOTE = 'note/';
 const ALL = [RECORDS, WAITING, UNSAVED, KEPT];
 
 /** The end of a request, as a promise. */
@@ -122,6 +132,30 @@ export class Device {
 
   async keep(kept: Kept): Promise<void> {
     await this.run('readwrite', [KEPT], (store) => done(store(KEPT).put(kept, KEPT)));
+  }
+
+  /** The notes there are, always in the same order. */
+  notes(): Promise<SealedNote[]> {
+    return this.run('readonly', [KEPT], async (store) => {
+      const names = (await done(store(KEPT).getAllKeys())).filter(
+        (name) => typeof name === 'string' && name.startsWith(NOTE),
+      );
+      return Promise.all(names.map((name) => done(store(KEPT).get(name)))) as Promise<SealedNote[]>;
+    });
+  }
+
+  /** Adds notes on this book, and drops some by their ids. Nothing is written if the store was emptied or holds another book by now. */
+  async note(
+    book: string,
+    add: readonly SealedNote[],
+    drop: readonly string[] = [],
+  ): Promise<void> {
+    await this.run('readwrite', [KEPT], async (store) => {
+      const kept = (await done(store(KEPT).get(KEPT))) as Kept | undefined;
+      if (kept?.book !== book) return;
+      for (const id of drop) await done(store(KEPT).delete(NOTE + id));
+      for (const each of add) await done(store(KEPT).put(each, NOTE + each.id));
+    });
   }
 
   /** Everything, as of one moment; or of the records only these. */

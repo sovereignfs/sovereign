@@ -68,12 +68,20 @@ export default defineConfig({
           new URL('./packages/push/src/testing/index.ts', import.meta.url),
         ),
       },
+      {
+        find: /^@sovereignfs\/push\/sql-store$/,
+        replacement: fileURLToPath(new URL('./packages/push/src/sql-store.ts', import.meta.url)),
+      },
       source('pwa', './packages/pwa/src/index.ts'),
       {
         find: /^@sovereignfs\/pwa\/device-vault$/,
         replacement: fileURLToPath(
           new URL('./packages/pwa/src/device-vault/index.ts', import.meta.url),
         ),
+      },
+      {
+        find: /^@sovereignfs\/pwa\/push$/,
+        replacement: fileURLToPath(new URL('./packages/pwa/src/push.ts', import.meta.url)),
       },
       {
         find: /^@sovereignfs\/pwa\/client$/,

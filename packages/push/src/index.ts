@@ -35,6 +35,8 @@ export {
   type OutboxPass,
   type RunPushOutboxOptions,
 } from './outbox.js';
+export { pushSender, SEND_EVERY_MS, type PushSender, type PushSenderOptions } from './sender.js';
+export { sealWith, type Seal } from './seal.js';
 export {
   MAX_BODY_BYTES,
   pushSubscriptionHandlers,

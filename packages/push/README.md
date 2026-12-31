@@ -80,7 +80,55 @@ describe('my push store', () => {
 });
 ```
 
-### The tables
+### In SQL, through Drizzle
+
+An app that has its database through Drizzle writes no store. `@sovereignfs/push/sql-store` is one, on SQLite (a file or sqld) and
+PostgreSQL; the app makes the tables and says how a statement is run. It is the only entry that needs `drizzle-orm`, an optional peer.
+
+```ts
+import { sealWith } from '@sovereignfs/push';
+import { type PushDatabase, sqlPushStore } from '@sovereignfs/push/sql-store';
+
+const pushIn = (database: Database): PushDatabase => ({
+  dialect: database.dialect,
+  tables: { devices: pushDevices, outbox: pushOutbox },
+  all: (query) => dbAll(database, query),
+  run: (query) => dbRun(database, query),
+  transaction: (work) => transaction(database, (tx) => work(pushIn(tx))),
+});
+
+const store = sqlPushStore({
+  database: async () => pushIn(await getDatabase()),
+  seal: sealWith(secret), // the app's own secret, 32 bytes or more
+  whichLast: async (sessions) => stillOpen(sessions), // a Set of those that are not over
+  session, // of the request, for the route; not needed elsewhere
+});
+```
+
+- **A device belongs to the session that turned it on.** Once that is over, by signing out here, everywhere, or by an operator, the
+  device is told nothing more, not even what was waiting, and is forgotten. So the page calls `renewPush()` from `@sovereignfs/pwa/push`
+  at each start, or a device would fall silent when the person signs in again.
+- `removePushAccount(pushIn(tx), account)` goes in the transaction that deletes an account. `takeBackPushes(database, account, tag)`
+  takes back what was queued for later and no device was told of yet, for somebody who has looked at the app meanwhile.
+- `sealWith` binds a device's keys to its account and address. With another secret, every device is forgotten and is turned on again.
+
+Its tables are the two below with one column more in each, `session` in the first and `tag` in the second, and `keys` as text:
+
+```sql
+CREATE TABLE push_devices (
+  endpoint text PRIMARY KEY, account text NOT NULL, session text NOT NULL, keys text NOT NULL, saved_at bigint NOT NULL
+);
+CREATE INDEX push_devices_account ON push_devices (account);
+
+CREATE TABLE push_outbox (
+  id text PRIMARY KEY, account text NOT NULL, endpoint text NOT NULL, tag text NOT NULL, message text NOT NULL,
+  attempts bigint NOT NULL, due_at bigint NOT NULL, claimed_until bigint NOT NULL, expires_at bigint NOT NULL
+);
+CREATE INDEX push_outbox_due ON push_outbox (due_at);
+CREATE INDEX push_outbox_account ON push_outbox (account);
+```
+
+### The tables, for a store of your own
 
 Two tables. `keys` holds `p256dh` and `auth` sealed by the app; `message` is the message as JSON. Times are milliseconds since the
 epoch.
@@ -153,6 +201,23 @@ await enqueuePush(txStore, {
 // On a timer, or from a job: claims what is due by a lease, and sends it.
 setInterval(() => void runPushOutbox({ store, settings, now: Date.now() }), 15_000);
 ```
+
+`pushSender` does the last part for an app: `now()` sends all that is due at once, in one pass at a time, and `start()` goes on doing so
+every fifteen seconds.
+
+```ts
+import { pushSender } from '@sovereignfs/push';
+
+const sender = pushSender({
+  store,
+  settings,
+  onError: () => console.error('push: nothing was sent'),
+});
+sender.start(); // once, when the server starts
+void sender.now(); // after a change that is worth telling at once
+```
+
+`urgency` is one for all an app sends (`normal`): a push service sees it, and could tell an app's kinds of push apart by it.
 
 A push is sent once (`201`); a device the push service says is gone (`404`, `410`) is forgotten with its waiting pushes; `429`, `5xx`
 and no answer try again after 1, 5 and 30 minutes; anything else, a fourth failure, or a push past its expiry (four hours by

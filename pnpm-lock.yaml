@@ -679,12 +679,18 @@ importers:
 
   packages/push:
     devDependencies:
+      '@sovereignfs/database':
+        specifier: workspace:*
+        version: link:../database
       '@sovereignfs/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@libsql/client@0.18.0)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

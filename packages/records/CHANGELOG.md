@@ -4,6 +4,22 @@ What changed in each version of the encrypted records, newest first, in the form
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is written in
 the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- **A signed book with a long past opens in about half the time,** for an app that sets `signing.pastWhenAsked`. What records were before
+  (`change`) is then unsealed and checked only when `history` asks for it. A made-up book of 32,544 records, 15,300 of them of that kind, opens
+  in 1.3 seconds instead of 2.5 on a computer. The device keeps notes of its own for it, sealed with the book's key; the first opening after an
+  app sets this still opens everything, and writes them.
+
+An app that sets it agrees to three things: `records` never has a `change`, `writerOf` and `keysOf` know nothing of one, and one that is not
+signed by who it says is not in `unproven`. One that was damaged on the device may be found only by `history`, which then says that a step is
+missing. **Without it nothing is different.**
+
+Nothing that is sealed or sent has another form, the store on the device keeps its version, an app can go back to 0.7.0, and the server
+needs nothing new.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

@@ -69,6 +69,12 @@ meanwhile, and what this device made of it, and says what stands. It decides rec
 has no answer, the later one stands and the other is kept beside it. A book that is not signed does not know what a change was made from, so `join` is
 never asked there.
 
+**A long past, left closed** (0.8.0): with `pastWhenAsked: true` in `signing`, a book opens without unsealing or checking its `change` records, and `history(id)` opens
+those of that one record and checks each. An app that sets it agrees that `records` never has a `change`, that `writerOf` and `keysOf` know nothing of one, and that
+one that is not signed by who it says is not in `unproven`: `history` leaves it out and gives `whole: false`. Which records these are, the device notes for itself, sealed with
+the book's key, 250 to a note, so up to 249 are opened again each time. [ADR 0002](../../docs/adrs/0002-the-past-of-a-book-is-opened-when-asked.md) says why it is so, and what a
+store that somebody tampered with can do.
+
 **An invitation by link** (`/invite`): one secret in the link gives a key that seals what the link gives, a door for the server, kept only as its hash, and a proof
 for the book, which the server never sees. **A receiving key, signed** (`bindReceive`), so that a device seals keys only to one the book vouches for. `sync` also
 asks for newer keys when records come that do not open under a newer epoch.

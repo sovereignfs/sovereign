@@ -151,6 +151,8 @@ async function join(account: string) {
 }
 
 let clock = Date.parse(at);
+/** Whether the books here open what was before only when asked: everything has to hold both ways. */
+let pastWhenAsked = false;
 /** A device of a member, on which the book is signed. */
 const keysInMember: Signing['keysOf'] = (member, now) => {
   const found = now(member);
@@ -178,6 +180,7 @@ async function device(
     signing: {
       signer: who.signer,
       keysOf,
+      pastWhenAsked,
     },
   });
   const server = serverFor(account);
@@ -212,7 +215,14 @@ const smuggle = async (...records: StoredRecord[]) => {
   expect(result?.state).toBe('stored');
 };
 
-describe('a book of several people', () => {
+describe.each([
+  ['opened whole', false],
+  ['without what was before', true],
+])('a book of several people, %s', (_, asked) => {
+  beforeEach(() => {
+    pastWhenAsked = asked;
+  });
+
   it('shows who wrote what, on every device, and every step of how it came to that', async () => {
     const { one, other } = await two();
     const id = newId();
@@ -403,9 +413,12 @@ describe('a book of several people', () => {
     await one.sync();
     await one.opened.change(() => [note(id, 'two')]);
     await one.sync();
-    const [change] = [...one.opened.records].filter(([, { k }]) => k === CHANGE);
-    if (!change) throw new Error('none');
-    await expect(one.opened.change(() => [note(change[0], 'x')])).rejects.toThrow(TypeError);
+    let change = '';
+    for (const record of (await one.opened.device.read()).records)
+      if ((await openSigned(keys, record)).content.k === CHANGE) change = record.id;
+    expect(change).not.toBe('');
+    expect(one.opened.records.has(change)).toBe(!asked);
+    await expect(one.opened.change(() => [note(change, 'x')])).rejects.toThrow(TypeError);
     await expect(
       one.opened.change(() => [{ id: newId(), content: { k: CHANGE, f: 1 } }]),
     ).rejects.toThrow(TypeError);
@@ -417,10 +430,10 @@ describe('a book of several people', () => {
     const { proof } = await sealSigned(keys, { id, version: 1 }, never, amara.signer);
     await smuggle(
       await signed({ id: newId(), version: 1 }, changeOf(id, 2, at, { content: never, proof })),
-      await signed({ id: change[0], version: 2 }, changeOf(id, 2, at, undefined)),
+      await signed({ id: change, version: 2 }, changeOf(id, 2, at, undefined)),
     );
     await one.sync();
-    expect([...one.opened.unproven]).toEqual([change[0]]);
+    expect([...one.opened.unproven]).toEqual([change]);
     // What is left is Amara's word about Sama's change, which is not taken.
     const { versions, whole } = await one.opened.history(id);
     expect([versions.map(({ content }) => content.text), whole]).toEqual([['two'], false]);

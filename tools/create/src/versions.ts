@@ -15,10 +15,11 @@ export const APP_DEPENDENCIES = {
   '@sovereignfs/auth': '^0.10.0',
   '@sovereignfs/config': '^0.1.0',
   // 0.2 has the worker's push handlers and `usePush`, which the template's notifications use; 0.4 adds the device vault, which the
-  // template does not turn on (RFC 0012).
-  '@sovereignfs/pwa': '^0.4.0',
-  // Web Push for the app's server: the key, the store's shape, the outbox and the subscription route.
-  '@sovereignfs/push': '^0.2.0',
+  // template does not turn on (RFC 0012). 0.5 asks a browser's push service nothing before notifications are allowed.
+  '@sovereignfs/pwa': '^0.5.0',
+  // Web Push for the app's server: the key, the store's shape, the outbox and the subscription route. 0.3 adds a store for Drizzle,
+  // which the template, with none, does not use.
+  '@sovereignfs/push': '^0.3.0',
   // 2.11 answers core's export request (`handleExportRequest`), which the template mounts; 2.10 has the typed `User` the package's
   // `userOf` gives, on 2.9's sign-in for a session the app keeps (`finishSignIn`). 2.11.1 checks the ID token's signature.
   // 2.14 has direct sign-in, which `@sovereignfs/auth` 0.10 and the app's own pages use.

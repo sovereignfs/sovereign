@@ -378,6 +378,7 @@ workstream [0010](docs/workstreams/0010-web-push.md)
 | 0.131.0 | 5        | The app template sends notifications                           | ✅     | [19.5](docs/epics/push.md) |
 | —       | 6        | Push seen on devices                                           | ⏳     | [19.6](docs/epics/push.md) |
 | —       | 7        | Tusk and Waymark on the packages, and the designs that follow  | 📋     | [19.7](docs/epics/push.md) |
+| —       | 8        | Push for apps with their own database, worker and look         | ✅     | [19.8](docs/epics/push.md) |
 
 ### M20 — Every app in development is on the suite's design
 

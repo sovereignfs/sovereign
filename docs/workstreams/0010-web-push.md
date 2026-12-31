@@ -4,7 +4,7 @@
 **Date:** November 2026\
 **Author:** Claude Code\
 **Goal owner:** kasunben\
-**Governs:** [RFC 0009](../rfcs/0009-web-push.md), [epic 19](../epics/push.md) (19.1 to 19.7)\
+**Governs:** [RFC 0009](../rfcs/0009-web-push.md), [epic 19](../epics/push.md) (19.1 to 19.8)\
 **Research:** [0013](../research/0013-web-push.md)
 
 ---
@@ -29,19 +29,19 @@ instance makes that key. Tusk and Waymark keep no copy of their own, and Tally, 
 
 ## Decisions locked
 
-| Decision                      | Choice                                                                                                   | Rejected alternative and why                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Scope of this workstream      | Every app's own push, from shared packages                                                               | Core sending for apps, mirroring into core's bell, events between servers: later RFCs that build on these packages |
-| Core                          | Not a consumer here; core-app §4.1 is unchanged                                                          | Core pushing its bell now: it needs §4.1 amended and a design of its own                                           |
-| Encryption and signing        | Our own, on `node:crypto`, checked against RFC 8291's worked example                                     | `web-push`: its own HTTPS client and libraries in a published package, around the host list and timeout rules      |
-| Where devices and pushes live | A `PushStore` the app gives, with an in-memory store and a conformance suite in `/testing` (sdk §9.1)    | Drizzle tables in the package: the template has no Drizzle, and `@sovereignfs/database` is private                 |
-| When a push is sent           | An outbox written in the change's transaction, claimed by a lease                                        | Inline, as legacy and Tusk: a rolled-back change still notifies, and two processes can send twice                  |
-| Keys                          | `<PREFIX>_VAPID_PRIVATE_KEY` alone (public derived), made by the manifest's `generate` with `bytes: 32`  | Two variables, both or neither (legacy, Tusk): the public key follows from the private one                         |
-| Subject                       | `<PREFIX>_VAPID_SUBJECT`, defaulting to an `https` `<PREFIX>_URL`; `localhost` refused when a key is set | A required variable: the app's own address is a valid contact; a `localhost` subject fails only on Apple, silently |
-| What a push says              | `{ title, body?, path?, tag?, kind?, data? }`, shown as is; `kind` goes to the app's `onPushKind`        | Kinds only (Waymark), or wakes only (Wallet): both kept as an app's choice through the hook                        |
-| Where opening a push goes     | A path on the app's own origin                                                                           | Any address (legacy's `url`): a push would become a way to send a person to another site                           |
-| The device's keys at rest     | Sealed by the app's store under its own key                                                              | Text in a column (legacy)                                                                                          |
-| The interface                 | `PushControl` in `@sovereignfs/ui`, state from `usePush` in `@sovereignfs/pwa/client`                    | Each app's own control: the same states and iPhone sentence, written differently                                   |
+| Decision                      | Choice                                                                                                   | Rejected alternative and why                                                                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope of this workstream      | Every app's own push, from shared packages                                                               | Core sending for apps, mirroring into core's bell, events between servers: later RFCs that build on these packages                                                                             |
+| Core                          | Not a consumer here; core-app §4.1 is unchanged                                                          | Core pushing its bell now: it needs §4.1 amended and a design of its own                                                                                                                       |
+| Encryption and signing        | Our own, on `node:crypto`, checked against RFC 8291's worked example                                     | `web-push`: its own HTTPS client and libraries in a published package, around the host list and timeout rules                                                                                  |
+| Where devices and pushes live | A `PushStore` the app gives, with an in-memory store and a conformance suite in `/testing` (sdk §9.1)    | Drizzle tables in the package: the template has no Drizzle, and `@sovereignfs/database` is private. Since amendment 1 a store for apps with Drizzle is in `/sql-store`; the tables stay theirs |
+| When a push is sent           | An outbox written in the change's transaction, claimed by a lease                                        | Inline, as legacy and Tusk: a rolled-back change still notifies, and two processes can send twice                                                                                              |
+| Keys                          | `<PREFIX>_VAPID_PRIVATE_KEY` alone (public derived), made by the manifest's `generate` with `bytes: 32`  | Two variables, both or neither (legacy, Tusk): the public key follows from the private one                                                                                                     |
+| Subject                       | `<PREFIX>_VAPID_SUBJECT`, defaulting to an `https` `<PREFIX>_URL`; `localhost` refused when a key is set | A required variable: the app's own address is a valid contact; a `localhost` subject fails only on Apple, silently                                                                             |
+| What a push says              | `{ title, body?, path?, tag?, kind?, data? }`, shown as is; `kind` goes to the app's `onPushKind`        | Kinds only (Waymark), or wakes only (Wallet): both kept as an app's choice through the hook                                                                                                    |
+| Where opening a push goes     | A path on the app's own origin                                                                           | Any address (legacy's `url`): a push would become a way to send a person to another site                                                                                                       |
+| The device's keys at rest     | Sealed by the app's store under its own key                                                              | Text in a column (legacy)                                                                                                                                                                      |
+| The interface                 | `PushControl` in `@sovereignfs/ui`, state from `usePush` in `@sovereignfs/pwa/client`                    | Each app's own control: the same states and iPhone sentence, written differently                                                                                                               |
 
 ## Prerequisites
 
@@ -147,6 +147,7 @@ continues unchanged. Legs 2 and 3 stand on their own: the worker's handlers and 
 
 ## Changelog
 
-| Version | Date          | Change        |
-| ------- | ------------- | ------------- |
-| 0.1     | November 2026 | Initial draft |
+| Version | Date          | Change                                                                                             |
+| ------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| 0.1     | November 2026 | Initial draft                                                                                      |
+| 0.2     | December 2026 | 19.8 added, outside the legs: what Shopper had to write around the packages (RFC 0009 amendment 1) |

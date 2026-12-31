@@ -628,7 +628,8 @@ pointing here.
   when the app asks for push (RFC 0009 §2.1) it gains exactly two handlers more:
   `push`, which shows every push (one it cannot read shows the app's name) and
   stores nothing of it, and `notificationclick`, which opens only a path on the
-  worker's own origin. Without `push` the worker's text has neither.
+  worker's own origin. Without `push` the worker's text has neither. An app with a
+  worker of its own adds the same two with `pushWorkerSource`.
 - **A locked session is no session** (core-app §3.5.1, RFC 0006 B3). `getSession`
   applies the lock, so every page, server action and route that reads the session
   through it, `requireSession` and `requireCapability` included, gets nothing for a

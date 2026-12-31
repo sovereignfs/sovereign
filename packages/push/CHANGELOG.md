@@ -4,6 +4,21 @@ What changed in each version of the Web Push package, newest first, in the form 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is written
 in the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.3.0] - 2026-12-31
+
+What an app wrote around this package and the next one would have copied
+([RFC 0009](https://github.com/sovereignfs/sovereign/blob/main/docs/rfcs/0009-web-push.md) amendment 1). Nothing that was there works
+differently, and the package still has no dependency.
+
+### Added
+
+- `@sovereignfs/push/sql-store`, a new entry for an app that has its database through Drizzle: `sqlPushStore` keeps the devices and
+  waiting pushes in the app's own two tables, on SQLite and PostgreSQL. A device belongs to the session that turned it on, and is told
+  nothing once that is over. With it, `removePushAccount` and `takeBackPushes`. `drizzle-orm` is an optional peer, for this entry only.
+- `sealWith(secret)`: seals the devices' keys under a key of their own, made from the app's secret.
+- `pushSender`: runs the outbox at once when told to and on a timer, one pass at a time, until nothing is due.
+- `urgency` for `runPushOutbox`, one for all it sends.
+
 ## [0.2.0] - 2026-11-20
 
 ### Added

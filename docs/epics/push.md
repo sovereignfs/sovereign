@@ -237,3 +237,31 @@ are; the leg's "Do not proceed if" (no push on an installed iPhone) does not hol
 - Neither app depends on `web-push`
 
 **Not here:** fjord and ledger, which send no notices yet; they use the packages when they do.
+
+#### ✅ 19.8 — Push for apps with their own database, worker and look
+
+**Goal:** Ledger, Tally and Shopper use Web Push from the packages and copy no code.
+
+**Deliverables:**
+
+- `@sovereignfs/pwa` 0.5.0: `./push`, `pushWorkerSource`, `renewPush`, an optional `@sovereignfs/ui`, and no question to the push service
+  before the person has allowed notifications
+- `@sovereignfs/push` 0.3.0: `./sql-store`, `sealWith`, `pushSender`, `urgency` for the outbox
+- What of Shopper's `src/push/` belongs in the packages, decided and recorded (RFC 0009 amendment 1)
+
+**Dependencies:** 19.2, 19.3
+
+**Spec reference:** RFC 0009 amendment 1
+
+**Review checklist:**
+
+- An app with neither `@sovereignfs/ui` nor `drizzle-orm` installs both packages and loads every entry that does not name one of them
+- The store passes the conformance suite on sqld, PostgreSQL and a SQLite file; a push queued in a rolled-back change is never sent
+- The worker's text with `push` is what it was, letter for letter
+- What Shopper sealed before opens with `sealWith`
+
+**Not here:** the apps themselves, each in its own repository once the packages are published; the template, which keeps its own store.
+
+**Notes:** no platform version, since nothing of core changed. The toolkit is 0.33.1, whose new apps start on the two new versions, so
+both are published before it. Tried on a copy of Shopper with the packed packages: about 430 lines went and 50 came, its types and all
+its unit tests passed. Not tried on a phone.

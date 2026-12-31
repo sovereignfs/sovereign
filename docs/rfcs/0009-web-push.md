@@ -2,12 +2,12 @@
 
 |              |                                                                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**   | Partially implemented (19.1 to 19.5: the packages and the template)                                                                                                           |
+| **Status**   | Partially implemented (19.1 to 19.5, 19.8: the packages and the template). Amendment 1 built, to be accepted                                                                  |
 | **Date**     | November 2026                                                                                                                                                                 |
 | **Author**   | Claude Code (design discussion with `kasunben`)                                                                                                                               |
 | **Scope**    | A new published `@sovereignfs/push`; `@sovereignfs/pwa` (worker and client); `@sovereignfs/ui` (`PushControl`); the app template; Tusk and Waymark; `docs/building-an-app.md` |
 | **Research** | [0013](../research/0013-web-push.md)                                                                                                                                          |
-| **Tasks**    | [19.1 to 19.7](../epics/push.md); [workstream 0010](../workstreams/0010-web-push.md)                                                                                          |
+| **Tasks**    | [19.1 to 19.8](../epics/push.md); [workstream 0010](../workstreams/0010-web-push.md)                                                                                          |
 
 ## Summary
 
@@ -216,15 +216,15 @@ now") keeps them, and each builds on these packages.
 
 ## Alternatives considered
 
-| Alternative                        | Why not                                                                                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `web-push`, as legacy and the apps | Its own HTTPS client, JWT and ASN.1 libraries in a published package, around the host list and the timeout every outbound call has |
-| Tables in the package (Drizzle)    | The template has no Drizzle; the apps' schemas are their own; the SDK's store pattern already works                                |
-| Sending inline                     | A rolled-back change would still notify; two processes could send twice; a slow push service would slow a request                  |
-| Two key variables, both or neither | One more thing to get wrong; the public key follows from the private one, and `generate` can make a 32-byte one                    |
-| A payload of kinds only (Waymark)  | Every app would write words in its worker; kept as an option through `onPushKind`                                                  |
-| Each app's own control             | The same states and the same iPhone sentence, written differently each time                                                        |
-| Core sends for every app now       | Out of this milestone; it needs core-app §4.1 amended and builds on these packages                                                 |
+| Alternative                        | Why not                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web-push`, as legacy and the apps | Its own HTTPS client, JWT and ASN.1 libraries in a published package, around the host list and the timeout every outbound call has                                        |
+| Tables in the package (Drizzle)    | The template has no Drizzle; the apps' schemas are their own; the SDK's store pattern already works. Amendment 1 adds a store that is optional; the tables stay the apps' |
+| Sending inline                     | A rolled-back change would still notify; two processes could send twice; a slow push service would slow a request                                                         |
+| Two key variables, both or neither | One more thing to get wrong; the public key follows from the private one, and `generate` can make a 32-byte one                                                           |
+| A payload of kinds only (Waymark)  | Every app would write words in its worker; kept as an option through `onPushKind`                                                                                         |
+| Each app's own control             | The same states and the same iPhone sentence, written differently each time                                                                                               |
+| Core sends for every app now       | Out of this milestone; it needs core-app §4.1 amended and builds on these packages                                                                                        |
 
 ## Rollout
 
@@ -239,3 +239,52 @@ now") keeps them, and each builds on these packages.
    milestone unless review asks.
 2. Is a fifteen-second outbox interval right for the template, or should it run when a push is enqueued as well?
 3. The list of push services' hosts: fixed in the package with a way to extend it, or only the app's?
+
+## Amendment 1 — apps with a database, a worker or a look of their own (December 2026)
+
+**Status:** built (19.8), to be accepted by the goal owner with the change that brings it.
+
+Shopper was the first app outside the template to send Web Push, and had to go round the packages in four places. Ledger and Tally are
+made the same way (Drizzle, a worker of their own, `@sovereignfs/look` and not `@sovereignfs/ui`) and would have copied all four. This
+amendment closes the gaps. It changes nothing for the template, Tusk or Waymark.
+
+### A1. The page and the worker (`@sovereignfs/pwa` 0.5.0)
+
+- **`@sovereignfs/pwa/push`** has the browser's side (§2.2) on an entry of its own. It was only in `./client`, which loads
+  `@sovereignfs/ui`. That peer is optional now, since only `./client` needs it.
+- **`pushWorkerSource(push)`** gives the worker's two handlers (§2.1) alone, the same text `serviceWorkerSource({ push })` ends with.
+- **Nothing is asked of the push service before `Notification.permission` is `granted`**, in `pushState` and in `turnOffPush`. Without the
+  permission there is no subscription (Push API: it ends with the permission), and Playwright's WebKit loses the page when asked.
+- **`renewPush(route)`** gives the app the device's subscription again at each start (A2 needs it).
+
+### A2. What an app wrote around `@sovereignfs/push` (0.3.0)
+
+Shopper's `src/push/` knows nothing of Shopper. Each part was judged by itself:
+
+| Part                         | Decision                                              | Why                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The store in SQL             | **In**, as `@sovereignfs/push/sql-store`              | The part that is easiest to get wrong (claiming, a device that changes hands), and the same in three apps down to the file that runs a statement |
+| Sealing the devices' keys    | **In**, as `sealWith`                                 | On `node:crypto`; one form for all, bound to the account and the address                                                                         |
+| The loop that sends          | **In**, as `pushSender`; `urgency` in `runPushOutbox` | One pass at a time, and what comes meanwhile, are easy to get subtly wrong                                                                       |
+| The device's side            | **In `@sovereignfs/pwa/push`**, as `renewPush`        | It is the page's; giving the address up at sign-out is what `turnOffPush` does since A1                                                          |
+| Which sessions are not over  | **Not in**: the app gives `whichLast`                 | It reads the sign-in library's `sessions`. Should it be shared, it belongs in `@sovereignfs/auth`                                                |
+| Reading the settings         | **Not in**                                            | It is `pushSettings`, and how an app gathers what is wrong with its settings, which is the app's                                                 |
+| What is told, whom, and when | **Not in** (it is not in that folder either)          | §5: every app keeps that decision                                                                                                                |
+
+- **The store takes Drizzle's `sql` and the app's own tables**, as `@sovereignfs/records` does, so it runs inside the app's own
+  transactions and schema. `drizzle-orm` is an optional peer of that one entry; the package still has no dependency. This narrows what
+  "Alternatives considered" turned down: the _tables_ are still each app's, and the template keeps its store without Drizzle.
+- **A device belongs to a session.** Its row names the session that turned it on; once that is over the device is told nothing, not even
+  what waits, and is forgotten when next come across. Signing out everywhere, or at the instance, then needs no list of devices.
+- **Two faults of the copy are not taken over.** A push whose device had gone or changed hands while it was being queued was claimed again
+  for ever, or could have gone to the next owner of the device: it is removed. And a device turned on again just as its old session was
+  found to be over was forgotten: it stays.
+
+### Not chosen
+
+| Alternative                                         | Why not                                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Each app takes the folder as it is                  | Three copies of the claim and the seal, which is what this RFC is against                                 |
+| A store on `run(text, values)`, without Drizzle     | The three apps have no such function; each would write one, with their schema's name put into text        |
+| A package of its own                                | One more to release, for a store that changes with the interface it implements                            |
+| `@sovereignfs/pwa/client` without `@sovereignfs/ui` | `ServiceWorkerRegistration` draws the design system's notice; taking that out would break every app on it |

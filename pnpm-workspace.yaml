@@ -86,7 +86,7 @@ catalogs:
     storybook: ^10.6.7
     '@storybook/react-vite': ^10.6.7
     '@storybook/addon-a11y': ^10.6.7
-    '@storybook/addon-themes': ^10.6.7
+    '@storybook/addon-themes': ^11.0.6
 
 # Supply-chain age gate: refuse to resolve a release published less than a day
 # ago, and fail loudly instead of quietly adding the package to an exclusion

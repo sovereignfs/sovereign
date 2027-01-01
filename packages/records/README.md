@@ -14,6 +14,9 @@ A **book** is a set of records with one keyring. An app has a short name, such a
 | `/invite`            | Device  | An invitation by link: what it gives, sealed; its door and its proof                   |
 | `/sign`              | Device  | Who wrote a record, in a book that several people share                                |
 | `/device`, `/open`   | Device  | The store in IndexedDB; the book in memory, which is what screens read and change      |
+| `/news`              | Device  | Hears at once that something is new                                                    |
+| `/server/news`       | Server  | Tells the devices of a person that something is new                                    |
+| `/forget`            | Device  | Makes the past of a signed book shorter                                                |
 | `/conflict`, `/sync` | Device  | What becomes of two changes to one record; bringing device and server to the same book |
 | `/api`               | Device  | What the server says, distrusted                                                       |
 | `/server`            | Server  | The routes of a book. The app says who is asking                                       |
@@ -32,6 +35,18 @@ had, so the server sees one version more than it holds. In every other case the 
 - **What is new to send** is told by the id of the newest batch, `queued().at(-1)?.id`. `waiting`, the number of batches, stays the same when a change is joined.
 - **A new record that is deleted before it was sent** is sent as a deleted record, version 1.
 - **In a signed book nothing is joined,** since every version is part of its history.
+
+## Hearing of a change at once
+
+Without this a device finds what others wrote when it next syncs. With it (0.9.0) it is told. The app makes one `newsHub()` for its server process, gives it to `booksRoutes` as `news`, and answers
+`GET /api/books/news` with the route of that name. On the device, `listenForNews(onNews)` opens it, and `onNews` syncs.
+
+- **It says "new" and nothing else:** not which book, who or how much. Whoever is in a book is told when a batch of it is stored or an epoch made, the device that wrote it too.
+- **For what is in no book,** such as somebody who was let in, the app calls `hub.tell(people)` itself.
+- **Nothing rests on it.** What happens while the connection is away is found by the sync when it is back, and an app goes on syncing now and then, since some networks keep no connection open.
+- **A connection lasts ten minutes,** and then the device asks again, so that the app looks again at who is asking. When a session ends, the app calls `hub.close(person)`.
+- **One process.** An app that runs as several tells only the devices connected to the same one.
+- **A proxy must not hold the answer back.** The route says so in its headers, which nginx and most others follow.
 
 ## A server that was put back from a backup
 
@@ -74,6 +89,11 @@ those of that one record and checks each. An app that sets it agrees that `recor
 one that is not signed by who it says is not in `unproven`: `history` leaves it out and gives `whole: false`. Which records these are, the device notes for itself, sealed with
 the book's key, 250 to a note, so up to 249 are opened again each time. [ADR 0002](../../docs/adrs/0002-the-past-of-a-book-is-opened-when-asked.md) says why it is so, and what a
 store that somebody tampered with can do.
+
+**A past that is forgotten** (0.9.0): a signed book keeps every version of everything, also of what was deleted. For a book opened with `forgets: true` in `signing`,
+`forgetPast(book, server, before)` empties what was kept of versions replaced before a moment, on the server and on every device that syncs. The records as they are now stay, and so does
+the number of records, so that a server still cannot drop one unnoticed. `history` then ends there and gives `whole: false`. **Meant for a book with one person in it:** in a shared one,
+any member could take away what another wrote. What a backup of the server holds is not touched. [ADR 0003](../../docs/adrs/0003-a-past-is-emptied-and-not-removed.md) says why it is so.
 
 **An invitation by link** (`/invite`): one secret in the link gives a key that seals what the link gives, a door for the server, kept only as its hash, and a proof
 for the book, which the server never sees. **A receiving key, signed** (`bindReceive`), so that a device seals keys only to one the book vouches for. `sync` also

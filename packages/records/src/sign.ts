@@ -131,6 +131,10 @@ export const changeOf = (of: string, version: number, at: string, was: Signed | 
   ...(was?.proof ? { was: { ...was.proof, content: was.content } } : {}),
 });
 
+/** Whether a `change` was written over and no longer says what was before (`forget.ts`): it has nothing but what it is about. */
+export const isEmptied = ({ k, f: _f, at: _at, of: _of, version: _version, ...rest }: Content) =>
+  k === CHANGE && Object.keys(rest).length === 0;
+
 /** The version before, out of a `change`. Whether its signature is good is not checked here. */
 export function wasOf(change: Content): Signed | undefined {
   const { was } = change;

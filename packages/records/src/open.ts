@@ -8,6 +8,7 @@ import { DoesNotOpen } from './seal.js';
 import {
   CHANGE,
   changeOf,
+  isEmptied,
   isSignedBy,
   openSigned,
   type Place,
@@ -60,6 +61,11 @@ export interface Signing {
    * not in `unproven`. `history` checks each one it uses, as strictly as ever, and says that a step is missing where one fails.
    */
   readonly pastWhenAsked?: boolean;
+  /**
+   * **Lets what records were before be forgotten** (`forgetPast`): a `change` that was written over with an empty one then counts. Without it, as is right for most books
+   * of several people, one that somebody emptied is in `unproven`, so that nobody takes away unnoticed what another wrote. All apps that open the book must agree.
+   */
+  readonly forgets?: boolean;
 }
 /** A version of a record: what it was, who wrote it, and when by their clock. */
 export interface Version {
@@ -252,7 +258,9 @@ export class OpenBook {
           const signed = known ? undefined : await this.opened(record);
           const past =
             known ??
-            (this.signing?.pastWhenAsked && signed ? pastOf(record, signed.content) : undefined);
+            (this.signing?.pastWhenAsked && signed
+              ? pastOf(record, signed.content, this.signing.forgets)
+              : undefined);
           this.base.set(record.id, {
             version: record.version,
             stamp,
@@ -298,15 +306,28 @@ export class OpenBook {
     if (!this.signing?.pastWhenAsked) return;
     const noted = new Map<string, Noted>();
     const drop: string[] = [];
+    const read: { id: string; entries: [string, Noted][] }[] = [];
     for (const note of await this.device.notes()) {
       const entries = await openNote(this.keys, note);
       // Under a key that another tab has and this one not yet.
-      if (!entries && !this.keys.records.has(note.epoch)) continue;
-      const others = (entries ?? []).filter(([id, { stamp }]) => noted.get(id)?.stamp !== stamp);
-      for (const [id, entry] of others) noted.set(id, entry);
+      if (entries || this.keys.records.has(note.epoch))
+        read.push({ id: note.id, entries: entries ?? [] });
+    }
+    // Notes come in no order, and a record that was emptied since has two: the one of its newest version is the one to go by.
+    const versionOf = ({ stamp }: Noted) => parseInt(stamp, 10);
+    for (const [id, entry] of read.flatMap(({ entries }) => entries)) {
+      const other = noted.get(id);
+      if (!other || versionOf(entry) > versionOf(other)) noted.set(id, entry);
+    }
+    const taken = new Set<string>();
+    for (const { id: note, entries } of read) {
+      const others = entries.filter(
+        ([id, { stamp }]) => !taken.has(id) && noted.get(id)?.stamp === stamp,
+      );
+      for (const [id] of others) taken.add(id);
       // Two tabs that read the same from the server note the same. A note that says little of its own is written anew with what is next.
       if (others.length > IN_NOTE / 2) continue;
-      drop.push(note.id);
+      drop.push(note);
       this.toNote.push(...others);
     }
     this.noted = noted;
@@ -374,8 +395,12 @@ export class OpenBook {
             if (good === undefined) {
               good =
                 signed !== undefined &&
-                // What was before is written once.
-                !(signed.content.k === CHANGE && version > 1) &&
+                // What was before is written once, and after that only emptied.
+                !(
+                  signed.content.k === CHANGE &&
+                  version > 1 &&
+                  !(signing.forgets && isEmptied(signed.content))
+                ) &&
                 (await isSignedBy(this.keys, { id, version }, signed, list));
               if (known.checked.size >= 4) known.checked.clear();
               known.checked.set(text, good);
@@ -544,6 +569,46 @@ export class OpenBook {
       }),
     );
     return [...found.values()];
+  }
+
+  /**
+   * For `forgetPast`: every `change` the server has that was made before a moment, as it is once it no longer says what was there, in batches. Nothing is changed here.
+   * One that was emptied before is known by its version and not opened again.
+   */
+  async emptied(before: Date, inBatch: number): Promise<{ id: string; records: StoredRecord[] }[]> {
+    const { signing } = this;
+    if (!signing?.forgets) throw new TypeError('this book does not forget');
+    const full = [...this.base].flatMap(([id, { version, past, signed }]) =>
+      version === 1 && (past ?? signed?.content.k === CHANGE) ? [id] : [],
+    );
+    const { records } = await this.device.read(full);
+    const old: { id: string; content: Content }[] = [];
+    for (let i = 0; i < records.length; i += SLICE)
+      await Promise.all(
+        records.slice(i, i + SLICE).map(async (record) => {
+          // Another tab may have read it again since.
+          if (record.version !== 1) return;
+          const content = (await this.opened(record))?.content;
+          if (content?.k !== CHANGE || !(Date.parse(content.at) < before.getTime())) return;
+          const { of, version, at } = content;
+          const emptied = changeOf(of as string, version as number, at, undefined) as Content;
+          old.push({ id: record.id, content: emptied });
+        }),
+      );
+    const batches: { id: string; records: StoredRecord[] }[] = [];
+    for (let i = 0; i < old.length; i += inBatch)
+      batches.push({
+        id: newId(),
+        records: await Promise.all(
+          old
+            .slice(i, i + inBatch)
+            .map(
+              async ({ id, content }) =>
+                (await sealSigned(this.keys, { id, version: 2 }, content, signing.signer)).record,
+            ),
+        ),
+      });
+    return batches;
   }
 
   /**

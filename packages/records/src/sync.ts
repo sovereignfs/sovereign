@@ -94,13 +94,18 @@ export async function sync(
     }
     return { state: 'unreachable' };
   } catch (error) {
-    if (error instanceof Unreachable) return { state: 'unreachable' };
-    if (error instanceof SignedOut) return { state: 'signed-out' };
-    if (error instanceof Trouble) return { state: 'trouble', why: error.why };
-    if (error instanceof NoSuchBook) return { state: 'trouble', why: 'gone' };
-    if (error instanceof ServerIsWrong) return { state: 'trouble', why: 'wrong' };
-    throw error;
+    return asState(error);
   }
+}
+
+/** What an error of asking the server means for the book. Any other is thrown on. */
+export function asState(error: unknown): SyncState {
+  if (error instanceof Unreachable) return { state: 'unreachable' };
+  if (error instanceof SignedOut) return { state: 'signed-out' };
+  if (error instanceof Trouble) return { state: 'trouble', why: error.why };
+  if (error instanceof NoSuchBook) return { state: 'trouble', why: 'gone' };
+  if (error instanceof ServerIsWrong) return { state: 'trouble', why: 'wrong' };
+  throw error;
 }
 
 /** The first of the queue, as many as one request holds. */

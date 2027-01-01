@@ -5,7 +5,7 @@ import type { BookKeys } from './keyring.js';
 import type { Content } from './record.js';
 import { DoesNotOpen, open, seal } from './seal.js';
 import { appName, isCount, isUuid, type Target } from './shape.js';
-import { CHANGE } from './sign.js';
+import { CHANGE, isEmptied } from './sign.js';
 
 /**
  * **Which stored records only say what another was before,** so that a book can open without opening those (`Signing.pastWhenAsked`). What kind a record is stands
@@ -35,12 +35,19 @@ const target = ({ app, book }: BookKeys): Target => ({
 });
 
 /**
- * What a record was changed from, if this is one that says so, and says it in a way `history` can use. One with a second version is none: what was before is
- * written once, and the book has to say that somebody wrote over it.
+ * What a record was changed from, if this is one that says so, and says it in a way `history` can use. One with a second version is none, unless that only
+ * empties it in a book that `forgets`: what was before is written once, and the book has to say that somebody wrote other words over it.
  */
-export function pastOf(place: { readonly version: number }, content: Content): Past | undefined {
+export function pastOf(
+  place: { readonly version: number },
+  content: Content,
+  forgets = false,
+): Past | undefined {
   const { k, of, version } = content;
-  return k === CHANGE && place.version === 1 && isUuid(of) && isCount(version)
+  return k === CHANGE &&
+    (place.version === 1 || (forgets && isEmptied(content))) &&
+    isUuid(of) &&
+    isCount(version)
     ? { of, version }
     : undefined;
 }

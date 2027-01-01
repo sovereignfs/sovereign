@@ -4,6 +4,19 @@ What changed in each version of the encrypted records, newest first, in the form
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is written in
 the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.9.0] - 2027-01-01
+
+### Added
+
+- **What records were before can be forgotten** (`/forget`): `forgetPast(book, server, before)` writes over every `change` made before a moment with an empty one. The
+  words are then gone from the server, and from each device when it next syncs. `history` ends there, with `whole: false`.
+
+- **Devices hear at once that something is new** (`/news`, `/server/news`): an app that gives `booksRoutes` a `newsHub()` has `GET /api/books/news`, one connection for all books of a
+  person. It says that something is new and nothing else. `listenForNews` opens it on the device, rests while the page is hidden, and comes back when it broke off.
+
+**Forgetting works only in a book that is opened with `signing.forgets`.** In any other, one that somebody emptied is in `unproven`, as before. Every device of the book needs 0.9.0: an older one
+takes an emptied record for one that was tampered with, which hides nothing but says so. Nothing else that is sealed or sent has another form, and the server needs nothing new for it.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

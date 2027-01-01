@@ -1,6 +1,6 @@
 {
   "name": "@sovereignfs/records",
-  "version": "0.7.0",
+  "version": "0.9.0",
   "description": "Records that are encrypted on the device: sealing them, keeping them without a connection, and syncing them through a server that cannot read them.",
   "license": "MPL-2.0",
   "repository": {
@@ -74,9 +74,21 @@
       "types": "./dist/sync.d.ts",
       "default": "./dist/sync.js"
     },
+    "./forget": {
+      "types": "./dist/forget.d.ts",
+      "default": "./dist/forget.js"
+    },
+    "./news": {
+      "types": "./dist/news.d.ts",
+      "default": "./dist/news.js"
+    },
     "./server": {
       "types": "./dist/server/http.d.ts",
       "default": "./dist/server/http.js"
+    },
+    "./server/news": {
+      "types": "./dist/server/news.d.ts",
+      "default": "./dist/server/news.js"
     },
     "./server/store": {
       "types": "./dist/server/store.d.ts",

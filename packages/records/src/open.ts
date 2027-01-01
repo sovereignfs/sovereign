@@ -1,12 +1,14 @@
 import type { Change as Queued, Check, Held, Join } from './conflict.js';
-import { type Device, stampOf, type WaitingBatch } from './device.js';
+import { type Device, type SealedNote, stampOf, type WaitingBatch } from './device.js';
 import { newId } from './ids.js';
 import type { BookKeys } from './keyring.js';
+import { IN_NOTE, type Noted, openNote, type Past, pastOf, sealNote } from './past.js';
 import { type Content, isContent, openRecord, sealRecord, type StoredRecord } from './record.js';
 import { DoesNotOpen } from './seal.js';
 import {
   CHANGE,
   changeOf,
+  isEmptied,
   isSignedBy,
   openSigned,
   type Place,
@@ -53,6 +55,17 @@ export interface Signing {
     now: (id: string) => Content | undefined,
     proven: (id: string) => boolean,
   ) => readonly string[];
+  /**
+   * **Opens what records were before only when `history` asks for it,** which makes a book with a long past open in about half the time. An app that sets it
+   * agrees to this: records of kind `change` are never among `records`, `writerOf` and `keysOf` know nothing of them, and one that is not signed by who it says is
+   * not in `unproven`. `history` checks each one it uses, as strictly as ever, and says that a step is missing where one fails.
+   */
+  readonly pastWhenAsked?: boolean;
+  /**
+   * **Lets what records were before be forgotten** (`forgetPast`): a `change` that was written over with an empty one then counts. Without it, as is right for most books
+   * of several people, one that somebody emptied is in `unproven`, so that nobody takes away unnoticed what another wrote. All apps that open the book must agree.
+   */
+  readonly forgets?: boolean;
 }
 /** A version of a record: what it was, who wrote it, and when by their clock. */
 export interface Version {
@@ -68,8 +81,10 @@ interface Known extends Signed {
 interface Based {
   readonly version: number;
   readonly stamp: string;
-  /** `undefined` if it does not open. */
+  /** `undefined` if it does not open, or was left closed (`past`). */
   readonly signed: Signed | undefined;
+  /** For a record that says what another was before, in a book that opens those only when asked. */
+  readonly past?: Past | undefined;
   /** The keys it was checked with, and what came out, for the last few. */
   checked?: Map<string, boolean>;
   good: boolean;
@@ -94,6 +109,10 @@ export class OpenBook {
   private readonly shown = new Map<string, Content>();
   private readonly listeners = new Set<() => void>();
   private revision = 0;
+  /** What the notes on the device say, until everything was looked at once. */
+  private noted: ReadonlyMap<string, Noted> = new Map();
+  /** What is to be noted, once there is enough for a note. */
+  private toNote: [string, Noted][] = [];
   /** One refresh or change at a time, in this tab. */
   private turn: Promise<unknown> = Promise.resolve();
   /** Batches that could not be saved, and records that do not open. Both are for the person to be told. */
@@ -126,7 +145,9 @@ export class OpenBook {
     }: { now?: () => number; told?: Told; check?: Check; join?: Join; signing?: Signing } = {},
   ): Promise<OpenBook> {
     const book = new OpenBook(device, keys, now, told, check, join, signing);
+    await book.readNotes();
     await book.refresh();
+    book.noted = new Map();
     return book;
   }
 
@@ -232,19 +253,29 @@ export class OpenBook {
           const before = this.base.get(record.id);
           const stamp = stampOf(record);
           if (before?.stamp === stamp) return;
-          const signed = await this.opened(record);
+          const note = this.noted.get(record.id);
+          const known = note?.stamp === stamp ? note : undefined;
+          const signed = known ? undefined : await this.opened(record);
+          const past =
+            known ??
+            (this.signing?.pastWhenAsked && signed
+              ? pastOf(record, signed.content, this.signing.forgets)
+              : undefined);
           this.base.set(record.id, {
             version: record.version,
             stamp,
-            signed,
+            signed: past ? undefined : signed,
+            past,
             good: signed !== undefined && !this.signing,
           });
-          if (signed) this.broken.delete(record.id);
+          if (past && !known) this.toNote.push([record.id, { ...past, stamp }]);
+          if (signed || known) this.broken.delete(record.id);
           else this.broken.add(record.id);
           touched.add(record.id);
         }),
       );
     }
+    await this.writeNotes();
     for (const id of await this.prove()) touched.add(id);
     const known = new Map(
       this.queue.flatMap(({ records: some }) => some).map((each) => [each.stamp, each]),
@@ -269,6 +300,57 @@ export class OpenBook {
     );
     this.unsaved = unsaved;
     this.show(touched);
+  }
+
+  private async readNotes(): Promise<void> {
+    if (!this.signing?.pastWhenAsked) return;
+    const noted = new Map<string, Noted>();
+    const drop: string[] = [];
+    const read: { id: string; entries: [string, Noted][] }[] = [];
+    for (const note of await this.device.notes()) {
+      const entries = await openNote(this.keys, note);
+      // Under a key that another tab has and this one not yet.
+      if (entries || this.keys.records.has(note.epoch))
+        read.push({ id: note.id, entries: entries ?? [] });
+    }
+    // Notes come in no order, and a record that was emptied since has two: the one of its newest version is the one to go by.
+    const versionOf = ({ stamp }: Noted) => parseInt(stamp, 10);
+    for (const [id, entry] of read.flatMap(({ entries }) => entries)) {
+      const other = noted.get(id);
+      if (!other || versionOf(entry) > versionOf(other)) noted.set(id, entry);
+    }
+    const taken = new Set<string>();
+    for (const { id: note, entries } of read) {
+      const others = entries.filter(
+        ([id, { stamp }]) => !taken.has(id) && noted.get(id)?.stamp === stamp,
+      );
+      for (const [id] of others) taken.add(id);
+      // Two tabs that read the same from the server note the same. A note that says little of its own is written anew with what is next.
+      if (others.length > IN_NOTE / 2) continue;
+      drop.push(note);
+      this.toNote.push(...others);
+    }
+    this.noted = noted;
+    if (drop.length > 0) await this.keepNotes([], drop);
+  }
+
+  private async writeNotes(): Promise<void> {
+    if (this.toNote.length < IN_NOTE) return;
+    const full: ReturnType<typeof sealNote>[] = [];
+    const count = Math.floor(this.toNote.length / IN_NOTE) * IN_NOTE;
+    for (let i = 0; i < count; i += IN_NOTE)
+      full.push(sealNote(this.keys, this.toNote.slice(i, i + IN_NOTE)));
+    this.toNote = this.toNote.slice(count);
+    await this.keepNotes(await Promise.all(full));
+  }
+
+  /** The book is the same without its notes, only slower to open: a full disk, say, must not keep it shut. */
+  private async keepNotes(add: readonly SealedNote[], drop?: readonly string[]): Promise<void> {
+    try {
+      await this.device.note(this.keys.book, add, drop);
+    } catch {
+      // Whatever has no note is opened next time.
+    }
   }
 
   private contentOf({ good, signed }: Based): Content | undefined {
@@ -313,8 +395,12 @@ export class OpenBook {
             if (good === undefined) {
               good =
                 signed !== undefined &&
-                // What was before is written once.
-                !(signed.content.k === CHANGE && version > 1) &&
+                // What was before is written once, and after that only emptied.
+                !(
+                  signed.content.k === CHANGE &&
+                  version > 1 &&
+                  !(signing.forgets && isEmptied(signed.content))
+                ) &&
                 (await isSignedBy(this.keys, { id, version }, signed, list));
               if (known.checked.size >= 4) known.checked.clear();
               known.checked.set(text, good);
@@ -353,7 +439,8 @@ export class OpenBook {
       for (const { id, content } of records) mine.set(id, content);
     for (const id of ids) {
       const content = mine.get(id) ?? this.held(id)?.content;
-      if (!content || content.k === DELETED.k) this.shown.delete(id);
+      const hidden = content?.k === CHANGE && this.signing?.pastWhenAsked;
+      if (!content || content.k === DELETED.k || hidden) this.shown.delete(id);
       else this.shown.set(id, content);
     }
     this.revision += 1;
@@ -423,17 +510,15 @@ export class OpenBook {
     let signed = this.writerOf(id) === undefined ? undefined : this.signedHead(id);
     if (!signing || !signed) return { versions, whole: false };
     const raw = (each: string) => this.signedHead(each)?.content;
-    const changes = [...this.shown]
-      .filter(([, content]) => content.k === CHANGE && content.of === id)
-      .sort(([a], [b]) => (a < b ? -1 : 1));
+    const changes = (await this.changesOf(id)).sort(([a], [b]) => (a < b ? -1 : 1));
     while (signed?.proof) {
       const { by } = signed.proof;
       versions.push({ version, by, content: signed.content });
       if (version === 1) return { versions, whole: true };
       const place: Place = { id, version: version - 1 };
       signed = undefined;
-      for (const [change, content] of changes) {
-        if (content.version !== version || this.writerOf(change) !== by) continue;
+      for (const [, content, writer] of changes) {
+        if (content.version !== version || writer !== by) continue;
         const was = wasOf(content);
         if (!was?.proof || !isContent(was.content)) continue;
         const theirs = signing.keysOf(was.proof.by, raw, this.isProven);
@@ -444,6 +529,86 @@ export class OpenBook {
       version -= 1;
     }
     return { versions, whole: false };
+  }
+
+  /** What says what a record was before, with who wrote that, as far as it is proven. What was left closed is opened and checked now. */
+  private async changesOf(id: string): Promise<[string, Content, string | undefined][]> {
+    const { signing } = this;
+    if (!signing?.pastWhenAsked)
+      return [...this.shown]
+        .filter(([, content]) => content.k === CHANGE && content.of === id)
+        .map(([change, content]) => [change, content, this.writerOf(change)]);
+    const found = new Map<string, [string, Content, string | undefined]>();
+    // This device wrote these itself.
+    for (const { records } of this.queue)
+      for (const { id: change, content, proof } of records)
+        if (content.k === CHANGE && content.of === id)
+          found.set(change, [change, content, proof?.by]);
+    const closed = [...this.base].flatMap(([change, { past }]) =>
+      past?.of === id && !found.has(change) ? [change] : [],
+    );
+    if (closed.length === 0) return [...found.values()];
+    const { records } = await this.device.read(closed);
+    await Promise.all(
+      records.map(async (record) => {
+        const signed = await this.opened(record);
+        if (!signed) {
+          this.broken.add(record.id);
+          return;
+        }
+        const { content, proof } = signed;
+        // Written over since it was noted, so it says nothing any more.
+        if (!proof || !pastOf(record, content)) return;
+        const theirs = signing.keysOf(
+          proof.by,
+          (each) => this.base.get(each)?.signed?.content,
+          this.isProven,
+        );
+        if (await isSignedBy(this.keys, record, signed, theirs))
+          found.set(record.id, [record.id, content, proof.by]);
+      }),
+    );
+    return [...found.values()];
+  }
+
+  /**
+   * For `forgetPast`: every `change` the server has that was made before a moment, as it is once it no longer says what was there, in batches. Nothing is changed here.
+   * One that was emptied before is known by its version and not opened again.
+   */
+  async emptied(before: Date, inBatch: number): Promise<{ id: string; records: StoredRecord[] }[]> {
+    const { signing } = this;
+    if (!signing?.forgets) throw new TypeError('this book does not forget');
+    const full = [...this.base].flatMap(([id, { version, past, signed }]) =>
+      version === 1 && (past ?? signed?.content.k === CHANGE) ? [id] : [],
+    );
+    const { records } = await this.device.read(full);
+    const old: { id: string; content: Content }[] = [];
+    for (let i = 0; i < records.length; i += SLICE)
+      await Promise.all(
+        records.slice(i, i + SLICE).map(async (record) => {
+          // Another tab may have read it again since.
+          if (record.version !== 1) return;
+          const content = (await this.opened(record))?.content;
+          if (content?.k !== CHANGE || !(Date.parse(content.at) < before.getTime())) return;
+          const { of, version, at } = content;
+          const emptied = changeOf(of as string, version as number, at, undefined) as Content;
+          old.push({ id: record.id, content: emptied });
+        }),
+      );
+    const batches: { id: string; records: StoredRecord[] }[] = [];
+    for (let i = 0; i < old.length; i += inBatch)
+      batches.push({
+        id: newId(),
+        records: await Promise.all(
+          old
+            .slice(i, i + inBatch)
+            .map(
+              async ({ id, content }) =>
+                (await sealSigned(this.keys, { id, version: 2 }, content, signing.signer)).record,
+            ),
+        ),
+      });
+    return batches;
   }
 
   /**
@@ -555,7 +720,7 @@ export class OpenBook {
   }
 
   private isChange(id: string): boolean {
-    return this.signedHead(id)?.content.k === CHANGE;
+    return this.base.get(id)?.past !== undefined || this.signedHead(id)?.content.k === CHANGE;
   }
 
   /** What could not be saved, opened again to be looked at. */

@@ -4,6 +4,35 @@ What changed in each version of the encrypted records, newest first, in the form
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/). A version's section is written in
 the change that sets the version, dated that day, and becomes the release notes when the version is published.
 
+## [0.9.0] - 2027-01-01
+
+### Added
+
+- **What records were before can be forgotten** (`/forget`): `forgetPast(book, server, before)` writes over every `change` made before a moment with an empty one. The
+  words are then gone from the server, and from each device when it next syncs. `history` ends there, with `whole: false`.
+
+- **Devices hear at once that something is new** (`/news`, `/server/news`): an app that gives `booksRoutes` a `newsHub()` has `GET /api/books/news`, one connection for all books of a
+  person. It says that something is new and nothing else. `listenForNews` opens it on the device, rests while the page is hidden, and comes back when it broke off.
+
+**Forgetting works only in a book that is opened with `signing.forgets`.** In any other, one that somebody emptied is in `unproven`, as before. Every device of the book needs 0.9.0: an older one
+takes an emptied record for one that was tampered with, which hides nothing but says so. Nothing else that is sealed or sent has another form, and the server needs nothing new for it.
+
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- **A signed book with a long past opens in about half the time,** for an app that sets `signing.pastWhenAsked`. What records were before
+  (`change`) is then unsealed and checked only when `history` asks for it. A made-up book of 32,544 records, 15,300 of them of that kind, opens
+  in 1.3 seconds instead of 2.5 on a computer. The device keeps notes of its own for it, sealed with the book's key; the first opening after an
+  app sets this still opens everything, and writes them.
+
+An app that sets it agrees to three things: `records` never has a `change`, `writerOf` and `keysOf` know nothing of one, and one that is not
+signed by who it says is not in `unproven`. One that was damaged on the device may be found only by `history`, which then says that a step is
+missing. **Without it nothing is different.**
+
+Nothing that is sealed or sent has another form, the store on the device keeps its version, an app can go back to 0.7.0, and the server
+needs nothing new.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

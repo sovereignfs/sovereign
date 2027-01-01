@@ -2,7 +2,7 @@
 
 |              |                                                                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**   | Partially implemented (19.1 to 19.5, 19.8: the packages and the template). Amendment 1 built, to be accepted                                                                  |
+| **Status**   | Partially implemented (19.1 to 19.5, 19.8: the packages and the template). Amendment 1 accepted and built                                                                     |
 | **Date**     | November 2026                                                                                                                                                                 |
 | **Author**   | Claude Code (design discussion with `kasunben`)                                                                                                                               |
 | **Scope**    | A new published `@sovereignfs/push`; `@sovereignfs/pwa` (worker and client); `@sovereignfs/ui` (`PushControl`); the app template; Tusk and Waymark; `docs/building-an-app.md` |
@@ -242,7 +242,7 @@ now") keeps them, and each builds on these packages.
 
 ## Amendment 1 — apps with a database, a worker or a look of their own (December 2026)
 
-**Status:** built (19.8), to be accepted by the goal owner with the change that brings it.
+**Status:** accepted by the goal owner on 2026-12-31, and built (19.8).
 
 Shopper was the first app outside the template to send Web Push, and had to go round the packages in four places. Ledger and Tally are
 made the same way (Drizzle, a worker of their own, `@sovereignfs/look` and not `@sovereignfs/ui`) and would have copied all four. This

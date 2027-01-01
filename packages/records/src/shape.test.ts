@@ -44,7 +44,7 @@ describe('the server', () => {
         /(?:from|import\() ?'([^']+)'/g,
       ))
         expect(
-          ['drizzle-orm', './store.js', './bytes.js', '../shape.js', '../bytes.js'],
+          ['drizzle-orm', './store.js', './news.js', './bytes.js', '../shape.js', '../bytes.js'],
           `${file} uses ${from}`,
         ).toContain(from);
   });

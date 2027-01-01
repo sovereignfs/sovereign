@@ -12,11 +12,13 @@ import {
   seenIn,
   WRAPPED_KEYRING,
 } from '../shape.js';
+import type { NewsHub } from './news.js';
 import {
   type Batch,
   type BookLimits,
   booksOf,
   makeBook,
+  peopleIn,
   raiseEpoch,
   recordsAfter,
   type RecordsDatabase,
@@ -33,6 +35,8 @@ export interface RecordsDeps {
   /** Whether a person has one book and no more, as with a budget, or as many as they make, as with groups. */
   readonly onePerPerson: boolean;
   database(): Promise<RecordsDatabase>;
+  /** **Where an app has one, devices hear at once that something is new** (`news.ts`): one for the whole server process. */
+  readonly news?: NewsHub;
   /** For a test. */
   limits?: BookLimits;
 }
@@ -159,7 +163,21 @@ const sent = ({ id, version, epoch, body }: SealedRecord) => ({
 
 export function booksRoutes(deps: RecordsDeps) {
   const app = appName(deps.app);
+  /** It was stored already, so nothing that goes wrong here may change the answer: whoever is not told finds it when they next look. */
+  const tell = async (book: string) => {
+    if (!deps.news) return;
+    try {
+      deps.news.tell(await peopleIn(await deps.database(), book));
+    } catch {
+      // See above.
+    }
+  };
   return {
+    /** `GET /api/books/news`: stays open, and says that something is new in one of the person's books, and never what or where. 404 where the app has no hub. */
+    news: refusing(async ({ request, person }) =>
+      deps.news ? deps.news.open(person.id, request.signal) : NOT_FOUND(),
+    ),
+
     /** `GET /api/books`: the person's own, with their keys, locked. */
     list: refusing(async ({ person }) =>
       Response.json({ books: await booksOf(await deps.database(), person.id) }),
@@ -215,6 +233,7 @@ export function booksRoutes(deps: RecordsDeps) {
         });
         if (stored.state !== 'stored' && stored.state !== 'already') break;
       }
+      if (results.some(({ state }) => state === 'stored')) await tell(book);
       return Response.json({ results });
     }),
 
@@ -236,6 +255,7 @@ export function booksRoutes(deps: RecordsDeps) {
       if (!raised) return NOT_FOUND();
       if (raised.state === 'members' || raised.state === 'not_closed')
         return refuse(409, raised.state);
+      if (raised.state === 'raised') await tell(book);
       return Response.json(raised, { status: raised.state === 'raised' ? 201 : 200 });
     }),
 

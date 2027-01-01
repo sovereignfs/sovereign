@@ -148,6 +148,15 @@ export async function booksOf(database: RecordsDatabase, person: string): Promis
   }));
 }
 
+/** Everybody who is in a book, for telling them that something is new. */
+export async function peopleIn(database: RecordsDatabase, book: string): Promise<string[]> {
+  const { members } = database.tables;
+  const rows = await database.all<{ person: string }>(
+    sql`SELECT person_id AS person FROM ${members} WHERE book_id = ${book}`,
+  );
+  return rows.map(({ person }) => person);
+}
+
 /** A book's epochs, as of now in a transaction: the first, and none closed, until somebody leaves. */
 async function epochsIn(database: RecordsDatabase, book: string): Promise<Epochs | undefined> {
   const { epochs } = database.tables;
